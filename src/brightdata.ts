@@ -31,7 +31,7 @@ const IMPLICIT_FIRST_PARTY_HOSTS: Record<string, string[]> = {
   'bh-photo': ['bhphotovideo.com']
 };
 
-function isApprovedImplicitFirstParty(target: BrightDataTarget): boolean {
+export function isApprovedImplicitFirstParty(target: BrightDataTarget): boolean {
   if (target.allow_implicit_first_party !== true) return false;
   const approvedHosts = IMPLICIT_FIRST_PARTY_HOSTS[target.merchant_id] || [];
   try {
@@ -62,7 +62,8 @@ type ExtractionPatterns = {
   sku: string;
 };
 
-const MARKDOWN_PREFIX = 'PRICEMCP_BRIGHTDATA_MARKDOWN\n';
+export const BRIGHTDATA_MARKDOWN_PREFIX = 'PRICEMCP_BRIGHTDATA_MARKDOWN\n';
+const MARKDOWN_PREFIX = BRIGHTDATA_MARKDOWN_PREFIX;
 
 const capturePattern = (document: string, pattern: string): string =>
   document.match(new RegExp(pattern, 'im'))?.[1]?.replace(/\s+/g, ' ').trim() ?? '';
