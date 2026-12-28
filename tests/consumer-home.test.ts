@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { openDatabase, seed } from '../src/db.js';
+import { buildApp } from '../src/server.js';
+
+const setup = () => {
+  const db = openDatabase(':memory:');
+  seed(db);
+  return db;
+};
+
+describe('consumer rates home screen', () => {
+  it('replaces the Apple homepage with official worldwide rates, sources, and dates', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const page = await app.inject({ url: '/' });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Look up the rates that shape everyday money.');
+    expect(page.body).toContain('Search a country or currency');
+    expect(page.body).toContain('Mortgage rates');
+    expect(page.body).toContain('Exchange rates');
+    expect(page.body).toContain('Inflation');
+    expect(page.body).toContain('Cost of living');
+    expect(page.body).toContain('A few published rates to start with');
+    expect(page.body).toContain('US mortgage');
+    expect(page.body).toContain('30-year fixed-rate mortgage');
+    expect(page.body).toContain('Browse all mortgage rates by country');
+    expect(page.body).toContain('lender survey');
+    expect(page.body).toContain('Freddie Mac');
+    expect(page.body).toContain('not central-bank policy rates');
+    expect(page.body).toContain('USD → JPY');
+    expect(page.body).toContain('What this measures');
+    expect(page.body).toContain('year over year');
+    expect(page.body).toContain('What 1 US dollar is worth here');
+    expect(page.body).toContain('not a precise personal budget');
+    expect(page.body).toContain('not personal financial advice');
+    expect(page.body).not.toContain('What do you need?');
+    expect(page.body).not.toContain('Apple prices,');
+    expect(page.body).not.toContain('Live MCP activity');
+    await app.close();
+  });
+
+  it('lets a visitor search for a country or currency and keeps source and date on each match', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const japan = await app.inject({ url: '/?q=Japan' });
+    expect(japan.statusCode).toBe(200);
+    expect(japan.body).toContain('Japan');
+    expect(japan.body).toContain('USD → JPY');
+    expect(japan.body).toContain('What 1 US dollar is worth here');
+    expect(japan.body).toContain('What this measures');
+    expect(japan.body).not.toContain('30-year fixed-rate mortgage');
+    expect(japan.body).not.toContain('>United States<');
+
+    const euro = await app.inject({ url: '/?q=EUR' });
+    expect(euro.statusCode).toBe(200);
+    expect(euro.body).toContain('EUR');
+    expect(euro.body).toMatch(/Federal Reserve|European Central Bank|Bank of Canada/);
+
+    const missing = await app.inject({ url: '/?q=Narnia' });
+    expect(missing.body).toContain('No mortgage rates matched');
+    expect(missing.body).toContain('No exchange rates matched');
+    expect(missing.body).toContain('No inflation figures matched');
+    expect(missing.body).toContain('No cost-of-living figures matched');
+    await app.close();
+  });
+
+  it('keeps the old Apple storefront on a secondary route', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const home = await app.inject({ url: '/' });
+    expect(home.body).toContain('href="/apple"');
+    expect(home.body).toContain('href="/cheap-apples"');
+    const apple = await app.inject({ url: '/apple' });
+    expect(apple.statusCode).toBe(200);
+    expect(apple.body).toContain('What do you need?');
+    const storefront = await app.inject({ url: '/cheap-apples' });
+    expect(storefront.statusCode).toBe(200);
+    expect(storefront.body).toContain('Cheap Apples');
+    await app.close();
+  });
+});

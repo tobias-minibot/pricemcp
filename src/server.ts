@@ -6,6 +6,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { openDatabase, seed, searchProducts, getProduct, getOffers, bestPrice, bestPrices, history, health, recordCollection, listFeaturedProducts, listCatalog } from './db.js';
 import { createMcpServer } from './mcp.js';
+import { consumerHomePage } from './consumer-home.js';
 import { cheapAppleProductPage, cheapAppleSavedPage, cheapApplesPage, companionPage, decisionsPage, developerPage, flightCompanionPage, homePage, productPage, statusPage } from './web.js';
 import { runCollectors, runPriorityCollectors } from './collectors.js';
 import { evaluateCollectionHealth, notifyCollectionIssues } from './monitor.js';
@@ -76,7 +77,7 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   });
   const requestedMaxAgeHours=(query:any):number|undefined=>{const value=query.max_age!==undefined?Number(query.max_age)/3600:query.max_age_hours!==undefined?Number(query.max_age_hours):undefined;if(value!==undefined&&(!Number.isFinite(value)||value<0))throw Object.assign(new Error('max_age must be a finite nonnegative number'),{statusCode:400});return value};
   app.setErrorHandler((error,_req,reply)=>reply.code((error as any).statusCode||500).send({error:'request_failed',message:(error as Error).message}));
-  const faviconSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c8ff4d"/><text x="32" y="46" font-size="40" text-anchor="middle">🍏</text></svg>';
+  const faviconSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#123c3b"/><rect x="14" y="14" width="36" height="36" rx="12" fill="#f0c36a"/><text x="32" y="42" font-size="26" text-anchor="middle" fill="#123c3b" font-family="Georgia,serif">$</text></svg>';
   const WHOELSE_V='whoelse.protocol@0.3',WHOELSE_RE=/^[A-Za-z0-9][A-Za-z0-9 &'\/-]{0,60} who else\?$/,WHOELSE_MVP={name:'pricemcp',endpoint:'https://pricemcp.vercel.app/api/intent'};
   app.get('/.well-known/whoelse-mvp.json',async(_req,reply)=>reply.header('access-control-allow-origin','*').type('application/json').send({name:'pricemcp',v:WHOELSE_V,endpoint:WHOELSE_MVP.endpoint,accepts:{GET:'?q=<TOKEN> who else?',POST:'{v,q,from,ctx}'},emits:[],note:'Price data layer. Answers product-price tokens (e.g. "iPhone who else?") with matching products. Read-only.'}));
   const whoelseIntent=async(req:any,reply:any)=>{
@@ -91,7 +92,11 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   app.options('/api/intent',async(_req,reply)=>reply.code(204).header('access-control-allow-origin','*').header('access-control-allow-headers','content-type').send());
   app.get('/favicon.svg',async(_req,reply)=>reply.type('image/svg+xml').header('cache-control','public, max-age=86400').send(faviconSvg));
   app.get('/favicon.ico',async(_req,reply)=>reply.type('image/svg+xml').header('cache-control','public, max-age=86400').send(faviconSvg));
-  app.get('/',async(req,reply)=>{const q=String((req.query as any).q||'');const subject=q?parseNaturalPriceQuery(q):null;const result=subject?await searchPrice(db,subject,{allowDemoFlights:isDemo}):null;const products=subject?.type==='product'?searchProducts(db,subject.query):isDemo&&!q?listFeaturedProducts(db):[];reply.type('text/html').send(homePage(products,q,result))});
+  app.get('/',async(req,reply)=>{
+    const q=String((req.query as any).q||'');
+    reply.type('text/html').send(consumerHomePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},q));
+  });
+  app.get('/apple',async(req,reply)=>{const q=String((req.query as any).q||'');const subject=q?parseNaturalPriceQuery(q):null;const result=subject?await searchPrice(db,subject,{allowDemoFlights:isDemo}):null;const products=subject?.type==='product'?searchProducts(db,subject.query):isDemo&&!q?listFeaturedProducts(db):[];reply.type('text/html').send(homePage(products,q,result))});
   app.get('/companion',(req,reply)=>reply.type('text/html').send(companionPage(String((req.query as any).q||''))));
   app.get('/cheap-apples',(_req,reply)=>{
     if(isDemo)return reply.code(404).type('text/html').send('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Cheap Apples unavailable</title></head><body><main><h1>Cheap Apples is live-only.</h1><p>DEMO DATA — SYNTHETIC PRICES — NOT LIVE OR PURCHASABLE. The consumer storefront is unavailable for synthetic datasets.</p><a href="/">Return to the disclosed demo</a></main></body></html>');

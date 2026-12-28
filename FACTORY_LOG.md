@@ -19,3 +19,7 @@ Anyone can now look up official inflation rates for countries worldwide, with ea
 ## p05 — Add cost of living for each country
 
 Anyone can now look up what one US dollar is worth in purchasing power in countries worldwide, using official purchasing-power price levels. Each figure states the measure and year, such as a household consumption price level index, and keeps its source and source URL. The same timestamped snapshot is available through the JSON endpoint and an MCP tool, and the figures are a national comparison rather than a precise personal budget.
+
+## p06 — Build the consumer rates home screen
+
+The homepage is now a consumer rates screen where anyone can see published mortgage rates, exchange rates, inflation, and cost of living, then search for a country or currency. Each figure shows its date and source, mortgage rates are labeled by what they actually measure, and the earlier Apple price pages remain available on secondary routes.
