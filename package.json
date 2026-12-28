@@ -11,6 +11,7 @@
     "collect:fx": "tsx src/cli.ts collect:fx",
     "collect:mortgages": "tsx src/cli.ts collect:mortgages",
     "collect:inflation": "tsx src/cli.ts collect:inflation",
+    "collect:cost-of-living": "tsx src/cli.ts collect:cost-of-living",
     "collect:brightdata": "tsx src/cli.ts collect:brightdata",
     "snapshot:vercel": "tsx scripts/build-vercel-snapshot.ts",
     "seed": "tsx src/cli.ts seed",

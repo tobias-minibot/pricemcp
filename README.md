@@ -375,6 +375,7 @@ The web/API server listens on `http://127.0.0.1:3199` by default. Runtime settin
 - Exchange rates: `/v1/fx` returns the timestamped official snapshot; optional `base`, `quote`, and `source` filters keep every quote’s source, URL, date, and terms
 - Mortgage rates: `/v1/mortgages` returns the timestamped official snapshot; optional `country`, `source`, and `rate_type` filters keep every quote’s country, loan type or term, fixed or variable label, measure, source, URL, date, and terms
 - Inflation rates: `/v1/inflation` returns the timestamped official snapshot; optional `country` and `source` filters keep every quote’s country, measure, period, source, URL, observation date, publication date, and terms
+- Cost of living: `/v1/cost-of-living` returns the timestamped official snapshot; optional `country` and `source` filters keep every quote’s country, measure, year, purchasing-power price level, what one US dollar is worth there compared with the United States, source, URL, observation date, publication date, and terms
 - HTTP MCP: `POST /mcp` (stateless Streamable HTTP)
 - stdio MCP: `npm run mcp`
 - Strands companion agent (Python, local Ollama, read-only tools): see [`agents/strands/README.md`](agents/strands/README.md)
@@ -395,7 +396,7 @@ Example Codex/Claude-style stdio configuration:
 ```
 
 Catalog read tool: `list_catalog`. Universal comparison tool: `search_price`
-with either a product or flight subject. Exchange-rate lookup tool: `get_exchange_rates`. Mortgage-rate lookup tool: `get_mortgage_rates`. Inflation lookup tool: `get_inflation_rates`.
+with either a product or flight subject. Exchange-rate lookup tool: `get_exchange_rates`. Mortgage-rate lookup tool: `get_mortgage_rates`. Inflation lookup tool: `get_inflation_rates`. Cost-of-living lookup tool: `get_cost_of_living`.
 
 ```json
 { "type": "product", "query": "Mac mini M4 16GB 256GB" }

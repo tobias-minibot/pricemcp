@@ -4,10 +4,11 @@ import type { Db } from './db.js';
 import { bestPrice, getOffers, getProduct, history, listDecisions, recordDecision, searchProducts } from './db.js';
 import { isIsoDate, searchPrice } from './price-search.js';
 import { catalogSummary } from './subject-catalog.js';
+import { loadCostOfLivingSnapshot } from './cost-of-living-snapshot.js';
 import { loadFxSnapshot } from './fx-snapshot.js';
 import { loadInflationSnapshot } from './inflation-snapshot.js';
 import { loadMortgageSnapshot } from './mortgage-snapshot.js';
-import { exchangeRateSummary, inflationRateSummary, mortgageRateSummary } from './rates.js';
+import { costOfLivingSummary, exchangeRateSummary, inflationRateSummary, mortgageRateSummary } from './rates.js';
 
 const response=(data:unknown)=>({content:[{type:'text' as const,text:JSON.stringify(data)}],structuredContent:data as Record<string,unknown>});
 const productView=(p:any)=>p?({product_id:p.id,brand:p.brand,category:p.category,family:p.family,name:p.name,model:p.model??null,attributes:p.attributes,active:p.active,official_url:p.official_url,dataset:p.dataset??'live',synthetic:!!p.synthetic,...(p.score===undefined?{}:{match_score:p.score})}):null;
@@ -33,6 +34,11 @@ export function createMcpServer(db:Db,options:{allowWrites?:boolean;allowDemoFli
     const snapshot=loadInflationSnapshot();
     if(!snapshot.quotes.length)return response({status:'unavailable',kind:'inflation',generated_at:null,quotes:[],error:'No timestamped inflation snapshot is available'});
     return response(inflationRateSummary(snapshot,{country,source}));
+  });
+  server.registerTool('get_cost_of_living',{description:'Return official timestamped cost-of-living quotes with country, what the figure measures, the year, the purchasing-power price level, what one US dollar is worth there compared with the United States, source, source URL, observation time, publication date, and terms. Optional country and source filters. Quotes are not ranked, are not a precise personal budget, and are not personalized financial advice.',inputSchema:{country:z.string().min(2).max(3).optional(),source:z.string().min(1).max(64).optional()},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}},async({country,source})=>{
+    const snapshot=loadCostOfLivingSnapshot();
+    if(!snapshot.quotes.length)return response({status:'unavailable',kind:'cost_of_living',generated_at:null,quotes:[],error:'No timestamped cost-of-living snapshot is available'});
+    return response(costOfLivingSummary(snapshot,{country,source}));
   });
   server.registerTool('search_price',{description:'Universal PriceMCP search across supported price subjects. Products and flights share a normalized evidence envelope while retaining category-specific subject fields.',inputSchema:{type:z.enum(['product','flight']),query:z.string().optional(),origin:z.string().optional(),destination:z.string().optional(),departure_date:z.string().optional(),return_date:z.string().optional(),cabin:z.enum(['economy','premium_economy','business','first']).optional(),adults:z.number().int().min(1).max(9).optional()}},async(input)=>{
     if(input.type==='product'){if(!input.query?.trim())return response({status:'invalid_request',error:'query is required for product searches'});return response(await searchPrice(db,{type:'product',query:input.query.trim()}));}

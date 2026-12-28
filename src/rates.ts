@@ -54,9 +54,18 @@ export interface InflationQuote extends RateQuoteBase {
 export interface CostOfLivingQuote extends RateQuoteBase {
   kind: 'cost_of_living';
   geography: string;
-  reference_currency: string;
+  country: string;
+  country_name: string;
+  measure: string;
+  period: string;
+  price_level_index: number;
+  published_price_level_index: number;
+  published_base: string;
+  usd_purchasing_power: number;
   value: number;
-  unit: 'local_ppp_per_usd' | 'usd_ppp_factor';
+  unit: 'usd_purchasing_power';
+  reference_currency: 'USD';
+  published_at: string;
 }
 
 export type RateQuote = ExchangeRateQuote | MortgageRateQuote | InflationQuote | CostOfLivingQuote;
@@ -79,6 +88,11 @@ export interface MortgageRateQuery {
 }
 
 export interface InflationQuery {
+  country?: string;
+  source?: string;
+}
+
+export interface CostOfLivingQuery {
   country?: string;
   source?: string;
 }
@@ -239,6 +253,46 @@ export function inflationRateSummary(snapshot: RatesSnapshot, query: InflationQu
     observed_to: observed.at(-1) ?? null,
     ranking: 'Quotes are listed by country, then source, then measure. No country or source is ranked above another.',
     advice_boundary: 'These figures are published inflation rates for a stated index and period. They are not a personal cost-of-living estimate and not financial advice.',
+    quotes
+  };
+}
+
+export function costOfLivingQuotes(snapshot: RatesSnapshot): CostOfLivingQuote[] {
+  return snapshot.quotes.filter((quote): quote is CostOfLivingQuote => quote.kind === 'cost_of_living');
+}
+
+export function queryCostOfLiving(snapshot: RatesSnapshot, query: CostOfLivingQuery = {}): CostOfLivingQuote[] {
+  const country = normalizeCountry(query.country);
+  const source = query.source?.trim().toLowerCase() || undefined;
+  return costOfLivingQuotes(snapshot)
+    .filter((item) => {
+      if (country && item.country !== country) return false;
+      if (source && item.source !== source) return false;
+      return true;
+    })
+    .sort((a, b) => a.country.localeCompare(b.country) || a.source.localeCompare(b.source) || a.measure.localeCompare(b.measure) || a.period.localeCompare(b.period) || a.observed_at.localeCompare(b.observed_at));
+}
+
+export function costOfLivingSummary(snapshot: RatesSnapshot, query: CostOfLivingQuery = {}) {
+  const quotes = queryCostOfLiving(snapshot, query);
+  const countries = [...new Map(costOfLivingQuotes(snapshot).map((item) => [item.country, { country: item.country, country_name: item.country_name }])).values()]
+    .sort((a, b) => a.country.localeCompare(b.country));
+  const sources = [...new Map(costOfLivingQuotes(snapshot).map((item) => [item.source, { source: item.source, source_name: item.source_name, source_url: item.source_url, attribution: item.attribution, terms: item.terms }])).values()]
+    .sort((a, b) => a.source.localeCompare(b.source));
+  const observed = quotes.map((item) => item.observed_at).sort();
+  return {
+    status: quotes.length ? 'ok' : 'no_match',
+    kind: 'cost_of_living' as const,
+    generated_at: snapshot.generated_at,
+    query: { country: query.country ? normalizeCountry(query.country) ?? null : null, source: query.source ?? null },
+    country_count: countries.length,
+    countries,
+    sources,
+    quote_count: quotes.length,
+    observed_from: observed[0] ?? null,
+    observed_to: observed.at(-1) ?? null,
+    ranking: 'Quotes are listed by country, then source, then measure. No country or source is ranked above another.',
+    advice_boundary: 'These figures compare national purchasing-power price levels for a stated measure and year. They show what one US dollar is worth in that country compared with the United States. They are not a precise personal budget and not financial advice.',
     quotes
   };
 }

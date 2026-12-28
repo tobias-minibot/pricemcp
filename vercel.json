@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "{data/vercel-snapshot.db,data/fx-rates-snapshot.json,data/mortgage-rates-snapshot.json,data/inflation-rates-snapshot.json}",
+      "includeFiles": "{data/vercel-snapshot.db,data/fx-rates-snapshot.json,data/mortgage-rates-snapshot.json,data/inflation-rates-snapshot.json,data/cost-of-living-snapshot.json}",
       "maxDuration": 30
     }
   },

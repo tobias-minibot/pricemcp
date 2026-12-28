@@ -15,3 +15,7 @@ Anyone can now look up official mortgage rates for dozens of countries, with eac
 ## p04 — Add worldwide inflation rates
 
 Anyone can now look up official inflation rates for countries worldwide, with each figure labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers. Every quote keeps its source, publication date, and terms, and the same timestamped snapshot is available through the JSON endpoint and an MCP tool without ranking one country or source above another.
+
+## p05 — Add cost of living for each country
+
+Anyone can now look up what one US dollar is worth in purchasing power in countries worldwide, using official purchasing-power price levels. Each figure states the measure and year, such as a household consumption price level index, and keeps its source and source URL. The same timestamped snapshot is available through the JSON endpoint and an MCP tool, and the figures are a national comparison rather than a precise personal budget.

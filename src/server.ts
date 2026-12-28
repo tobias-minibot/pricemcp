@@ -12,10 +12,11 @@ import { evaluateCollectionHealth, notifyCollectionIssues } from './monitor.js';
 import { isIsoDate, parseNaturalPriceQuery, searchPrice } from './price-search.js';
 import { catalogSummary } from './subject-catalog.js';
 import { createFixedWindowLimiter } from './request-controls.js';
+import { loadCostOfLivingSnapshot } from './cost-of-living-snapshot.js';
 import { loadFxSnapshot } from './fx-snapshot.js';
 import { loadInflationSnapshot } from './inflation-snapshot.js';
 import { loadMortgageSnapshot } from './mortgage-snapshot.js';
-import { exchangeRateSummary, inflationRateSummary, mortgageRateSummary } from './rates.js';
+import { costOfLivingSummary, exchangeRateSummary, inflationRateSummary, mortgageRateSummary } from './rates.js';
 
 async function withDiagnosticMcp<T>(db:ReturnType<typeof openDatabase>,options:{allowDemoFlights:boolean;forceDemoFlights?:boolean},run:(client:Client)=>Promise<T>):Promise<T>{
   const [clientTransport,serverTransport]=InMemoryTransport.createLinkedPair();
@@ -181,6 +182,12 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
     const snapshot=loadInflationSnapshot();
     if(!snapshot.quotes.length)return {status:'unavailable',kind:'inflation',generated_at:null,quotes:[],error:'No timestamped inflation snapshot is available'};
     return inflationRateSummary(snapshot,{country:query.country,source:query.source});
+  });
+  app.get('/v1/cost-of-living',(req)=>{
+    const query=req.query as {country?:string;source?:string};
+    const snapshot=loadCostOfLivingSnapshot();
+    if(!snapshot.quotes.length)return {status:'unavailable',kind:'cost_of_living',generated_at:null,quotes:[],error:'No timestamped cost-of-living snapshot is available'};
+    return costOfLivingSummary(snapshot,{country:query.country,source:query.source});
   });
   app.get('/v1/flights',async(req)=>{const query=req.query as any;if(!query.origin||!query.destination||!query.departure_date)return notImplemented('flight');return searchPrice(db,{type:'flight',origin:String(query.origin),destination:String(query.destination),departure_date:String(query.departure_date),return_date:query.return_date?String(query.return_date):undefined,cabin:query.cabin||'economy',adults:Number(query.adults||1)},{allowDemoFlights:isDemo});});
   app.all('/mcp',async(req,reply)=>{const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined});reply.raw.on('close',()=>transport.close());await createMcpServer(db,{allowWrites:!options.readOnly,allowDemoFlights:isDemo}).connect(transport);await transport.handleRequest(req.raw,reply.raw,(req as any).body);reply.hijack()});

@@ -2,10 +2,11 @@ import { health, openDatabase, recordCollection, seed } from './db.js';
 import { runCollectors } from './collectors.js';
 import { collectBrightDataRetailers } from './brightdata.js';
 import { evaluateCollectionHealth, notifyCollectionIssues } from './monitor.js';
+import { writeCostOfLivingSnapshot } from './cost-of-living-collectors.js';
 import { writeFxSnapshot } from './fx-collectors.js';
 import { writeInflationSnapshot } from './inflation-collectors.js';
 import { writeMortgageSnapshot } from './mortgage-collectors.js';
-import { exchangeQuotes, inflationQuotes, mortgageQuotes } from './rates.js';
+import { costOfLivingQuotes, exchangeQuotes, inflationQuotes, mortgageQuotes } from './rates.js';
 
 const command=process.argv[2]||'collect'; const db=openDatabase(); seed(db);
 if(command==='seed'){console.log(JSON.stringify({status:'seeded'},null,2));process.exit(0)}
@@ -33,6 +34,13 @@ if(command==='collect:mortgages'){
 if(command==='collect:inflation'){
   const snapshot=await writeInflationSnapshot();
   const quotes=inflationQuotes(snapshot);
+  const countries=[...new Set(quotes.map(item=>item.country))];
+  console.log(JSON.stringify({status:'ok',generated_at:snapshot.generated_at,quotes:quotes.length,countries:countries.length,sources:[...new Set(quotes.map(item=>item.source))]},null,2));
+  process.exit(0);
+}
+if(command==='collect:cost-of-living'){
+  const snapshot=await writeCostOfLivingSnapshot();
+  const quotes=costOfLivingQuotes(snapshot);
   const countries=[...new Set(quotes.map(item=>item.country))];
   console.log(JSON.stringify({status:'ok',generated_at:snapshot.generated_at,quotes:quotes.length,countries:countries.length,sources:[...new Set(quotes.map(item=>item.source))]},null,2));
   process.exit(0);
