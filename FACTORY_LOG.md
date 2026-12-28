@@ -35,3 +35,7 @@ Anyone can now convert an amount from one currency to another using the latest s
 ## p09 — Add a mortgage payment calculator
 
 Anyone can now estimate a monthly mortgage payment by choosing a country and one of its stored official mortgage rates, then entering a loan amount and term. The result is labeled as an estimate and explains what the rate represents, including whether it is fixed or variable and whether it is a national average, survey, or posted rate. Each estimate keeps the source and date of the rate, and PriceMCP does not invent a missing rate or treat a central-bank policy rate as a mortgage rate.
+
+## p10 — Show how rates have changed
+
+Anyone can now open a mortgage rate, exchange rate, inflation figure, or cost-of-living figure and see a simple chart of how that official published number has changed over time. Each page keeps the source, date, and what the figure measures, including mortgage type and whether an inflation or purchasing-power number is a national comparison rather than personal advice. PriceMCP charts only observations the official sources published and does not invent missing history.

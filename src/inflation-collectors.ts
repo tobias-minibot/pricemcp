@@ -63,16 +63,16 @@ export interface InflationCollectorResult {
   errors: string[];
 }
 
-const EUROSTAT_SKIP = new Set(['EU', 'EA21', 'EA20', 'EA19', 'EEA']);
-const EUROSTAT_GEO: Record<string, { country: string; country_name: string }> = {
+export const EUROSTAT_SKIP = new Set(['EU', 'EA21', 'EA20', 'EA19', 'EEA']);
+export const EUROSTAT_GEO: Record<string, { country: string; country_name: string }> = {
   EU27_2020: { country: 'EU', country_name: 'European Union' },
   EA: { country: 'EA', country_name: 'Euro area' },
   EL: { country: 'GR', country_name: 'Greece' },
   UK: { country: 'GB', country_name: 'United Kingdom' }
 };
 
-const OECD_SKIP = new Set(['OECD', 'OECDE', 'G20', 'G7', 'EU27_2020', 'EA']);
-const OECD_ISO3: Record<string, { country: string; country_name: string }> = {
+export const OECD_SKIP = new Set(['OECD', 'OECDE', 'G20', 'G7', 'EU27_2020', 'EA']);
+export const OECD_ISO3: Record<string, { country: string; country_name: string }> = {
   ARG: { country: 'AR', country_name: 'Argentina' },
   AUS: { country: 'AU', country_name: 'Australia' },
   AUT: { country: 'AT', country_name: 'Austria' },

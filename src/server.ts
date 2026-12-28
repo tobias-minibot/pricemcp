@@ -20,6 +20,9 @@ import { loadCostOfLivingSnapshot } from './cost-of-living-snapshot.js';
 import { loadFxSnapshot } from './fx-snapshot.js';
 import { loadInflationSnapshot } from './inflation-snapshot.js';
 import { loadMortgageSnapshot } from './mortgage-snapshot.js';
+import { loadRateHistorySnapshot } from './rate-history-snapshot.js';
+import { findQuoteForPath, queryRateHistory } from './rate-history.js';
+import { missingRatePage, ratePage } from './rate-page.js';
 import { costOfLivingSummary, exchangeRateSummary, inflationRateSummary, mortgageRateSummary } from './rates.js';
 
 async function withDiagnosticMcp<T>(db:ReturnType<typeof openDatabase>,options:{allowDemoFlights:boolean;forceDemoFlights?:boolean},run:(client:Client)=>Promise<T>):Promise<T>{
@@ -110,6 +113,27 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   app.get('/payment',async(req,reply)=>{
     const query=req.query as {country?:string;source?:string;product?:string;rate?:string;amount?:string;years?:string};
     reply.type('text/html').send(mortgagePaymentPage(loadMortgageSnapshot(),{country:query.country,source:query.source,product:query.product,rate:query.rate,amount:query.amount,years:query.years}));
+  });
+  const rateSnapshots=()=>({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()});
+  app.get('/rates/fx/:source/:base/:quote',async(req,reply)=>{
+    const quote=findQuoteForPath(rateSnapshots(),'fx',req.params as Record<string,string>);
+    if(!quote)return reply.code(404).type('text/html').send(missingRatePage());
+    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot()));
+  });
+  app.get('/rates/mortgage/:source/:country/:product',async(req,reply)=>{
+    const quote=findQuoteForPath(rateSnapshots(),'mortgage',req.params as Record<string,string>);
+    if(!quote)return reply.code(404).type('text/html').send(missingRatePage());
+    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot()));
+  });
+  app.get('/rates/inflation/:source/:country/:index',async(req,reply)=>{
+    const quote=findQuoteForPath(rateSnapshots(),'inflation',req.params as Record<string,string>);
+    if(!quote)return reply.code(404).type('text/html').send(missingRatePage());
+    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot()));
+  });
+  app.get('/rates/cost-of-living/:source/:country',async(req,reply)=>{
+    const quote=findQuoteForPath(rateSnapshots(),'cost-of-living',req.params as Record<string,string>);
+    if(!quote)return reply.code(404).type('text/html').send(missingRatePage());
+    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot()));
   });
   app.get('/apple',async(req,reply)=>{const q=String((req.query as any).q||'');const subject=q?parseNaturalPriceQuery(q):null;const result=subject?await searchPrice(db,subject,{allowDemoFlights:isDemo}):null;const products=subject?.type==='product'?searchProducts(db,subject.query):isDemo&&!q?listFeaturedProducts(db):[];reply.type('text/html').send(homePage(products,q,result))});
   app.get('/companion',(req,reply)=>reply.type('text/html').send(companionPage(String((req.query as any).q||''))));
@@ -208,6 +232,20 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
     const snapshot=loadCostOfLivingSnapshot();
     if(!snapshot.quotes.length)return {status:'unavailable',kind:'cost_of_living',generated_at:null,quotes:[],error:'No timestamped cost-of-living snapshot is available'};
     return costOfLivingSummary(snapshot,{country:query.country,source:query.source});
+  });
+  app.get('/v1/rate-history',(req)=>{
+    const query=req.query as {kind?:string;source?:string;base?:string;quote?:string;country?:string;product?:string;index?:string};
+    const snapshot=loadRateHistorySnapshot();
+    if(!snapshot.series.length)return {status:'unavailable',generated_at:null,series:[],error:'No timestamped rate-history snapshot is available'};
+    const series=queryRateHistory(snapshot,query);
+    return {
+      status:series.length?'ok':'no_match',
+      generated_at:snapshot.generated_at,
+      query,
+      series_count:series.length,
+      ranking:'Series are listed by identifier. No country, currency, or source is ranked above another.',
+      series
+    };
   });
   app.get('/v1/flights',async(req)=>{const query=req.query as any;if(!query.origin||!query.destination||!query.departure_date)return notImplemented('flight');return searchPrice(db,{type:'flight',origin:String(query.origin),destination:String(query.destination),departure_date:String(query.departure_date),return_date:query.return_date?String(query.return_date):undefined,cabin:query.cabin||'economy',adults:Number(query.adults||1)},{allowDemoFlights:isDemo});});
   app.all('/mcp',async(req,reply)=>{const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined});reply.raw.on('close',()=>transport.close());await createMcpServer(db,{allowWrites:!options.readOnly,allowDemoFlights:isDemo}).connect(transport);await transport.handleRequest(req.raw,reply.raw,(req as any).body);reply.hijack()});

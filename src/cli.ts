@@ -6,6 +6,7 @@ import { writeCostOfLivingSnapshot } from './cost-of-living-collectors.js';
 import { writeFxSnapshot } from './fx-collectors.js';
 import { writeInflationSnapshot } from './inflation-collectors.js';
 import { writeMortgageSnapshot } from './mortgage-collectors.js';
+import { writeRateHistorySnapshot } from './rate-history-collectors.js';
 import { costOfLivingQuotes, exchangeQuotes, inflationQuotes, mortgageQuotes } from './rates.js';
 
 const command=process.argv[2]||'collect'; const db=openDatabase(); seed(db);
@@ -43,6 +44,11 @@ if(command==='collect:cost-of-living'){
   const quotes=costOfLivingQuotes(snapshot);
   const countries=[...new Set(quotes.map(item=>item.country))];
   console.log(JSON.stringify({status:'ok',generated_at:snapshot.generated_at,quotes:quotes.length,countries:countries.length,sources:[...new Set(quotes.map(item=>item.source))]},null,2));
+  process.exit(0);
+}
+if(command==='collect:history'){
+  const snapshot=await writeRateHistorySnapshot();
+  console.log(JSON.stringify({status:'ok',generated_at:snapshot.generated_at,series:snapshot.series.length,points:snapshot.series.reduce((sum,item)=>sum+item.points.length,0),sources:[...new Set(snapshot.series.map(item=>item.source))]},null,2));
   process.exit(0);
 }
 if(command==='collect:brightdata'){

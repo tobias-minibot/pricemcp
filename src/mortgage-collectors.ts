@@ -80,7 +80,7 @@ export interface MortgageCollectorResult {
   errors: string[];
 }
 
-const COUNTRY_NAMES: Record<string, string> = {
+export const COUNTRY_NAMES: Record<string, string> = {
   AT: 'Austria', BE: 'Belgium', BG: 'Bulgaria', CY: 'Cyprus', CZ: 'Czechia', DE: 'Germany', DK: 'Denmark',
   EE: 'Estonia', ES: 'Spain', FI: 'Finland', FR: 'France', GR: 'Greece', HR: 'Croatia', HU: 'Hungary',
   IE: 'Ireland', IT: 'Italy', LT: 'Lithuania', LU: 'Luxembourg', LV: 'Latvia', MT: 'Malta', NL: 'Netherlands',
@@ -88,11 +88,11 @@ const COUNTRY_NAMES: Record<string, string> = {
   US: 'United States', GB: 'United Kingdom', CA: 'Canada', AU: 'Australia', NO: 'Norway'
 };
 
-const PREFERRED_CURRENCY: Record<string, string[]> = {
+export const PREFERRED_CURRENCY: Record<string, string[]> = {
   BG: ['EUR', 'BGN'], CZ: ['CZK'], DK: ['DKK'], HU: ['HUF'], PL: ['PLN'], RO: ['RON'], SE: ['SEK'], EA: ['EUR']
 };
 
-const ECB_FIXATION: Record<string, { product: string; loan_type: string; rate_type: MortgageRateType; measure: string; term_months?: number }> = {
+export const ECB_FIXATION: Record<string, { product: string; loan_type: string; rate_type: MortgageRateType; measure: string; term_months?: number }> = {
   A: {
     product: 'New housing loans, all fixation periods',
     loan_type: 'House purchase, new business',
@@ -341,7 +341,7 @@ export function parseFreddieMac(csv: string, collectedAt: string): MortgageRateQ
   return quotes;
 }
 
-const BOE_SERIES: Record<string, { product: string; loan_type: string; rate_type: MortgageRateType; measure: string; figure_kind: MortgageFigureKind; term_months?: number }> = {
+export const BOE_SERIES: Record<string, { product: string; loan_type: string; rate_type: MortgageRateType; measure: string; figure_kind: MortgageFigureKind; term_months?: number }> = {
   CFMZ6JM: {
     product: 'New mortgages, all types',
     loan_type: 'Loans secured on dwellings, new advances to individuals',
@@ -456,7 +456,7 @@ export function parseBankOfEngland(csv: string, collectedAt: string): MortgageRa
   return quotes;
 }
 
-const BOC_SERIES: Record<string, { product: string; term_months: number }> = {
+export const BOC_SERIES: Record<string, { product: string; term_months: number }> = {
   V80691333: { product: 'Posted 1-year conventional mortgage', term_months: 12 },
   V80691334: { product: 'Posted 3-year conventional mortgage', term_months: 36 },
   V80691335: { product: 'Posted 5-year conventional mortgage', term_months: 60 }
@@ -488,7 +488,7 @@ export function parseBankOfCanada(payload: string, collectedAt: string): Mortgag
   return quotes;
 }
 
-const RBA_SERIES: Record<string, { product: string; loan_type: string; rate_type: MortgageRateType; measure: string; term_months?: number }> = {
+export const RBA_SERIES: Record<string, { product: string; loan_type: string; rate_type: MortgageRateType; measure: string; term_months?: number }> = {
   FLRHOFTA: {
     product: 'New owner-occupier housing loans, all types',
     loan_type: 'Owner-occupier housing credit, new loans funded in the month, all institutions',
@@ -559,7 +559,7 @@ export function parseRba(csv: string, collectedAt: string): MortgageRateQuote[] 
   return quotes;
 }
 
-const SSB_PRODUCTS: Record<string, { product: string; rate_type: MortgageRateType; measure: string; term_months?: number }> = {
+export const SSB_PRODUCTS: Record<string, { product: string; rate_type: MortgageRateType; measure: string; term_months?: number }> = {
   '99': {
     product: 'New loans secured on dwellings, all fixation periods',
     rate_type: 'mixed',
