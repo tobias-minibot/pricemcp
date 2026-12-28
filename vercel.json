@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "data/vercel-snapshot.db",
+      "includeFiles": "{data/vercel-snapshot.db,data/fx-rates-snapshot.json}",
       "maxDuration": 30
     }
   },

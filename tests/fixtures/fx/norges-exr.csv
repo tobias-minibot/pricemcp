@@ -1,0 +1,42 @@
+FREQ;Frequency;BASE_CUR;Base Currency;QUOTE_CUR;Quote Currency;TENOR;Tenor;DECIMALS;CALCULATED;UNIT_MULT;Unit Multiplier;COLLECTION;Collection Indicator;TIME_PERIOD;OBS_VALUE
+B;Business;HUF;Hungarian forint;NOK;Norwegian krone;SP;Spot;4;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;2.8964
+B;Business;DKK;Danish krone;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;142.13
+B;Business;RUB;Russian rouble;NOK;Norwegian krone;SP;Spot;3;false;2;Hundreds;C;ECB concertation time 14:15 CET;2022-03-01;8.413
+B;Business;MMK;Myanmar kyat;NOK;Norwegian krone;SP;Spot;4;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;0.4738
+B;Business;XDR;IMF, special drawing rights;NOK;Norwegian krone;SP;Spot;5;true;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;13.21039
+B;Business;TRY;Turkish lira;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;19.33
+B;Business;RON;New Romanian leu;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;198.64
+B;Business;NZD;New Zealand dollar;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;5.3473
+B;Business;JPY;Japanese yen;NOK;Norwegian krone;SP;Spot;4;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;6.1512
+B;Business;HKD;Hong Kong dollar;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;1.2696
+B;Business;CZK;Czech koruna;NOK;Norwegian krone;SP;Spot;3;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;43.421
+B;Business;CAD;Canadian dollar;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;6.9191
+B;Business;BDT;Bangladeshi taka;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;7.96
+B;Business;USD;US dollar;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;9.9504
+B;Business;THB;Thai baht;NOK;Norwegian krone;SP;Spot;3;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;29.231
+B;Business;PLN;Polish zloty;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;2.3971
+B;Business;AUD;Australian dollar;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;6.4641
+B;Business;MYR;Malaysian ringgit;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;2.3862
+B;Business;INR;Indian rupee;NOK;Norwegian krone;SP;Spot;3;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;10.717
+B;Business;IDR;Indonesian rupiah;NOK;Norwegian krone;SP;Spot;6;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;0.054003
+B;Business;GBP;Pound sterling;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;12.6987
+B;Business;CNY;Chinese yuan;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;148.45
+B;Business;BRL;Brazilian real;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;1.7605
+B;Business;VND;Vietnamese dong;NOK;Norwegian krone;SP;Spot;4;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;0.0382
+B;Business;BYN;Belarusian new rouble;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;3.3086
+B;Business;TWI;Trade-weighted krone exchange rate;NOK;Norwegian krone;SP;Spot;2;true;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;121.84
+B;Business;SGD;Singapore dollar;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;7.6472
+B;Business;PKR;Pakistani rupee;NOK;Norwegian krone;SP;Spot;3;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;3.598
+B;Business;MXN;Mexican peso;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;49.64
+B;Business;ILS;Israeli new shekel;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;3.0074
+B;Business;I44;Import-weighted krone exchange rate;NOK;Norwegian krone;SP;Spot;2;true;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;110.87
+B;Business;EUR;Euro;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;10.625
+B;Business;CHF;Swiss franc;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;1,148.77
+B;Business;HRK;Croatian kuna;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2022-12-30;139.51
+B;Business;BGN;Bulgarian lev;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2025-12-31;605.53
+B;Business;ISK;Icelandic krona;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;7.82
+B;Business;ZAR;South African rand;NOK;Norwegian krone;SP;Spot;4;false;0;Units;C;ECB concertation time 14:15 CET;2026-12-23;0.5594
+B;Business;TWD;New Taiwan dollar;NOK;Norwegian krone;SP;Spot;3;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;30.095
+B;Business;SEK;Swedish krona;NOK;Norwegian krone;SP;Spot;2;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;94.67
+B;Business;PHP;Philippine peso;NOK;Norwegian krone;SP;Spot;3;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;15.49
+B;Business;KRW;South Korean won;NOK;Norwegian krone;SP;Spot;4;false;2;Hundreds;C;ECB concertation time 14:15 CET;2026-12-23;0.7433

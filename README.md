@@ -372,7 +372,7 @@ The web/API server listens on `http://127.0.0.1:3199` by default. Runtime settin
 - Health JSON: `/internal/health`
 - REST: `POST /v1/search-price`, `/v1/catalog`, `/v1/search`, `/v1/products/{id}`, `/v1/products/{id}/offers`, `/v1/products/{id}/history`, `/v1/compare`, `/v1/best-price/{id}`
 - Flights: `/v1/flights` accepts `origin`, `destination`, `departure_date`, and optional `return_date`; without a complete query it retains the schema-complete `not_implemented` response
-- Reserved schema: `/v1/fx` explicitly returns `not_implemented` and never data
+- Exchange rates: `/v1/fx` returns the timestamped official snapshot; optional `base`, `quote`, and `source` filters keep every quote’s source, URL, date, and terms
 - HTTP MCP: `POST /mcp` (stateless Streamable HTTP)
 - stdio MCP: `npm run mcp`
 - Strands companion agent (Python, local Ollama, read-only tools): see [`agents/strands/README.md`](agents/strands/README.md)
@@ -393,7 +393,7 @@ Example Codex/Claude-style stdio configuration:
 ```
 
 Catalog read tool: `list_catalog`. Universal comparison tool: `search_price`
-with either a product or flight subject.
+with either a product or flight subject. Exchange-rate lookup tool: `get_exchange_rates`.
 
 ```json
 { "type": "product", "query": "Mac mini M4 16GB 256GB" }

@@ -2,6 +2,8 @@ import { health, openDatabase, recordCollection, seed } from './db.js';
 import { runCollectors } from './collectors.js';
 import { collectBrightDataRetailers } from './brightdata.js';
 import { evaluateCollectionHealth, notifyCollectionIssues } from './monitor.js';
+import { writeFxSnapshot } from './fx-collectors.js';
+import { exchangeQuotes } from './rates.js';
 
 const command=process.argv[2]||'collect'; const db=openDatabase(); seed(db);
 if(command==='seed'){console.log(JSON.stringify({status:'seeded'},null,2));process.exit(0)}
@@ -11,6 +13,13 @@ if(command==='collect'){
   const issues=evaluateCollectionHealth(health(db));const alert=await notifyCollectionIssues(issues);
   console.log(JSON.stringify({results:results.map(r=>({source:r.source,status:r.status,observations:r.observations.length,matched_products:r.matched_products,successful_offers:r.observations.filter(o=>o.collection_status==='success').length,errors:r.errors})),monitor:{issues,alert}},null,2));
   process.exit(results.every(r=>r.status==='failed')?1:0);
+}
+if(command==='collect:fx'){
+  const snapshot=await writeFxSnapshot();
+  const quotes=exchangeQuotes(snapshot);
+  const currencies=[...new Set(quotes.flatMap(item=>[item.base,item.quote]))];
+  console.log(JSON.stringify({status:'ok',generated_at:snapshot.generated_at,quotes:quotes.length,currencies:currencies.length,sources:[...new Set(quotes.map(item=>item.source))]},null,2));
+  process.exit(0);
 }
 if(command==='collect:brightdata'){
   const result=await collectBrightDataRetailers();recordCollection(db,result);

@@ -1,0 +1,14 @@
+﻿F11.1  EXCHANGE RATES
+Title,A$1=USD,Trade-weighted Index May 1970 = 100,A$1=CNY,A$1=JPY,A$1=EUR,A$1=KRW,A$1=GBP,A$1=SGD,A$1=INR,A$1=THB,A$1=NZD,A$1=TWD,A$1=MYR,A$1=IDR,A$1=VND,A$1=AED,A$1=PGK,A$1=HKD,A$1=CAD,A$1=ZAR,A$1=CHF,A$1=PHP,A$1=SDR
+Description,AUD/USD Exchange Rate; see notes for further detail.,Australian Dollar Trade-weighted Index,AUD/CNY Exchange Rate,AUD/JPY Exchange Rate,AUD/EUR Exchange Rate,AUD/KRW Exchange Rate,AUD/GBP Exchange Rate,AUD/SGD Exchange Rate,AUD/INR Exchange Rate,AUD/THB Exchange Rate,AUD/NZD Exchange Rate,AUD/TWD Exchange Rate,AUD/MYR Exchange Rate,AUD/IDR Exchange Rate,AUD/VND Exchange Rate,AUD/AED Exchange Rate,AUD/PGK Exchange Rate,AUD/HKD Exchange Rate,AUD/CAD Exchange Rate,AUD/ZAR Exchange Rate,AUD/CHF Exchange Rate,AUD/PHP Exchange Rate,AUD/SDR Exchange Rate
+Frequency,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily,Daily
+Type,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative,Indicative
+Units,USD,Index,CNY,JPY,EUR,KRW,GBP,SGD,INR,THB,NZD,TWD,MYR,IDR,VND,AED,PGK,HKD,CAD,ZAR,CHF,PHP,SDR
+
+
+Source,WM/Reuters,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,IMF
+Publication date,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,24-Dec-2026,01-Oct-2024,24-Dec-2026,24-Dec-2026,24-Dec-2026,01-Oct-2024,24-Dec-2026,24-Dec-2026,24-Dec-2026
+Series ID,FXRUSD,FXRTWI,FXRCR,FXRJY,FXREUR,FXRSKW,FXRUKPS,FXRSD,FXRIRE,FXRTB,FXRNZD,FXRNTD,FXRMR,FXRIR,FXRVD,FXRUAED,FXRPNGK,FXRHKD,FXRCD,FXRSARD,FXRSF,FXRPHP,FXRSDR
+22-Dec-2026,0.6483,61.00,4.3486,104.78,0.6067,868.11,0.5081,0.8439,59.97,22.16,1.2088,21.46,2.7118,11953,16929,,2.9308,5.0785,0.9312,,0.5616,41.63,0.4878
+23-Dec-2026,0.6487,61.00,4.3510,104.86,0.6074,867.79,0.5083,0.8447,60.29,22.15,1.2096,21.50,2.7096,11964,16891,,2.9340,5.0834,0.9317,,0.5618,41.70,0.4883
+24-Dec-2026,0.6519,61.20,4.3563,105.51,0.6102,870.50,0.5105,0.8469,60.54,22.15,1.2110,21.55,2.7067,12013,16946,,2.9484,5.1084,0.9359,,0.5634,41.88,0.4911
