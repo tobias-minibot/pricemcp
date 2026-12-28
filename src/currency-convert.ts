@@ -279,7 +279,7 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
   selectCurrencies.sort((a, b) => a.localeCompare(b));
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Convert an amount with the latest stored official exchange rate. Every conversion shows the source and date of that rate."><title>Currency converter — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
 <main class="wrap">
 <section class="hero">
 <p class="kicker">Official exchange rates</p>

@@ -39,3 +39,7 @@ Anyone can now estimate a monthly mortgage payment by choosing a country and one
 ## p10 — Show how rates have changed
 
 Anyone can now open a mortgage rate, exchange rate, inflation figure, or cost-of-living figure and see a simple chart of how that official published number has changed over time. Each page keeps the source, date, and what the figure measures, including mortgage type and whether an inflation or purchasing-power number is a national comparison rather than personal advice. PriceMCP charts only observations the official sources published and does not invent missing history.
+
+## p11 — Let people compare countries and currencies
+
+Anyone can now compare several countries’ mortgage rates, inflation, or cost of living side by side, or put several currencies next to one base currency. Each figure keeps its source, date, and terms, and mortgage comparisons clearly flag when the underlying definitions differ, such as a lender survey versus a posted rate. PriceMCP does not invent a missing rate or treat unlike figures as if they measured the same thing.

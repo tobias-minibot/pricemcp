@@ -172,7 +172,7 @@ th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font
 
 function shell(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="See how an official mortgage rate, exchange rate, inflation figure, or cost-of-living measure has changed, with source and date."><title>${esc(title)} — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 ${body}
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. Charts use only observations the source published. This is general information, not personal financial advice.</footer>
 ${webMcpClientScript}

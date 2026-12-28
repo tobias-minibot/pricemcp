@@ -33,6 +33,8 @@ describe('consumer rates home screen', () => {
     expect(page.body).toContain('href="/dollar"');
     expect(page.body).toContain('href="/convert"');
     expect(page.body).toContain('href="/payment"');
+    expect(page.body).toContain('href="/compare"');
+    expect(page.body).toContain('Compare countries');
     expect(page.body).toContain('See how this rate has changed');
     expect(page.body).toContain('/rates/mortgage/freddie-mac/US/30-year-fixed-rate-mortgage');
     expect(page.body).toContain('Convert currency');

@@ -368,7 +368,7 @@ The web/API server listens on `http://127.0.0.1:3199` by default. Runtime settin
 
 ## Interfaces
 
-- Website: `/`, `/payment`, `/convert`, `/dollar`, `/companion`, `/products/{id}`, `/status`
+- Website: `/`, `/compare`, `/payment`, `/convert`, `/dollar`, `/companion`, `/products/{id}`, `/status`
 - Health JSON: `/internal/health`
 - REST: `POST /v1/search-price`, `/v1/catalog`, `/v1/search`, `/v1/products/{id}`, `/v1/products/{id}/offers`, `/v1/products/{id}/history`, `/v1/compare`, `/v1/best-price/{id}`
 - Flights: `/v1/flights` accepts `origin`, `destination`, `departure_date`, and optional `return_date`; without a complete query it retains the schema-complete `not_implemented` response
@@ -379,6 +379,7 @@ The web/API server listens on `http://127.0.0.1:3199` by default. Runtime settin
 - Dollar worth: `/dollar` lets a visitor enter a US dollar amount and see what it is worth in purchasing power in each country, with country search, sort, the measure, and the year
 - Currency converter: `/convert` converts an amount with the latest stored official exchange rate for that pair and shows the source and date of the rate. If more than one official source covers the pair, each conversion is listed without ranking. Missing pairs are not invented.
 - Mortgage payment calculator: `/payment` estimates a monthly principal-and-interest payment from a selected country’s stored official mortgage rate. The result is labeled as an estimate and explains what the rate represents, including source, date, and terms. Missing rates are not invented.
+- Compare: `/compare` puts several countries’ mortgage rates, inflation, cost of living, or currencies side by side. Each figure keeps its source, date, and terms. Mortgage comparisons flag when the underlying definitions differ, such as a lender survey versus a posted rate. Missing figures are not invented.
 - HTTP MCP: `POST /mcp` (stateless Streamable HTTP)
 - stdio MCP: `npm run mcp`
 - Strands companion agent (Python, local Ollama, read-only tools): see [`agents/strands/README.md`](agents/strands/README.md)

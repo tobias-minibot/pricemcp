@@ -1,0 +1,303 @@
+import { describe, expect, it } from 'vitest';
+import { loadCostOfLivingSnapshot } from '../src/cost-of-living-snapshot.js';
+import { loadFxSnapshot } from '../src/fx-snapshot.js';
+import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
+import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
+import {
+  comparePage,
+  costDefinitionFlag,
+  inflationDefinitionFlag,
+  mortgageDefinitionFlag,
+  parseCompareKind,
+  storedCostQuotesForCountry,
+  storedInflationQuotesForCountry,
+  storedMortgageQuotesForCountry
+} from '../src/compare.js';
+import { convertWithLatestStoredRates } from '../src/currency-convert.js';
+import { costOfLivingQuotes, inflationQuotes, mortgageQuotes, type CostOfLivingQuote, type InflationQuote, type MortgageRateQuote } from '../src/rates.js';
+import { openDatabase, seed } from '../src/db.js';
+import { buildApp } from '../src/server.js';
+
+const setup = () => {
+  const db = openDatabase(':memory:');
+  seed(db);
+  return db;
+};
+
+const mortgage = (overrides: Partial<MortgageRateQuote>): MortgageRateQuote => ({
+  kind: 'mortgage_rate',
+  source: 'freddie-mac',
+  source_name: 'Freddie Mac',
+  source_url: 'https://www.freddiemac.com/pmms',
+  attribution: 'Source: Freddie Mac.',
+  terms: 'Freddie Mac Primary Mortgage Market Survey.',
+  collected_at: '2026-12-28T02:06:19.414Z',
+  observed_at: '2026-12-24T00:00:00.000Z',
+  geography: 'US',
+  country: 'US',
+  country_name: 'United States',
+  product: '30-year fixed-rate mortgage',
+  loan_type: 'Prime conventional conforming home purchase, 80% loan-to-value',
+  rate: 7.21,
+  rate_unit: 'percent',
+  rate_type: 'fixed',
+  measure: 'Freddie Mac Primary Mortgage Market Survey national average of lender rates on 30-year fixed-rate mortgages.',
+  figure_kind: 'lender_survey',
+  term_months: 360,
+  ...overrides
+});
+
+describe('compare helpers', () => {
+  it('parses the comparison kind and flags unlike mortgage definitions', () => {
+    expect(parseCompareKind('')).toBe('mortgages');
+    expect(parseCompareKind('currencies')).toBe('currencies');
+    expect(parseCompareKind('fx')).toBe('currencies');
+    expect(parseCompareKind('cost-of-living')).toBe('cost');
+
+    const us = mortgage({});
+    const canada = mortgage({
+      source: 'bank-of-canada',
+      source_name: 'Bank of Canada',
+      country: 'CA',
+      country_name: 'Canada',
+      product: 'Posted 5-year conventional mortgage',
+      loan_type: 'Conventional mortgage posted by the major chartered banks',
+      figure_kind: 'posted_rate',
+      rate: 6.19,
+      term_months: 60
+    });
+    const germany = mortgage({
+      source: 'ecb',
+      source_name: 'European Central Bank',
+      country: 'DE',
+      country_name: 'Germany',
+      product: 'New housing loans, all fixation periods',
+      loan_type: 'House purchase, new business',
+      figure_kind: 'national_average',
+      rate_type: 'mixed',
+      rate: 3.7
+    });
+    const france = mortgage({
+      ...germany,
+      country: 'FR',
+      country_name: 'France',
+      rate: 3.4
+    });
+
+    const unlike = mortgageDefinitionFlag([
+      { name: 'United States', quotes: [us] },
+      { name: 'Canada', quotes: [canada] }
+    ]);
+    expect(unlike.differs).toBe(true);
+    expect(unlike.title).toContain('not the same kind of figure');
+    expect(unlike.summaries.join(' ')).toContain('lender survey');
+    expect(unlike.summaries.join(' ')).toContain('posted rate');
+
+    const similar = mortgageDefinitionFlag([
+      { name: 'Germany', quotes: [germany] },
+      { name: 'France', quotes: [france] }
+    ]);
+    expect(similar.differs).toBe(false);
+    expect(similar.title).toContain('same kind of mortgage figures');
+  });
+
+  it('flags inflation and cost-of-living comparisons when the measure or year differs', () => {
+    const usInflation: InflationQuote = {
+      kind: 'inflation',
+      source: 'oecd',
+      source_name: 'OECD',
+      source_url: 'https://data.oecd.org',
+      attribution: 'Source: OECD.',
+      terms: 'OECD CPI.',
+      collected_at: '2026-12-28T04:11:55.367Z',
+      observed_at: '2026-11-30T00:00:00.000Z',
+      published_at: '2026-12-16T00:00:00.000Z',
+      geography: 'US',
+      country: 'US',
+      country_name: 'United States',
+      index: 'CPI all-items',
+      measure: 'Headline national CPI inflation, year over year: the all-items consumer price index in this month compared with the same month a year earlier.',
+      period: '2026-11',
+      value: 3.6,
+      unit: 'percent'
+    };
+    const germanyInflation: InflationQuote = {
+      ...usInflation,
+      country: 'DE',
+      country_name: 'Germany',
+      index: 'HICP all-items',
+      measure: 'Headline HICP inflation, annual rate of change: the all-items Harmonised Index of Consumer Prices in this month compared with the same month a year earlier.',
+      value: 2.7
+    };
+    const inflationFlag = inflationDefinitionFlag([
+      { name: 'United States', quotes: [usInflation] },
+      { name: 'Germany', quotes: [germanyInflation] }
+    ]);
+    expect(inflationFlag.differs).toBe(true);
+    expect(inflationFlag.title).toContain('do not all measure the same thing');
+
+    const usCost: CostOfLivingQuote = {
+      kind: 'cost_of_living',
+      source: 'world-bank',
+      source_name: 'World Bank',
+      source_url: 'https://data.worldbank.org/indicator/PA.NUS.PRVT.PLI?locations=US',
+      attribution: 'Source: World Bank.',
+      terms: 'World Bank price level indexes.',
+      collected_at: '2026-12-28T06:08:04.604Z',
+      observed_at: '2025-12-31T00:00:00.000Z',
+      published_at: '2026-12-16T00:00:00.000Z',
+      geography: 'US',
+      country: 'US',
+      country_name: 'United States',
+      measure: 'Purchasing power parity price level for household consumption, 2025: World Bank price level index.',
+      period: '2025',
+      price_level_index: 100,
+      published_price_level_index: 100,
+      published_base: 'United States = 100',
+      usd_purchasing_power: 1,
+      value: 1,
+      unit: 'usd_purchasing_power',
+      reference_currency: 'USD'
+    };
+    const otherCost: CostOfLivingQuote = {
+      ...usCost,
+      country: 'AD',
+      country_name: 'Andorra',
+      measure: 'Purchasing power parity price level for GDP, 2024: World Bank GDP price level index.',
+      period: '2024',
+      usd_purchasing_power: 1.44,
+      value: 1.44
+    };
+    const costFlag = costDefinitionFlag([
+      { name: 'United States', quotes: [usCost] },
+      { name: 'Andorra', quotes: [otherCost] }
+    ]);
+    expect(costFlag.differs).toBe(true);
+    expect(costFlag.detail).toContain('not a precise personal budget');
+
+    const mixedUs: CostOfLivingQuote = {
+      ...usCost,
+      source: 'oecd',
+      source_name: 'OECD',
+      measure: 'Purchasing power parity price level for actual individual consumption, 2024: OECD comparative price level.',
+      period: '2024'
+    };
+    const mixedJapan: CostOfLivingQuote = {
+      ...mixedUs,
+      country: 'JP',
+      country_name: 'Japan',
+      usd_purchasing_power: 1.61,
+      value: 1.61
+    };
+    const mixedFlag = costDefinitionFlag([
+      { name: 'United States', quotes: [usCost, mixedUs] },
+      { name: 'Japan', quotes: [{ ...usCost, country: 'JP', country_name: 'Japan', usd_purchasing_power: 1.45, value: 1.45 }, mixedJapan] }
+    ]);
+    expect(mixedFlag.differs).toBe(true);
+    expect(mixedFlag.title).toContain('do not all use the same measure or year');
+  });
+});
+
+describe('compare consumer view', () => {
+  it('puts several countries’ mortgage rates side by side and flags unlike definitions', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const page = await app.inject({ url: '/compare?kind=mortgages&c1=US&c2=GB&c3=CA' });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Compare mortgage rates across countries.');
+    expect(page.body).toContain('United States');
+    expect(page.body).toContain('United Kingdom');
+    expect(page.body).toContain('Canada');
+    expect(page.body).toContain('30-year fixed-rate mortgage');
+    expect(page.body).toContain('Posted 5-year conventional mortgage');
+    expect(page.body).toContain('lender survey');
+    expect(page.body).toContain('posted rate');
+    expect(page.body).toContain('These mortgage rates are not the same kind of figure.');
+    expect(page.body).toContain('not a central-bank policy rate');
+    expect(page.body).toContain('Freddie Mac');
+    expect(page.body).toContain('Bank of Canada');
+    expect(page.body).toContain('not personal financial advice');
+    expect(page.body).not.toContain('Bloomberg');
+    const us = storedMortgageQuotesForCountry(loadMortgageSnapshot(), 'US');
+    expect(us.length).toBeGreaterThan(0);
+    expect(page.body).toContain(us[0]!.source_name);
+    expect(page.body).toContain(new Date(us[0]!.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    const order = [...page.body.matchAll(/data-code="([^"]+)"/g)].map((match) => match[1]);
+    expect(order).toEqual(['US', 'GB', 'CA']);
+    await app.close();
+  });
+
+  it('compares inflation, cost of living, and currencies without inventing missing figures', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const inflation = await app.inject({ url: '/compare?kind=inflation&countries=US,JP,DE' });
+    expect(inflation.statusCode).toBe(200);
+    expect(inflation.body).toContain('Compare inflation across countries.');
+    expect(inflation.body).toContain('What this measures');
+    expect(inflation.body).toContain('year over year');
+    expect(inflation.body).toContain('Japan');
+    expect(inflation.body).toContain('Germany');
+    const usInflation = storedInflationQuotesForCountry(loadInflationSnapshot(), 'US')[0]!;
+    expect(inflation.body).toContain(usInflation.measure);
+    expect(inflation.body).toContain(usInflation.source_name);
+
+    const cost = await app.inject({ url: '/compare?kind=cost&c1=US&c2=JP&c3=AD' });
+    expect(cost.statusCode).toBe(200);
+    expect(cost.body).toContain('Compare cost of living across countries.');
+    expect(cost.body).toContain('What 1 US dollar is worth here');
+    expect(cost.body).toContain('not a precise personal budget');
+    expect(cost.body).toContain('These cost-of-living figures do not all use the same measure or year.');
+    expect(cost.body).not.toContain('does not treat unlike mortgage products');
+    const japanCost = storedCostQuotesForCountry(loadCostOfLivingSnapshot(), 'JP')[0]!;
+    expect(cost.body).toContain(japanCost.measure);
+    expect(cost.body).toContain(japanCost.period);
+
+    const fx = await app.inject({ url: '/compare?kind=currencies&base=USD&currencies=EUR,JPY,GBP' });
+    expect(fx.statusCode).toBe(200);
+    expect(fx.body).toContain('Compare currencies side by side.');
+    expect(fx.body).toContain('1 USD =');
+    expect(fx.body).toContain('JPY — Japanese yen');
+    expect(fx.body).toContain('GBP — British pound');
+    expect(fx.body).toContain('not a bank’s customer price');
+    const eur = convertWithLatestStoredRates(loadFxSnapshot(), 1, 'USD', 'EUR');
+    expect(eur.length).toBeGreaterThan(0);
+    expect(fx.body).toContain(eur[0]!.quote.source_name);
+
+    const missingCountry = await app.inject({ url: '/compare?kind=mortgages&c1=US&c2=JP' });
+    expect(missingCountry.body).toContain('No stored official mortgage rate is available for Japan');
+    expect(missingCountry.body).toContain('PriceMCP does not invent missing rates');
+    expect(missingCountry.body).toContain('data-code="JP"');
+
+    const missingPair = await app.inject({ url: '/compare?kind=currencies&base=USD&c1=EUR&c2=TRY' });
+    expect(missingPair.body).toContain('No stored official exchange rate covers USD to TRY');
+    expect(missingPair.body).toContain('does not invent a cross rate');
+
+    const invalid = await app.inject({ url: '/compare?kind=mortgages&c1=Narnia&c2=US' });
+    expect(invalid.body).toContain('is not a country code PriceMCP can compare');
+    expect(invalid.body).toContain('id="compare-error"');
+
+    const empty = comparePage({
+      fx: { generated_at: '', quotes: [] },
+      mortgages: { generated_at: '', quotes: [] },
+      inflation: { generated_at: '', quotes: [] },
+      costOfLiving: { generated_at: '', quotes: [] }
+    }, { kind: 'mortgages', c1: 'US', c2: 'GB' });
+    expect(empty).toContain('PriceMCP does not invent missing rates');
+    await app.close();
+  });
+
+  it('links the rates home screen to the comparison view', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const home = await app.inject({ url: '/' });
+    expect(home.body).toContain('href="/compare"');
+    expect(home.body).toContain('Compare countries');
+    const compare = await app.inject({ url: '/compare' });
+    expect(compare.statusCode).toBe(200);
+    expect(compare.body).toContain('href="/"');
+    expect(compare.body).toContain('United States');
+    expect(compare.body).toContain('Canada');
+    const listed = mortgageQuotes(loadMortgageSnapshot()).map((quote) => quote.country);
+    expect(listed).toContain('US');
+    expect(inflationQuotes(loadInflationSnapshot()).some((quote) => quote.country === 'JP')).toBe(true);
+    expect(costOfLivingQuotes(loadCostOfLivingSnapshot()).some((quote) => quote.country === 'JP')).toBe(true);
+    await app.close();
+  });
+});

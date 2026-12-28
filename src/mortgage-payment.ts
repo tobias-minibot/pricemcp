@@ -391,7 +391,7 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
     : `<option value="">No stored official mortgage rate for this country</option>`;
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Estimate a monthly mortgage payment with a selected country's stored official rate. The result is labeled as an estimate and explains what the rate represents."><title>Mortgage payment calculator — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#mortgages">Mortgage rates</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#mortgages">Mortgage rates</a></nav></div></header>
 <main class="wrap">
 <section class="hero">
 <p class="kicker">Official mortgage rates</p>

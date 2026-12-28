@@ -7,6 +7,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { openDatabase, seed, searchProducts, getProduct, getOffers, bestPrice, bestPrices, history, health, recordCollection, listFeaturedProducts, listCatalog } from './db.js';
 import { createMcpServer } from './mcp.js';
 import { consumerHomePage } from './consumer-home.js';
+import { comparePage } from './compare.js';
 import { dollarWorthPage } from './dollar-worth.js';
 import { currencyConvertPage } from './currency-convert.js';
 import { mortgagePaymentPage } from './mortgage-payment.js';
@@ -113,6 +114,10 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   app.get('/payment',async(req,reply)=>{
     const query=req.query as {country?:string;source?:string;product?:string;rate?:string;amount?:string;years?:string};
     reply.type('text/html').send(mortgagePaymentPage(loadMortgageSnapshot(),{country:query.country,source:query.source,product:query.product,rate:query.rate,amount:query.amount,years:query.years}));
+  });
+  app.get('/compare',async(req,reply)=>{
+    const query=req.query as {kind?:string;c1?:string;c2?:string;c3?:string;c4?:string;countries?:string;currencies?:string;base?:string};
+    reply.type('text/html').send(comparePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},query));
   });
   const rateSnapshots=()=>({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()});
   app.get('/rates/fx/:source/:base/:quote',async(req,reply)=>{
