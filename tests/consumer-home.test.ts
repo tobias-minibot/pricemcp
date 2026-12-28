@@ -32,7 +32,9 @@ describe('consumer rates home screen', () => {
     expect(page.body).toContain('What 1 US dollar is worth here');
     expect(page.body).toContain('href="/dollar"');
     expect(page.body).toContain('href="/convert"');
+    expect(page.body).toContain('href="/payment"');
     expect(page.body).toContain('Convert currency');
+    expect(page.body).toContain('Mortgage payment');
     expect(page.body).toContain('What a dollar is worth');
     expect(page.body).toContain('not a precise personal budget');
     expect(page.body).toContain('not personal financial advice');

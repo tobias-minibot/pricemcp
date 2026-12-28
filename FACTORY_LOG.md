@@ -31,3 +31,7 @@ Anyone can now enter an amount in US dollars and see what it is worth in purchas
 ## p08 — Add a currency converter
 
 Anyone can now convert an amount from one currency to another using the latest stored official exchange rate for that pair. Each result shows the converted amount together with the source and date of the rate, and if more than one official source covers the pair, every conversion is listed without ranking one above another. The converter uses stored quotes only and does not invent a missing rate or a cross rate.
+
+## p09 — Add a mortgage payment calculator
+
+Anyone can now estimate a monthly mortgage payment by choosing a country and one of its stored official mortgage rates, then entering a loan amount and term. The result is labeled as an estimate and explains what the rate represents, including whether it is fixed or variable and whether it is a national average, survey, or posted rate. Each estimate keeps the source and date of the rate, and PriceMCP does not invent a missing rate or treat a central-bank policy rate as a mortgage rate.

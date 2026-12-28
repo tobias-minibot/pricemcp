@@ -9,6 +9,7 @@ import { createMcpServer } from './mcp.js';
 import { consumerHomePage } from './consumer-home.js';
 import { dollarWorthPage } from './dollar-worth.js';
 import { currencyConvertPage } from './currency-convert.js';
+import { mortgagePaymentPage } from './mortgage-payment.js';
 import { cheapAppleProductPage, cheapAppleSavedPage, cheapApplesPage, companionPage, decisionsPage, developerPage, flightCompanionPage, homePage, productPage, statusPage } from './web.js';
 import { runCollectors, runPriorityCollectors } from './collectors.js';
 import { evaluateCollectionHealth, notifyCollectionIssues } from './monitor.js';
@@ -105,6 +106,10 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   app.get('/convert',async(req,reply)=>{
     const query=req.query as {amount?:string;from?:string;to?:string};
     reply.type('text/html').send(currencyConvertPage(loadFxSnapshot(),{amount:query.amount,from:query.from,to:query.to}));
+  });
+  app.get('/payment',async(req,reply)=>{
+    const query=req.query as {country?:string;source?:string;product?:string;rate?:string;amount?:string;years?:string};
+    reply.type('text/html').send(mortgagePaymentPage(loadMortgageSnapshot(),{country:query.country,source:query.source,product:query.product,rate:query.rate,amount:query.amount,years:query.years}));
   });
   app.get('/apple',async(req,reply)=>{const q=String((req.query as any).q||'');const subject=q?parseNaturalPriceQuery(q):null;const result=subject?await searchPrice(db,subject,{allowDemoFlights:isDemo}):null;const products=subject?.type==='product'?searchProducts(db,subject.query):isDemo&&!q?listFeaturedProducts(db):[];reply.type('text/html').send(homePage(products,q,result))});
   app.get('/companion',(req,reply)=>reply.type('text/html').send(companionPage(String((req.query as any).q||''))));

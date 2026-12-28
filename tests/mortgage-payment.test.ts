@@ -1,0 +1,196 @@
+import { describe, expect, it } from 'vitest';
+import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
+import {
+  estimateMortgagePayment,
+  findStoredMortgageQuote,
+  formatMoney,
+  monthlyMortgagePayment,
+  mortgagePaymentPage,
+  parseLoanAmount,
+  parseLoanYears,
+  parsePaymentCountry,
+  parseRateChoice,
+  publishedLoanYears,
+  storedMortgageQuotesForCountry
+} from '../src/mortgage-payment.js';
+import { mortgageQuotes, type MortgageRateQuote, type RatesSnapshot } from '../src/rates.js';
+import { openDatabase, seed } from '../src/db.js';
+import { buildApp } from '../src/server.js';
+
+const setup = () => {
+  const db = openDatabase(':memory:');
+  seed(db);
+  return db;
+};
+
+const quote = (overrides: Partial<MortgageRateQuote>): MortgageRateQuote => ({
+  kind: 'mortgage_rate',
+  source: 'freddie-mac',
+  source_name: 'Freddie Mac',
+  source_url: 'https://www.freddiemac.com/pmms',
+  attribution: 'Source: Freddie Mac.',
+  terms: 'Freddie Mac Primary Mortgage Market Survey.',
+  collected_at: '2026-12-28T02:06:19.414Z',
+  observed_at: '2026-12-24T00:00:00.000Z',
+  geography: 'US',
+  country: 'US',
+  country_name: 'United States',
+  product: '30-year fixed-rate mortgage',
+  loan_type: 'Prime conventional conforming home purchase, 80% loan-to-value',
+  rate: 7.21,
+  rate_unit: 'percent',
+  rate_type: 'fixed',
+  measure: 'Freddie Mac Primary Mortgage Market Survey national average of lender rates on 30-year fixed-rate mortgages. This is a weekly lender survey, not a single lender offer and not the federal funds rate.',
+  figure_kind: 'lender_survey',
+  term_months: 360,
+  ...overrides
+});
+
+describe('mortgage payment helpers', () => {
+  it('parses a consumer loan amount, term, and country without inventing unusable values', () => {
+    expect(parseLoanAmount('')).toMatchObject({ amount: 300000, valid: true });
+    expect(parseLoanAmount('250000.5')).toMatchObject({ amount: 250000.5, valid: true });
+    expect(parseLoanAmount('300,000')).toMatchObject({ amount: 300000, valid: true });
+    expect(parseLoanAmount('0').valid).toBe(false);
+    expect(parseLoanAmount('-20').valid).toBe(false);
+    expect(parseLoanAmount('lots').valid).toBe(false);
+    expect(parseLoanAmount('1000000001').valid).toBe(false);
+    expect(parseLoanYears('')).toMatchObject({ years: 30, valid: true });
+    expect(parseLoanYears('15')).toMatchObject({ years: 15, valid: true });
+    expect(parseLoanYears('0').valid).toBe(false);
+    expect(parseLoanYears('30.5').valid).toBe(false);
+    expect(parseLoanYears('51').valid).toBe(false);
+    expect(parseLoanYears('', 15)).toMatchObject({ years: 15, valid: true });
+    expect(publishedLoanYears(quote({ term_months: 180 }))).toBe(15);
+    expect(publishedLoanYears(quote({ source: 'bank-of-canada', term_months: 60 }))).toBeNull();
+    expect(parsePaymentCountry('', 'US')).toMatchObject({ code: 'US', valid: true });
+    expect(parsePaymentCountry('uk', 'US')).toMatchObject({ code: 'GB', valid: true });
+    expect(parsePaymentCountry('USA', 'US').valid).toBe(false);
+    expect(parseRateChoice('freddie-mac::30-year fixed-rate mortgage')).toEqual({
+      source: 'freddie-mac',
+      product: '30-year fixed-rate mortgage'
+    });
+  });
+
+  it('calculates a standard monthly principal-and-interest payment from a stored rate', () => {
+    expect(monthlyMortgagePayment(300000, 7.21, 30)).toBeCloseTo(2038.395, 2);
+    expect(monthlyMortgagePayment(120000, 0, 10)).toBeCloseTo(1000, 10);
+    expect(monthlyMortgagePayment(300000, 7.21, 0)).toBeNull();
+    const snapshot: RatesSnapshot = {
+      generated_at: '2026-12-28T02:06:19.414Z',
+      quotes: [
+        quote({ observed_at: '2026-12-17T00:00:00.000Z', rate: 7.1 }),
+        quote({ observed_at: '2026-12-24T00:00:00.000Z', rate: 7.21 }),
+        quote({ product: '15-year fixed-rate mortgage', rate: 6.59, term_months: 180 })
+      ]
+    };
+    const latest = storedMortgageQuotesForCountry(snapshot, 'US');
+    expect(latest.map((item) => item.product)).toEqual(['15-year fixed-rate mortgage', '30-year fixed-rate mortgage']);
+    expect(latest[1]).toMatchObject({ observed_at: '2026-12-24T00:00:00.000Z', rate: 7.21 });
+    expect(findStoredMortgageQuote(latest, '', '')?.product).toBe('30-year fixed-rate mortgage');
+    const selected = findStoredMortgageQuote(latest, 'freddie-mac', '30-year fixed-rate mortgage');
+    expect(selected?.rate).toBe(7.21);
+    const estimate = estimateMortgagePayment(300000, 30, selected!);
+    expect(estimate?.monthly).toBeCloseTo(2038.395, 2);
+    expect(estimate?.currency).toBe('USD');
+    expect(storedMortgageQuotesForCountry(snapshot, 'JP')).toEqual([]);
+  });
+});
+
+describe('mortgage payment consumer view', () => {
+  it('estimates a monthly payment from a selected country rate and explains what the rate represents', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const snapshot = loadMortgageSnapshot();
+    const us30 = mortgageQuotes(snapshot).find((item) => item.country === 'US' && item.product === '30-year fixed-rate mortgage');
+    expect(us30).toBeTruthy();
+    const monthly = monthlyMortgagePayment(300000, us30!.rate, 30);
+    expect(monthly).toBeTruthy();
+    const page = await app.inject({
+      url: '/payment?country=US&source=freddie-mac&product=30-year%20fixed-rate%20mortgage&amount=300000&years=30'
+    });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Estimate a monthly mortgage payment.');
+    expect(page.body).toContain('Loan amount');
+    expect(page.body).toContain('Published mortgage rate');
+    expect(page.body).toContain('Estimated monthly payment');
+    expect(page.body).toContain(formatMoney(monthly!, 'USD'));
+    expect(page.body).toContain('This is an estimate, not a lender offer');
+    expect(page.body).toContain('What this rate represents');
+    expect(page.body).toContain('30-year fixed-rate mortgage');
+    expect(page.body).toContain('lender survey');
+    expect(page.body).toContain(us30!.measure);
+    expect(page.body).toContain(us30!.source_name);
+    expect(page.body).toContain(us30!.terms);
+    expect(page.body).toContain(new Date(us30!.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    expect(page.body).toContain('A central-bank policy rate is never used as a mortgage rate');
+    expect(page.body).toContain('not financial advice');
+    expect(page.body).toContain('does not invent a missing rate');
+    expect(page.body).not.toContain('Bloomberg');
+    await app.close();
+  });
+
+  it('uses another stored country rate, refuses missing countries, and does not invent a rate', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const snapshot = loadMortgageSnapshot();
+    const canada = storedMortgageQuotesForCountry(snapshot, 'CA');
+    expect(canada.length).toBeGreaterThan(0);
+    const posted = canada.find((item) => item.product === 'Posted 5-year conventional mortgage') || canada[0]!;
+    const monthly = monthlyMortgagePayment(400000, posted.rate, 25);
+    const page = await app.inject({
+      url: `/payment?country=CA&source=${encodeURIComponent(posted.source)}&product=${encodeURIComponent(posted.product)}&amount=400000&years=25`
+    });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Canada');
+    expect(page.body).toContain(formatMoney(monthly!, 'CAD'));
+    expect(page.body).toContain(posted.product);
+    expect(page.body).toContain(posted.measure);
+    expect(page.body).toContain('posted rate');
+    expect(page.body).toContain('60-month period');
+
+    const fromRateField = await app.inject({
+      url: `/payment?country=GB&rate=${encodeURIComponent('bank-of-england::2-year fixed mortgage, 75% LTV')}&amount=200000&years=25`
+    });
+    expect(fromRateField.statusCode).toBe(200);
+    expect(fromRateField.body).toContain('United Kingdom');
+    expect(fromRateField.body).toContain('2-year fixed mortgage, 75% LTV');
+    expect(fromRateField.body).toContain('quoted average');
+
+    const missing = await app.inject({ url: '/payment?country=JP&amount=300000&years=30' });
+    expect(missing.body).toContain('No stored official mortgage rate is available for Japan');
+    expect(missing.body).toContain('PriceMCP does not invent missing rates');
+    expect(missing.body).toContain('<option value="JP" selected>Japan</option>');
+    expect(missing.body).toContain('No stored official mortgage rate for this country');
+    expect(missing.body).not.toContain('Estimated monthly payment');
+
+    const unknownRate = await app.inject({ url: '/payment?country=US&source=freddie-mac&product=invented%20rate&amount=300000&years=30' });
+    expect(unknownRate.body).toContain('That stored mortgage rate is not available');
+    expect(unknownRate.body).not.toContain('Estimated monthly payment');
+
+    const invalid = await app.inject({ url: '/payment?country=USA&amount=nope&years=half' });
+    expect(invalid.body).toContain('Choose a 2-letter country code');
+    expect(invalid.body).toContain('Enter a loan amount greater than zero');
+    expect(invalid.body).toContain('Enter a whole number of years from 1 to 50');
+    expect(invalid.body).toContain('id="payment-error"');
+    expect(invalid.body).not.toContain('Estimated monthly payment');
+
+    const empty = mortgagePaymentPage({ generated_at: '', quotes: [] }, { amount: '250000', years: '20' });
+    expect(empty).toContain('PriceMCP does not invent missing rates');
+    await app.close();
+  });
+
+  it('links the rates home screen to the mortgage payment calculator', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const home = await app.inject({ url: '/' });
+    expect(home.body).toContain('href="/payment"');
+    expect(home.body).toContain('Mortgage payment');
+    expect(home.body).toContain('the mortgage payment calculator');
+    const payment = await app.inject({ url: '/payment' });
+    expect(payment.statusCode).toBe(200);
+    expect(payment.body).toContain('href="/"');
+    expect(payment.body).toContain('Estimate payment');
+    expect(payment.body).toContain('United States');
+    expect(payment.body).toContain('30-year fixed-rate mortgage');
+    expect(payment.body).toContain('value="30"');
+    await app.close();
+  });
+});
