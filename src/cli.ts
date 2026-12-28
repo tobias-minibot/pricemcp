@@ -3,7 +3,8 @@ import { runCollectors } from './collectors.js';
 import { collectBrightDataRetailers } from './brightdata.js';
 import { evaluateCollectionHealth, notifyCollectionIssues } from './monitor.js';
 import { writeFxSnapshot } from './fx-collectors.js';
-import { exchangeQuotes } from './rates.js';
+import { writeMortgageSnapshot } from './mortgage-collectors.js';
+import { exchangeQuotes, mortgageQuotes } from './rates.js';
 
 const command=process.argv[2]||'collect'; const db=openDatabase(); seed(db);
 if(command==='seed'){console.log(JSON.stringify({status:'seeded'},null,2));process.exit(0)}
@@ -19,6 +20,13 @@ if(command==='collect:fx'){
   const quotes=exchangeQuotes(snapshot);
   const currencies=[...new Set(quotes.flatMap(item=>[item.base,item.quote]))];
   console.log(JSON.stringify({status:'ok',generated_at:snapshot.generated_at,quotes:quotes.length,currencies:currencies.length,sources:[...new Set(quotes.map(item=>item.source))]},null,2));
+  process.exit(0);
+}
+if(command==='collect:mortgages'){
+  const snapshot=await writeMortgageSnapshot();
+  const quotes=mortgageQuotes(snapshot);
+  const countries=[...new Set(quotes.map(item=>item.country))];
+  console.log(JSON.stringify({status:'ok',generated_at:snapshot.generated_at,quotes:quotes.length,countries:countries.length,sources:[...new Set(quotes.map(item=>item.source))]},null,2));
   process.exit(0);
 }
 if(command==='collect:brightdata'){

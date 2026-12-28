@@ -1,0 +1,18 @@
+SERIES,DESCRIPTION
+CFMZ6JM,Monthly average of UK resident banks' sterling weighted average interest rate - loans secured on dwellings - new advances to Individuals and individual trusts (in percent) not seasonally adjusted
+CFMZ6JV,Monthly average of UK resident banks' sterling weighted average interest rate - loans secured on dwellings - new advances on fixed rate to Individuals and individual trusts (in percent) not seasonally adjusted
+CFMZ6JO,Monthly average of UK resident banks' sterling weighted average interest rate - loans secured on dwellings - new advances on floating rate to Individuals and individual trusts (in percent) not seasonally adjusted
+CFMZ6K6,Monthly average of UK resident banks' sterling weighted average interest rate - loans secured on dwellings to Individuals and individual trusts (in percent) not seasonally adjusted
+CFMZ6KA,Monthly average of UK resident banks' sterling Weighted average interest rate - loans secured on dwellings with a fixed rate to Individuals and individual trusts (in percent) not seasonally adjusted
+CFMZ6K8,Monthly average of UK resident banks' sterling weighted average interest rate - loans secured on dwellings with a floating rate to Individuals and individual trusts (in percent) not seasonally adjusted
+IUMBV34,Monthly interest rate of UK monetary financial institutions (excl. Central Bank) sterling 2 year (75% LTV) fixed rate mortgage to households (in percent) not seasonally adjusted
+IUMBV42,Monthly interest rate of UK monetary financial institutions (excl. Central Bank) sterling 5 year (75% LTV) fixed rate mortgage to households (in percent) not seasonally adjusted
+IUMB482,Monthly interest rate of UK monetary financial institutions (excl. Central Bank) sterling 2 year (90% LTV) fixed rate mortgage to households (in percent) not seasonally adjusted
+IUMZICQ,Monthly interest rate of UK monetary financial institutions (excl. Central Bank) sterling 2 year (60% LTV) fixed rate mortgage to households (in percent) not seasonally adjusted
+IUMTLMV,Monthly interest rate of UK monetary financial institutions (excl. Central Bank) sterling revert-to-rate mortgage to households (in percent) not seasonally adjusted
+
+DATE,CFMZ6JM,CFMZ6JV,CFMZ6JO,CFMZ6K6,CFMZ6KA,CFMZ6K8,IUMBV34,IUMBV42,IUMB482,IUMZICQ,IUMTLMV
+31 Aug 2026,4.6,4.65,4.38,4,3.88,5.11,4.92,4.8,5.16,4.79,6.6
+30 Sep 2026,4.63,4.7,4.35,4.03,3.92,5.06,5.13,5,5.37,5,6.6
+31 Oct 2026,4.7,4.78,4.38,4.04,3.94,5.01,5.39,5.2,5.6,5.25,6.6
+30 Nov 2026,,,,,,,5.3,5.17,5.55,5.16,6.73

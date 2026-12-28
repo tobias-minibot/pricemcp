@@ -7,3 +7,7 @@ CI verify was failing on known high and critical advisories in the production de
 ## p02 — Add worldwide exchange rates
 
 Anyone can now look up official exchange-rate quotes for currencies worldwide, with each quote showing its source, observation date, and terms. The same timestamped snapshot is available through the JSON endpoint and an MCP tool, and quotes are listed without ranking one source above another.
+
+## p03 — Add worldwide mortgage rates
+
+Anyone can now look up official mortgage rates for dozens of countries, with each figure labeled by loan type or term, whether it is fixed or variable, and what it actually measures. Every quote keeps its source, observation date, and terms, and the same timestamped snapshot is available through the JSON endpoint and an MCP tool without ranking one country or source above another.

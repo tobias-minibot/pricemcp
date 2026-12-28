@@ -20,12 +20,21 @@ export interface ExchangeRateQuote extends RateQuoteBase {
   published_unit: number;
 }
 
+export type MortgageRateType = 'fixed' | 'variable' | 'mixed';
+export type MortgageFigureKind = 'national_average' | 'lender_survey' | 'posted_rate' | 'quoted_average' | 'effective_average';
+
 export interface MortgageRateQuote extends RateQuoteBase {
   kind: 'mortgage_rate';
   geography: string;
+  country: string;
+  country_name: string;
   product: string;
+  loan_type: string;
   rate: number;
   rate_unit: 'percent';
+  rate_type: MortgageRateType;
+  measure: string;
+  figure_kind: MortgageFigureKind;
   term_months?: number;
 }
 
@@ -57,6 +66,12 @@ export interface ExchangeRateQuery {
   base?: string;
   quote?: string;
   source?: string;
+}
+
+export interface MortgageRateQuery {
+  country?: string;
+  source?: string;
+  rate_type?: string;
 }
 
 const ISO_CURRENCY = /^[A-Z]{3}$/;
@@ -109,6 +124,71 @@ export function exchangeRateSummary(snapshot: RatesSnapshot, query: ExchangeRate
     observed_from: observed[0] ?? null,
     observed_to: observed.at(-1) ?? null,
     ranking: 'Quotes are listed by source, then currency pair. No source is ranked above another.',
+    quotes
+  };
+}
+
+const ISO_COUNTRY = /^[A-Z]{2}$/;
+const MORTGAGE_RATE_TYPES = new Set(['fixed', 'variable', 'mixed']);
+
+export function normalizeCountry(code: string | undefined): string | undefined {
+  if (code === undefined || code === '') return undefined;
+  const normalized = code.trim().toUpperCase();
+  if (normalized === 'UK') return 'GB';
+  if (normalized === 'U2' || normalized === 'EA') return 'EA';
+  if (normalized !== 'EA' && !ISO_COUNTRY.test(normalized)) {
+    throw Object.assign(new Error('country must be a 2-letter ISO code, or EA for the euro area'), { statusCode: 400 });
+  }
+  return normalized;
+}
+
+export function normalizeMortgageRateType(value: string | undefined): MortgageRateType | undefined {
+  if (value === undefined || value === '') return undefined;
+  const normalized = value.trim().toLowerCase();
+  if (!MORTGAGE_RATE_TYPES.has(normalized)) {
+    throw Object.assign(new Error('rate_type must be fixed, variable, or mixed'), { statusCode: 400 });
+  }
+  return normalized as MortgageRateType;
+}
+
+export function mortgageQuotes(snapshot: RatesSnapshot): MortgageRateQuote[] {
+  return snapshot.quotes.filter((quote): quote is MortgageRateQuote => quote.kind === 'mortgage_rate');
+}
+
+export function queryMortgageRates(snapshot: RatesSnapshot, query: MortgageRateQuery = {}): MortgageRateQuote[] {
+  const country = normalizeCountry(query.country);
+  const source = query.source?.trim().toLowerCase() || undefined;
+  const rateType = normalizeMortgageRateType(query.rate_type);
+  return mortgageQuotes(snapshot)
+    .filter((item) => {
+      if (country && item.country !== country) return false;
+      if (source && item.source !== source) return false;
+      if (rateType && item.rate_type !== rateType) return false;
+      return true;
+    })
+    .sort((a, b) => a.country.localeCompare(b.country) || a.source.localeCompare(b.source) || a.product.localeCompare(b.product) || a.observed_at.localeCompare(b.observed_at));
+}
+
+export function mortgageRateSummary(snapshot: RatesSnapshot, query: MortgageRateQuery = {}) {
+  const quotes = queryMortgageRates(snapshot, query);
+  const countries = [...new Map(mortgageQuotes(snapshot).map((item) => [item.country, { country: item.country, country_name: item.country_name }])).values()]
+    .sort((a, b) => a.country.localeCompare(b.country));
+  const sources = [...new Map(mortgageQuotes(snapshot).map((item) => [item.source, { source: item.source, source_name: item.source_name, source_url: item.source_url, attribution: item.attribution, terms: item.terms }])).values()]
+    .sort((a, b) => a.source.localeCompare(b.source));
+  const observed = quotes.map((item) => item.observed_at).sort();
+  return {
+    status: quotes.length ? 'ok' : 'no_match',
+    kind: 'mortgage_rate' as const,
+    generated_at: snapshot.generated_at,
+    query: { country: query.country ? normalizeCountry(query.country) ?? null : null, source: query.source ?? null, rate_type: query.rate_type ?? null },
+    country_count: countries.length,
+    countries,
+    sources,
+    quote_count: quotes.length,
+    observed_from: observed[0] ?? null,
+    observed_to: observed.at(-1) ?? null,
+    ranking: 'Quotes are listed by country, then source, then product. No country, lender, or source is ranked above another.',
+    advice_boundary: 'These figures are published averages, surveys, quoted rates, or posted rates. They are not a personal mortgage offer and not financial advice.',
     quotes
   };
 }
