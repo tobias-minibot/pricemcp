@@ -11,3 +11,7 @@ Anyone can now look up official exchange-rate quotes for currencies worldwide, w
 ## p03 — Add worldwide mortgage rates
 
 Anyone can now look up official mortgage rates for dozens of countries, with each figure labeled by loan type or term, whether it is fixed or variable, and what it actually measures. Every quote keeps its source, observation date, and terms, and the same timestamped snapshot is available through the JSON endpoint and an MCP tool without ranking one country or source above another.
+
+## p04 — Add worldwide inflation rates
+
+Anyone can now look up official inflation rates for countries worldwide, with each figure labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers. Every quote keeps its source, publication date, and terms, and the same timestamped snapshot is available through the JSON endpoint and an MCP tool without ranking one country or source above another.

@@ -11,10 +11,11 @@ const reject=async(client:Client,name:string,args:any,field:string)=>{let messag
 
 describe('MCP tool input contract (guards zod major upgrades)',()=>{
   it('advertises the ten tools with typed, bounded, defaulted inputs',async()=>{const c=await connect();const tools=Object.fromEntries((await c.listTools()).tools.map(t=>[t.name,t.inputSchema as any]));
-    expect(Object.keys(tools).sort()).toEqual(['compare_prices','find_best_offer','get_exchange_rates','get_mortgage_rates','get_price','get_price_history','list_catalog','list_decisions','record_decision','search_price','search_products']);
+    expect(Object.keys(tools).sort()).toEqual(['compare_prices','find_best_offer','get_exchange_rates','get_inflation_rates','get_mortgage_rates','get_price','get_price_history','list_catalog','list_decisions','record_decision','search_price','search_products']);
     expect(tools.get_exchange_rates.properties.base).toMatchObject({type:'string'});
     expect(tools.get_mortgage_rates.properties.country).toMatchObject({type:'string'});
     expect(tools.get_mortgage_rates.properties.rate_type.enum).toEqual(['fixed','variable','mixed']);
+    expect(tools.get_inflation_rates.properties.country).toMatchObject({type:'string'});
     expect(tools.compare_prices.required).toEqual(['product_id']);expect(tools.compare_prices.properties).toMatchObject({trusted_only:{type:'boolean',default:false},include_membership:{type:'boolean',default:false},max_age_hours:{type:'number',default:6,exclusiveMinimum:0}});
     expect(tools.find_best_offer.properties.trusted_only).toMatchObject({type:'boolean',default:true});
     expect(tools.get_price_history.properties.days).toMatchObject({type:'integer',default:30,minimum:1,maximum:365});
