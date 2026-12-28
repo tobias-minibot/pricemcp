@@ -98,6 +98,7 @@ describe('dollar worth consumer view', () => {
     const app = buildApp(setup(), { readOnly: true });
     const home = await app.inject({ url: '/' });
     expect(home.body).toContain('href="/dollar"');
+    expect(home.body).toContain('href="/convert"');
     expect(home.body).toContain('What a dollar is worth');
     await app.close();
   });

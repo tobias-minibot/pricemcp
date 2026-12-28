@@ -27,3 +27,7 @@ The homepage is now a consumer rates screen where anyone can see published mortg
 ## p07 — Show what a dollar is worth in each country
 
 Anyone can now enter an amount in US dollars and see what it is worth in purchasing power in each country. Countries are easy to browse, search, and sort, and each figure explains in plain language what the number means, which year the data is from, and the official source. The comparison is a national purchasing-power figure, not a currency conversion or a precise personal budget.
+
+## p08 — Add a currency converter
+
+Anyone can now convert an amount from one currency to another using the latest stored official exchange rate for that pair. Each result shows the converted amount together with the source and date of the rate, and if more than one official source covers the pair, every conversion is listed without ranking one above another. The converter uses stored quotes only and does not invent a missing rate or a cross rate.
