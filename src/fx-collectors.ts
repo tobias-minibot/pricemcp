@@ -1,5 +1,5 @@
-import { writeFileSync } from 'node:fs';
 import { defaultFxSnapshotPath } from './fx-snapshot.js';
+import { writeValidatedRatesSnapshot } from './rates-refresh.js';
 import { isIsoCurrency, type ExchangeRateQuote, type RatesSnapshot } from './rates.js';
 
 const UA = 'PriceMCP/0.1 (+local prototype; respectful low-rate collector)';
@@ -318,11 +318,7 @@ export async function collectExchangeRates(collectedAt = new Date().toISOString(
 }
 
 export async function writeFxSnapshot(path = defaultFxSnapshotPath()): Promise<RatesSnapshot> {
-  const { snapshot, results } = await collectExchangeRates();
-  const failed = results.filter((result) => result.status === 'failed');
-  if (!snapshot.quotes.length || failed.length) throw new Error(`FX collection incomplete: ${failed.map((result) => `${result.source}: ${result.errors.join(', ')}`).join('; ') || 'no quotes'}`);
-  writeFileSync(path, `${JSON.stringify(snapshot, null, 2)}\n`);
-  return snapshot;
+  return writeValidatedRatesSnapshot('exchange_rate', collectExchangeRates, path);
 }
 
 export const fxCollectorInternals = { parseEcb, parseBankOfCanada, parseCnb, parseNbp, parseNorges, parseRba, parseFedH10 };

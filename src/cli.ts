@@ -2,11 +2,12 @@ import { health, openDatabase, recordCollection, seed } from './db.js';
 import { runCollectors } from './collectors.js';
 import { collectBrightDataRetailers } from './brightdata.js';
 import { evaluateCollectionHealth, notifyCollectionIssues } from './monitor.js';
-import { writeCostOfLivingSnapshot } from './cost-of-living-collectors.js';
-import { writeFxSnapshot } from './fx-collectors.js';
-import { writeInflationSnapshot } from './inflation-collectors.js';
-import { writeMortgageSnapshot } from './mortgage-collectors.js';
+import { collectCostOfLiving, writeCostOfLivingSnapshot } from './cost-of-living-collectors.js';
+import { collectExchangeRates, writeFxSnapshot } from './fx-collectors.js';
+import { collectInflationRates, writeInflationSnapshot } from './inflation-collectors.js';
+import { collectMortgageRates, writeMortgageSnapshot } from './mortgage-collectors.js';
 import { writeRateHistorySnapshot } from './rate-history-collectors.js';
+import { refreshRatesSnapshots } from './rates-refresh.js';
 import { costOfLivingQuotes, exchangeQuotes, inflationQuotes, mortgageQuotes } from './rates.js';
 
 const command=process.argv[2]||'collect'; const db=openDatabase(); seed(db);
@@ -45,6 +46,30 @@ if(command==='collect:cost-of-living'){
   const countries=[...new Set(quotes.map(item=>item.country))];
   console.log(JSON.stringify({status:'ok',generated_at:snapshot.generated_at,quotes:quotes.length,countries:countries.length,sources:[...new Set(quotes.map(item=>item.source))]},null,2));
   process.exit(0);
+}
+if(command==='collect:rates'){
+  const report=await refreshRatesSnapshots({
+    collectors:{
+      exchange_rate:collectExchangeRates,
+      mortgage_rate:collectMortgageRates,
+      inflation:collectInflationRates,
+      cost_of_living:collectCostOfLiving
+    }
+  });
+  console.log(JSON.stringify({
+    status:report.status,
+    refreshed_at:report.refreshed_at,
+    kinds:report.kinds.map(item=>({
+      kind:item.kind,
+      wrote:item.wrote,
+      generated_at:item.snapshot.generated_at,
+      quotes:item.snapshot.quotes.length,
+      failed_sources:item.failed_sources,
+      retained_sources:item.retained_sources,
+      freshness:item.freshness.status
+    }))
+  },null,2));
+  process.exit(report.status==='failed'?1:0);
 }
 if(command==='collect:history'){
   const snapshot=await writeRateHistorySnapshot();

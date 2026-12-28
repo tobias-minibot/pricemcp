@@ -1,6 +1,7 @@
 import { webMcpClientScript } from './webmcp.js';
 import { costOfLivingQuotes, type CostOfLivingQuote, type RatesSnapshot } from './rates.js';
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
+import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
 
 export const DEFAULT_USD_AMOUNT = 1;
 export const MAX_USD_AMOUNT = 1_000_000_000;
@@ -137,7 +138,7 @@ const sortLabel: Record<DollarSort, string> = {
 
 const shortMeasure = (measure: string) => measure.split('. One US dollar is worth')[0] || measure;
 
-function quoteBody(quote: CostOfLivingQuote, amount: number, showWorth: boolean) {
+function quoteBody(quote: CostOfLivingQuote, amount: number, showWorth: boolean, snapshot: RatesSnapshot) {
   const worth = purchasingPowerWorth(amount, quote.usd_purchasing_power);
   return `<div class="quote-row" data-ppp="${esc(String(quote.usd_purchasing_power))}">
     <div class="rate-top">
@@ -149,24 +150,25 @@ function quoteBody(quote: CostOfLivingQuote, amount: number, showWorth: boolean)
     <p class="label">Year ${esc(quote.period)} · purchasing-power comparison with the United States</p>
     <p class="measure">${esc(shortMeasure(quote.measure))}</p>
     ${sourceLine(quote)}
+    ${quoteFreshnessHtml(snapshot, quote)}
   </div>`;
 }
 
-function quoteCard(quote: CostOfLivingQuote, amount: number, showWorth: boolean) {
+function quoteCard(quote: CostOfLivingQuote, amount: number, showWorth: boolean, snapshot: RatesSnapshot) {
   const search = countrySearchText(quote);
   return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(quote.country_name)}" data-code="${esc(quote.country)}" data-source="${esc(quote.source)}" data-follow-kind="country" data-name="${esc(quote.country_name)}">
     <p class="place">${esc(quote.country_name)}</p>
-    ${quoteBody(quote, amount, showWorth)}
+    ${quoteBody(quote, amount, showWorth, snapshot)}
     ${followRow(followButton('country', quote.country, quote.country_name))}
   </article>`;
 }
 
-function countryCard(quotes: CostOfLivingQuote[], amount: number, showWorth: boolean) {
+function countryCard(quotes: CostOfLivingQuote[], amount: number, showWorth: boolean, snapshot: RatesSnapshot) {
   const first = quotes[0]!;
   const search = quotes.map((quote) => countrySearchText(quote)).join(' ');
   return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(first.country_name)}" data-code="${esc(first.country)}" data-source="${esc(quotes.map((quote) => quote.source).join(' '))}" data-follow-kind="country" data-name="${esc(first.country_name)}">
     <p class="place">${esc(first.country_name)}</p>
-    ${quotes.map((quote) => quoteBody(quote, amount, showWorth)).join('')}
+    ${quotes.map((quote) => quoteBody(quote, amount, showWorth, snapshot)).join('')}
     ${followRow(followButton('country', first.country, first.country_name))}
   </article>`;
 }
@@ -218,6 +220,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
 ${favoritesCss}
+${freshnessCss}
 @media(max-width:640px){.top-inner{padding:10px 14px}.wrap{padding-top:10px}h1{font-size:26px}.kicker,.lead{display:none}.amount-form{flex-wrap:nowrap}.tools{flex-direction:column}.amount-form label,.tools label{flex:1 1 auto}.amount-form button{width:auto;min-width:108px}.tools button{width:100%}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
@@ -234,8 +237,8 @@ export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery
   const amountValue = parsed.valid ? String(parsed.amount) : parsed.raw;
   const grouped = sort === 'name' || sort === 'name-desc';
   const cards = grouped
-    ? groupByCountry(hits).map((quotes) => countryCard(quotes, parsed.amount, parsed.valid)).join('')
-    : hits.map((quote) => quoteCard(quote, parsed.amount, parsed.valid)).join('');
+    ? groupByCountry(hits).map((quotes) => countryCard(quotes, parsed.amount, parsed.valid, snapshot)).join('')
+    : hits.map((quote) => quoteCard(quote, parsed.amount, parsed.valid, snapshot)).join('');
   const empty = quotes.length
     ? `<div class="empty">No countries matched “${esc(q)}”.</div>`
     : `<div class="empty">No official cost-of-living snapshot is available right now. PriceMCP does not invent missing figures.</div>`;
@@ -262,6 +265,7 @@ export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery
 <button type="submit">Show worth</button>
 </form>
 ${parsed.valid ? '' : `<p class="error" id="amount-error" role="alert">${esc(parsed.error)}</p>`}
+${snapshotFreshnessHtml(snapshot)}
 <form class="tools" action="/dollar" method="get">
 <label>Find a country<input name="q" value="${esc(q)}" placeholder="Search a country, like Japan" aria-label="Search a country" autocomplete="off"></label>
 <label>Sort countries<select name="sort" aria-label="Sort countries">

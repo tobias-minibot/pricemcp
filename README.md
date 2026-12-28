@@ -381,6 +381,7 @@ The web/API server listens on `http://127.0.0.1:3199` by default. Runtime settin
 - Mortgage payment calculator: `/payment` estimates a monthly principal-and-interest payment from a selected country’s stored official mortgage rate. The result is labeled as an estimate and explains what the rate represents, including source, date, and terms. Missing rates are not invented.
 - Compare: `/compare` puts several countries’ mortgage rates, inflation, cost of living, or currencies side by side. Each figure keeps its source, date, and terms. Mortgage comparisons flag when the underlying definitions differ, such as a lender survey versus a posted rate. Missing figures are not invented.
 - Favorites: visitors can follow countries and currencies in the browser with no account. Saved favorites appear first when they come back, and each figure still keeps its source, date, and terms.
+- Rates refresh: `npm run collect:rates` rebuilds the exchange-rate, mortgage, inflation, and cost-of-living snapshots after validation. If a source fails, the last stored official figures stay available and are marked as not current. Figures older than the published freshness window are also marked. This command does not change production schedules.
 - HTTP MCP: `POST /mcp` (stateless Streamable HTTP)
 - stdio MCP: `npm run mcp`
 - Strands companion agent (Python, local Ollama, read-only tools): see [`agents/strands/README.md`](agents/strands/README.md)

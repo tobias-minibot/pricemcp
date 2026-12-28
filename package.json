@@ -13,6 +13,7 @@
     "collect:inflation": "tsx src/cli.ts collect:inflation",
     "collect:cost-of-living": "tsx src/cli.ts collect:cost-of-living",
     "collect:history": "tsx src/cli.ts collect:history",
+    "collect:rates": "tsx src/cli.ts collect:rates",
     "collect:brightdata": "tsx src/cli.ts collect:brightdata",
     "snapshot:vercel": "tsx scripts/build-vercel-snapshot.ts",
     "seed": "tsx src/cli.ts seed",

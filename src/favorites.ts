@@ -15,6 +15,7 @@ export interface FavoriteFigure {
   source: string;
   date: string;
   href: string;
+  notice?: string | null;
 }
 
 export interface FavoriteCountryEntry {
@@ -263,6 +264,7 @@ export const favoritesClientScript = `<script>
     meta.className='meta';
     meta.textContent=[figure.source,figure.date].filter(Boolean).join(' · ');
     line.appendChild(meta);
+    if(figure.notice)addText(line,'p',figure.notice,'freshness');
     if(figure.href){
       const link=document.createElement('a');
       link.href=safeHref(figure.href);

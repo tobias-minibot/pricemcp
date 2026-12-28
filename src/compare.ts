@@ -7,6 +7,7 @@ import {
 } from './currency-convert.js';
 import { ratePath } from './rate-history.js';
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
+import { freshnessCss, quoteFreshnessHtml, ratesFreshnessBanner } from './rates-freshness-html.js';
 import {
   costOfLivingQuotes,
   inflationQuotes,
@@ -342,38 +343,41 @@ const sourceLine = (name: string, url: string, observedAt: string, extra = '') =
   return `<p class="meta">${source} · ${esc(formatDate(observedAt))}${extra ? ` · ${esc(extra)}` : ''}</p>`;
 };
 
-function mortgageQuoteBlock(quote: MortgageRateQuote) {
+function mortgageQuoteBlock(quote: MortgageRateQuote, snapshot: RatesSnapshot) {
   return `<div class="quote-row">
     <div class="rate-top"><div><p class="product"><a href="${esc(ratePath(quote))}">${esc(quote.product)}</a></p></div><p class="figure">${esc(formatPercent(quote.rate))}</p></div>
     <p class="label">${esc(rateTypeLabel(quote.rate_type))} · ${esc(figureKindLabel(quote.figure_kind))} · ${esc(quote.loan_type)}</p>
     <p class="measure">${esc(quote.measure)}</p>
     ${sourceLine(quote.source_name, quote.source_url, quote.observed_at)}
+    ${quoteFreshnessHtml(snapshot, quote)}
     <details class="terms"><summary>Terms</summary><p class="meta">${esc(quote.terms)}</p></details>
   </div>`;
 }
 
-function inflationQuoteBlock(quote: InflationQuote) {
+function inflationQuoteBlock(quote: InflationQuote, snapshot: RatesSnapshot) {
   const value = quote.unit === 'percent' ? formatPercent(quote.value) : formatRate(quote.value);
   return `<div class="quote-row">
     <div class="rate-top"><div><p class="product"><a href="${esc(ratePath(quote))}">${esc(quote.index)} · ${esc(quote.period)} · ${esc(quote.source_name)}</a></p></div><p class="figure">${esc(value)}</p></div>
     <p class="label">What this measures</p>
     <p class="measure">${esc(quote.measure)}</p>
     ${sourceLine(quote.source_name, quote.source_url, quote.observed_at, `published ${formatDate(quote.published_at)}`)}
+    ${quoteFreshnessHtml(snapshot, quote)}
     <details class="terms"><summary>Terms</summary><p class="meta">${esc(quote.terms)}</p></details>
   </div>`;
 }
 
-function costQuoteBlock(quote: CostOfLivingQuote) {
+function costQuoteBlock(quote: CostOfLivingQuote, snapshot: RatesSnapshot) {
   return `<div class="quote-row">
     <div class="rate-top"><div><p class="product"><a href="${esc(ratePath(quote))}">What 1 US dollar is worth here · ${esc(quote.period)} · ${esc(quote.source_name)}</a></p></div><p class="figure">${esc(formatPurchasingPower(quote.usd_purchasing_power))}</p></div>
     <p class="label">Purchasing power compared with the United States</p>
     <p class="measure">${esc(quote.measure)}</p>
     ${sourceLine(quote.source_name, quote.source_url, quote.observed_at, `year ${quote.period}`)}
+    ${quoteFreshnessHtml(snapshot, quote)}
     <details class="terms"><summary>Terms</summary><p class="meta">${esc(quote.terms)}</p></details>
   </div>`;
 }
 
-function currencyQuoteBlock(result: ConversionResult) {
+function currencyQuoteBlock(result: ConversionResult, snapshot: RatesSnapshot) {
   const published = `1 ${result.quote.base} = ${formatRate(result.quote.rate)} ${result.quote.quote}`;
   const used = `1 ${result.from} = ${formatRate(result.unit_rate)} ${result.to}`;
   const inverseNote = result.inverted
@@ -386,6 +390,7 @@ function currencyQuoteBlock(result: ConversionResult) {
     ${inverseNote}
     <p class="measure">Official published exchange rate. This is a quoted conversion, not a bank’s customer price.</p>
     ${sourceLine(result.quote.source_name, result.quote.source_url, result.quote.observed_at)}
+    ${quoteFreshnessHtml(snapshot, result.quote)}
     <details class="terms"><summary>Terms</summary><p class="meta">${esc(result.quote.terms)}</p></details>
   </div>`;
 }
@@ -455,6 +460,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .footer a{color:var(--teal-dark)}
 @media(max-width:900px){.compare-form,.compare-form.currencies{grid-template-columns:1fr 1fr}.compare-form button{grid-column:1/-1;width:100%}}
 ${favoritesCss}
+${freshnessCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.compare-form,.compare-form.currencies{grid-template-columns:1fr}.figure{font-size:24px}.explain,.flag{padding:12px}.explain h2,.flag h2{font-size:18px}.compare-grid{grid-template-columns:1fr}}
 `;
 
@@ -527,7 +533,7 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
         return countryColumn(choice.code, choice.name, `<div class="quote-row"><p class="figure">1</p><p class="measure">${esc(base)} compared with itself does not need an exchange rate.</p></div>`, '', 'currency');
       }
       const results = convertWithLatestStoredRates(snapshots.fx, 1, base, choice.code);
-      const body = results.map(currencyQuoteBlock).join('');
+      const body = results.map((result) => currencyQuoteBlock(result, snapshots.fx)).join('');
       return countryColumn(
         choice.code,
         choice.name,
@@ -550,7 +556,7 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
     cards = columns.map((column) => countryColumn(
       column.code,
       column.name,
-      column.quotes.map(mortgageQuoteBlock).join(''),
+      column.quotes.map((quote) => mortgageQuoteBlock(quote, snapshots.mortgages)).join(''),
       `No stored official mortgage rate is available for ${column.name}. PriceMCP does not invent missing rates.`
     )).join('');
     resultNote = `<p class="note" id="result-status">Published mortgage figures for the selected countries, listed in the order you chose. No country or source is ranked above another.</p>`;
@@ -563,7 +569,7 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
     cards = columns.map((column) => countryColumn(
       column.code,
       column.name,
-      column.quotes.map(inflationQuoteBlock).join(''),
+      column.quotes.map((quote) => inflationQuoteBlock(quote, snapshots.inflation)).join(''),
       `No stored official inflation figure is available for ${column.name}. PriceMCP does not invent missing rates.`
     )).join('');
     resultNote = `<p class="note" id="result-status">Published inflation figures for the selected countries, each labeled by what it measures and the period it covers. No country or source is ranked above another.</p>`;
@@ -576,7 +582,7 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
     cards = columns.map((column) => countryColumn(
       column.code,
       column.name,
-      column.quotes.map(costQuoteBlock).join(''),
+      column.quotes.map((quote) => costQuoteBlock(quote, snapshots.costOfLiving)).join(''),
       `No stored official cost-of-living figure is available for ${column.name}. PriceMCP does not invent missing figures.`
     )).join('');
     resultNote = `<p class="note" id="result-status">What one US dollar is worth in purchasing power in each selected country, with the measure and year on every figure. This is a national comparison, not a precise personal budget.</p>`;
@@ -639,6 +645,7 @@ ${baseField}${slotFields}
 <button type="submit">Compare</button>
 </form>
 ${errors.length ? `<p class="error" id="compare-error" role="alert">${esc(errors.join(' '))}</p>` : ''}
+${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}
 <div class="explain">
 <h2>How to read this comparison</h2>
 <p>${esc(explain)}</p>

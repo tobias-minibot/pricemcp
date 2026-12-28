@@ -1,5 +1,5 @@
-import { writeFileSync } from 'node:fs';
 import { defaultCostOfLivingSnapshotPath } from './cost-of-living-snapshot.js';
+import { writeValidatedRatesSnapshot } from './rates-refresh.js';
 import type { CostOfLivingQuote, RatesSnapshot } from './rates.js';
 
 const UA = 'PriceMCP/0.1 (+local prototype; respectful low-rate collector)';
@@ -429,11 +429,7 @@ export async function collectCostOfLiving(collectedAt = new Date().toISOString()
 }
 
 export async function writeCostOfLivingSnapshot(path = defaultCostOfLivingSnapshotPath()): Promise<RatesSnapshot> {
-  const { snapshot, results } = await collectCostOfLiving();
-  const failed = results.filter((result) => result.status === 'failed');
-  if (!snapshot.quotes.length || failed.length) throw new Error(`Cost-of-living collection incomplete: ${failed.map((result) => `${result.source}: ${result.errors.join(', ')}`).join('; ') || 'no quotes'}`);
-  writeFileSync(path, `${JSON.stringify(snapshot, null, 2)}\n`);
-  return snapshot;
+  return writeValidatedRatesSnapshot('cost_of_living', collectCostOfLiving, path);
 }
 
 export const costOfLivingCollectorInternals = { parseEurostatPriceLevels, parseOecdPriceLevels, parseWorldBankPriceLevels, parseWorldBankCountries, usdPurchasingPower };

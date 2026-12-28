@@ -1,6 +1,7 @@
 import { webMcpClientScript } from './webmcp.js';
 import { exchangeQuotes, isIsoCurrency, type ExchangeRateQuote, type RatesSnapshot } from './rates.js';
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
+import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
 
 export const DEFAULT_CONVERT_AMOUNT = 100;
 export const DEFAULT_FROM_CURRENCY = 'USD';
@@ -172,7 +173,7 @@ const sourceLine = (quote: ExchangeRateQuote) => {
 const optionList = (currencies: string[], selected: string) =>
   currencies.map((code) => `<option value="${esc(code)}"${code === selected ? ' selected' : ''}>${esc(code)} — ${esc(currencyName(code))}</option>`).join('');
 
-function conversionCard(result: ConversionResult) {
+function conversionCard(result: ConversionResult, snapshot: RatesSnapshot) {
   const published = `1 ${result.quote.base} = ${formatRate(result.quote.rate)} ${result.quote.quote}`;
   const used = `1 ${result.from} = ${formatRate(result.unit_rate)} ${result.to}`;
   const inverseNote = result.inverted
@@ -192,6 +193,7 @@ function conversionCard(result: ConversionResult) {
     ${inverseNote}
     <p class="measure">Official published exchange rate. This is a quoted conversion, not a bank’s customer price.</p>
     ${sourceLine(result.quote)}
+    ${quoteFreshnessHtml(snapshot, result.quote)}
     <p class="meta">${esc(result.quote.terms)}</p>
   </article>`;
 }
@@ -233,6 +235,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .footer a{color:var(--teal-dark)}
 @media(max-width:800px){.convert-form{grid-template-columns:1fr 1fr}.convert-form button{grid-column:1/-1;width:100%}}
 ${favoritesCss}
+${freshnessCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.convert-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
@@ -272,7 +275,7 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
     cards = `<div class="empty">No stored official exchange rate covers ${esc(from.code)} to ${esc(to.code)}. PriceMCP does not invent a cross rate or a missing quote.</div>`;
   } else {
     resultNote = `<p class="note" id="result-status">${esc(formatMoney(amount.amount, from.code))} converted with the latest stored official rate for ${esc(from.code)} to ${esc(to.code)}. Sources are listed without ranking one above another.</p>`;
-    cards = results.map(conversionCard).join('');
+    cards = results.map((result) => conversionCard(result, snapshot)).join('');
   }
 
   const selectCurrencies = currencies.length ? currencies : [DEFAULT_FROM_CURRENCY, DEFAULT_TO_CURRENCY];
@@ -295,6 +298,7 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
 </form>
 <p><a class="swap" href="${esc(swapHref)}">Swap currencies</a></p>
 ${errors.length ? `<p class="error" id="convert-error" role="alert">${esc(errors.join(' '))}</p>` : ''}
+${snapshotFreshnessHtml(snapshot)}
 <div class="explain">
 <h2>What this conversion uses</h2>
 <p>Each result uses a stored official quote for the pair you chose. If a source published the opposite direction, the converter uses the inverse of that stored rate and says so. If two currencies are only published against a third currency, PriceMCP does not invent a cross rate. This is a quoted conversion, not a bank’s customer price, not purchasing power, and not financial advice.</p>

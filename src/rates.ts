@@ -1,3 +1,5 @@
+import { quoteFreshness, snapshotFreshness } from './rates-freshness.js';
+
 export type RateKind = 'exchange_rate' | 'mortgage_rate' | 'inflation' | 'cost_of_living';
 
 export interface RateQuoteBase {
@@ -70,9 +72,22 @@ export interface CostOfLivingQuote extends RateQuoteBase {
 
 export type RateQuote = ExchangeRateQuote | MortgageRateQuote | InflationQuote | CostOfLivingQuote;
 
+export type RatesSourceRefreshStatus = 'success' | 'failed';
+
+export interface RatesSourceStatus {
+  source: string;
+  source_name: string;
+  status: RatesSourceRefreshStatus;
+  collected_at: string;
+  last_success_at: string | null;
+  quote_count: number;
+  errors: string[];
+}
+
 export interface RatesSnapshot {
   generated_at: string;
   quotes: RateQuote[];
+  sources?: RatesSourceStatus[];
 }
 
 export interface ExchangeRateQuery {
@@ -147,7 +162,8 @@ export function exchangeRateSummary(snapshot: RatesSnapshot, query: ExchangeRate
     observed_from: observed[0] ?? null,
     observed_to: observed.at(-1) ?? null,
     ranking: 'Quotes are listed by source, then currency pair. No source is ranked above another.',
-    quotes
+    freshness: snapshotFreshness(snapshot),
+    quotes: quotes.map((quote) => ({ ...quote, freshness: quoteFreshness(snapshot, quote) }))
   };
 }
 
@@ -213,7 +229,8 @@ export function mortgageRateSummary(snapshot: RatesSnapshot, query: MortgageRate
     observed_to: observed.at(-1) ?? null,
     ranking: 'Quotes are listed by country, then source, then product. No country, lender, or source is ranked above another.',
     advice_boundary: 'These figures are published averages, surveys, quoted rates, or posted rates. They are not a personal mortgage offer and not financial advice.',
-    quotes
+    freshness: snapshotFreshness(snapshot),
+    quotes: quotes.map((quote) => ({ ...quote, freshness: quoteFreshness(snapshot, quote) }))
   };
 }
 
@@ -253,7 +270,8 @@ export function inflationRateSummary(snapshot: RatesSnapshot, query: InflationQu
     observed_to: observed.at(-1) ?? null,
     ranking: 'Quotes are listed by country, then source, then measure. No country or source is ranked above another.',
     advice_boundary: 'These figures are published inflation rates for a stated index and period. They are not a personal cost-of-living estimate and not financial advice.',
-    quotes
+    freshness: snapshotFreshness(snapshot),
+    quotes: quotes.map((quote) => ({ ...quote, freshness: quoteFreshness(snapshot, quote) }))
   };
 }
 
@@ -293,6 +311,7 @@ export function costOfLivingSummary(snapshot: RatesSnapshot, query: CostOfLiving
     observed_to: observed.at(-1) ?? null,
     ranking: 'Quotes are listed by country, then source, then measure. No country or source is ranked above another.',
     advice_boundary: 'These figures compare national purchasing-power price levels for a stated measure and year. They show what one US dollar is worth in that country compared with the United States. They are not a precise personal budget and not financial advice.',
-    quotes
+    freshness: snapshotFreshness(snapshot),
+    quotes: quotes.map((quote) => ({ ...quote, freshness: quoteFreshness(snapshot, quote) }))
   };
 }

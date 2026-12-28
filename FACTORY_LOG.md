@@ -47,3 +47,7 @@ Anyone can now compare several countries’ mortgage rates, inflation, or cost o
 ## p12 — Let people follow their favorite rates
 
 Anyone can now follow favorite countries and currencies in the browser, with no account. When they come back, those favorites appear first, and each figure still shows its source, date, and what it measures. Favorites stay on that device only, and PriceMCP does not invent a missing rate for a followed country or currency.
+
+## p13 — Keep the rates snapshot fresh
+
+Anyone looking up mortgage rates, exchange rates, inflation, or cost of living can now see when a stored figure is older than PriceMCP treats as current, or when its source could not be refreshed. Those last stored official figures stay visible with their source and date, and they are marked instead of being shown as current. PriceMCP still does not invent a missing rate.

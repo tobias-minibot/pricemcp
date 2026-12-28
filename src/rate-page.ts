@@ -11,6 +11,8 @@ import {
 import type { CostOfLivingQuote, ExchangeRateQuote, InflationQuote, MortgageRateQuote, RateQuote } from './rates.js';
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 import { currencyName } from './currency-convert.js';
+import { freshnessCss, quoteFreshnessHtml } from './rates-freshness-html.js';
+import type { RatesSnapshot } from './rates.js';
 
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 const safeSourceUrl = (value: unknown) => {
@@ -170,6 +172,7 @@ th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font
 .back{display:inline-block;margin-top:18px;font-weight:750}
 .footer{max-width:800px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 ${favoritesCss}
+${freshnessCss}
 @media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column}.figure{font-size:34px}}
 `;
 
@@ -192,11 +195,12 @@ function followControls(quote: RateQuote): string {
   return followRow(followButton('country', item.country, item.country_name));
 }
 
-export function ratePage(quote: RateQuote, history: RateHistorySnapshot): string {
+export function ratePage(quote: RateQuote, history: RateHistorySnapshot, snapshot?: RatesSnapshot): string {
   const details = quoteDetails(quote);
   const series = findHistorySeries(history, quote);
   const points = series?.points ?? [];
   const chart = chartSvg(quote, points);
+  const freshness = snapshot ? quoteFreshnessHtml(snapshot, quote) : '';
   return shell(details.title, `<main class="wrap">
 <p class="kicker">${esc(details.kicker)}</p>
 <h1>${esc(details.title)}</h1>
@@ -204,6 +208,7 @@ export function ratePage(quote: RateQuote, history: RateHistorySnapshot): string
 <p class="label">${esc(details.labels)}</p>
 <p class="measure">${esc(details.measure)}</p>
 ${sourceBlock(quote)}
+${freshness}
 ${followControls(quote)}
 <section class="card" aria-labelledby="history-title">
 <h2 id="history-title">How this has changed</h2>

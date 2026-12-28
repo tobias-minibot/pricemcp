@@ -1,6 +1,7 @@
 import { webMcpClientScript } from './webmcp.js';
 import { mortgageQuotes, normalizeCountry, type MortgageRateQuote, type RatesSnapshot } from './rates.js';
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
+import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
 
 export const DEFAULT_PAYMENT_COUNTRY = 'US';
 export const DEFAULT_LOAN_AMOUNT = 300_000;
@@ -277,7 +278,7 @@ const rateChangeNote = (quote: MortgageRateQuote, years: number) => {
   return 'This is a fixed-rate figure for the period the source describes. After that fixed period ends, a real rate and payment can change.';
 };
 
-function estimateCard(estimate: MortgagePaymentEstimate) {
+function estimateCard(estimate: MortgagePaymentEstimate, snapshot: RatesSnapshot) {
   const quote = estimate.quote;
   const money = (value: number) => formatMoney(value, estimate.currency);
   const currencyNote = estimate.currency
@@ -301,6 +302,7 @@ function estimateCard(estimate: MortgagePaymentEstimate) {
     <p class="measure">${esc(rateChangeNote(quote, estimate.years))}</p>
     <p class="measure">${esc(currencyNote)} This estimate covers principal and interest only. It does not include taxes, insurance, fees, or a lender’s actual offer.</p>
     ${sourceLine(quote)}
+    ${quoteFreshnessHtml(snapshot, quote)}
     <p class="meta">${esc(quote.terms)}</p>
     ${followRow(followButton('country', quote.country, quote.country_name))}
   </article>`;
@@ -342,6 +344,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
 ${favoritesCss}
+${freshnessCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.pay-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
@@ -381,7 +384,7 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
     cards = `<div class="empty">Choose a country with a stored official mortgage rate, then enter a loan amount and term to see an estimated monthly payment.</div>`;
   } else {
     resultNote = `<p class="note" id="result-status">Estimated monthly payment for ${esc(estimate.quote.country_name)}, using the stored ${esc(estimate.quote.product)} rate. This is an estimate, not a lender offer.</p>`;
-    cards = estimateCard(estimate);
+    cards = estimateCard(estimate, snapshot);
   }
 
   const selectCountries = countries.length ? countries.slice() : [{ country: fallbackCountry, country_name: fallbackCountry }];
@@ -410,6 +413,7 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
 <button type="submit">Estimate payment</button>
 </form>
 ${errors.length ? `<p class="error" id="payment-error" role="alert">${esc(errors.join(' '))}</p>` : ''}
+${snapshotFreshnessHtml(snapshot)}
 <div class="explain">
 <h2>What this estimate uses</h2>
 <p>The calculator uses a stored official mortgage rate for the country you chose. Each rate keeps its source, date, and terms, and is labeled by term or product, whether it is fixed or variable, and whether it is a national average, survey, posted rate, or quoted average. A central-bank policy rate is never used as a mortgage rate. PriceMCP does not invent a missing rate.</p>
