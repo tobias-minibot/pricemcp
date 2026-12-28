@@ -30,6 +30,8 @@ describe('consumer rates home screen', () => {
     expect(page.body).toContain('What this measures');
     expect(page.body).toContain('year over year');
     expect(page.body).toContain('What 1 US dollar is worth here');
+    expect(page.body).toContain('href="/dollar"');
+    expect(page.body).toContain('What a dollar is worth');
     expect(page.body).toContain('not a precise personal budget');
     expect(page.body).toContain('not personal financial advice');
     expect(page.body).not.toContain('What do you need?');

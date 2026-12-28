@@ -368,7 +368,7 @@ The web/API server listens on `http://127.0.0.1:3199` by default. Runtime settin
 
 ## Interfaces
 
-- Website: `/`, `/companion`, `/products/{id}`, `/status`
+- Website: `/`, `/dollar`, `/companion`, `/products/{id}`, `/status`
 - Health JSON: `/internal/health`
 - REST: `POST /v1/search-price`, `/v1/catalog`, `/v1/search`, `/v1/products/{id}`, `/v1/products/{id}/offers`, `/v1/products/{id}/history`, `/v1/compare`, `/v1/best-price/{id}`
 - Flights: `/v1/flights` accepts `origin`, `destination`, `departure_date`, and optional `return_date`; without a complete query it retains the schema-complete `not_implemented` response
@@ -376,6 +376,7 @@ The web/API server listens on `http://127.0.0.1:3199` by default. Runtime settin
 - Mortgage rates: `/v1/mortgages` returns the timestamped official snapshot; optional `country`, `source`, and `rate_type` filters keep every quote’s country, loan type or term, fixed or variable label, measure, source, URL, date, and terms
 - Inflation rates: `/v1/inflation` returns the timestamped official snapshot; optional `country` and `source` filters keep every quote’s country, measure, period, source, URL, observation date, publication date, and terms
 - Cost of living: `/v1/cost-of-living` returns the timestamped official snapshot; optional `country` and `source` filters keep every quote’s country, measure, year, purchasing-power price level, what one US dollar is worth there compared with the United States, source, URL, observation date, publication date, and terms
+- Dollar worth: `/dollar` lets a visitor enter a US dollar amount and see what it is worth in purchasing power in each country, with country search, sort, the measure, and the year
 - HTTP MCP: `POST /mcp` (stateless Streamable HTTP)
 - stdio MCP: `npm run mcp`
 - Strands companion agent (Python, local Ollama, read-only tools): see [`agents/strands/README.md`](agents/strands/README.md)

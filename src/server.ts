@@ -7,6 +7,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { openDatabase, seed, searchProducts, getProduct, getOffers, bestPrice, bestPrices, history, health, recordCollection, listFeaturedProducts, listCatalog } from './db.js';
 import { createMcpServer } from './mcp.js';
 import { consumerHomePage } from './consumer-home.js';
+import { dollarWorthPage } from './dollar-worth.js';
 import { cheapAppleProductPage, cheapAppleSavedPage, cheapApplesPage, companionPage, decisionsPage, developerPage, flightCompanionPage, homePage, productPage, statusPage } from './web.js';
 import { runCollectors, runPriorityCollectors } from './collectors.js';
 import { evaluateCollectionHealth, notifyCollectionIssues } from './monitor.js';
@@ -95,6 +96,10 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   app.get('/',async(req,reply)=>{
     const q=String((req.query as any).q||'');
     reply.type('text/html').send(consumerHomePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},q));
+  });
+  app.get('/dollar',async(req,reply)=>{
+    const query=req.query as {amount?:string;q?:string;sort?:string};
+    reply.type('text/html').send(dollarWorthPage(loadCostOfLivingSnapshot(),{amount:query.amount,q:query.q,sort:query.sort}));
   });
   app.get('/apple',async(req,reply)=>{const q=String((req.query as any).q||'');const subject=q?parseNaturalPriceQuery(q):null;const result=subject?await searchPrice(db,subject,{allowDemoFlights:isDemo}):null;const products=subject?.type==='product'?searchProducts(db,subject.query):isDemo&&!q?listFeaturedProducts(db):[];reply.type('text/html').send(homePage(products,q,result))});
   app.get('/companion',(req,reply)=>reply.type('text/html').send(companionPage(String((req.query as any).q||''))));
