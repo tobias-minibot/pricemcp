@@ -1,5 +1,6 @@
 import { webMcpClientScript } from './webmcp.js';
 import { exchangeQuotes, isIsoCurrency, type ExchangeRateQuote, type RatesSnapshot } from './rates.js';
+import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 
 export const DEFAULT_CONVERT_AMOUNT = 100;
 export const DEFAULT_FROM_CURRENCY = 'USD';
@@ -231,6 +232,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
 @media(max-width:800px){.convert-form{grid-template-columns:1fr 1fr}.convert-form button{grid-column:1/-1;width:100%}}
+${favoritesCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.convert-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
@@ -279,7 +281,7 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
   selectCurrencies.sort((a, b) => a.localeCompare(b));
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Convert an amount with the latest stored official exchange rate. Every conversion shows the source and date of that rate."><title>Currency converter — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
 <main class="wrap">
 <section class="hero">
 <p class="kicker">Official exchange rates</p>
@@ -298,10 +300,12 @@ ${errors.length ? `<p class="error" id="convert-error" role="alert">${esc(errors
 <p>Each result uses a stored official quote for the pair you chose. If a source published the opposite direction, the converter uses the inverse of that stored rate and says so. If two currencies are only published against a third currency, PriceMCP does not invent a cross rate. This is a quoted conversion, not a bank’s customer price, not purchasing power, and not financial advice.</p>
 </div>
 ${resultNote}
+${inputsValid && fromKnown && toKnown ? followRow([from.code, to.code].filter((code, index, all) => all.indexOf(code) === index).map((code) => followButton('currency', code, currencyName(code))).join('')) : ''}
 </section>
 <div class="rate-list" id="results">${cards}</div>
 </main>
 <footer class="footer">PriceMCP shows official published exchange rates with source, date, and terms. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+${favoritesClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }

@@ -6,6 +6,7 @@ import {
   type ConversionResult
 } from './currency-convert.js';
 import { ratePath } from './rate-history.js';
+import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 import {
   costOfLivingQuotes,
   inflationQuotes,
@@ -389,10 +390,12 @@ function currencyQuoteBlock(result: ConversionResult) {
   </div>`;
 }
 
-function countryColumn(code: string, name: string, body: string, missing: string) {
-  return `<article class="compare-card" data-code="${esc(code)}">
+function countryColumn(code: string, name: string, body: string, missing: string, kind: 'country' | 'currency' = 'country') {
+  const followName = kind === 'currency' ? (name.includes(' — ') ? name.split(' — ').slice(1).join(' — ') : name) : name;
+  return `<article class="compare-card" data-code="${esc(code)}" data-follow-kind="${kind}" data-name="${esc(followName)}">
     <p class="place">${esc(name)}</p>
     ${body || `<div class="empty">${esc(missing)}</div>`}
+    ${followRow(followButton(kind, code, followName))}
   </article>`;
 }
 
@@ -451,6 +454,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
 @media(max-width:900px){.compare-form,.compare-form.currencies{grid-template-columns:1fr 1fr}.compare-form button{grid-column:1/-1;width:100%}}
+${favoritesCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.compare-form,.compare-form.currencies{grid-template-columns:1fr}.figure{font-size:24px}.explain,.flag{padding:12px}.explain h2,.flag h2{font-size:18px}.compare-grid{grid-template-columns:1fr}}
 `;
 
@@ -520,7 +524,7 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
   if (kind === 'currencies') {
     const columns = selectedChoices.map((choice) => {
       if (choice.code === base) {
-        return countryColumn(choice.code, choice.name, `<div class="quote-row"><p class="figure">1</p><p class="measure">${esc(base)} compared with itself does not need an exchange rate.</p></div>`, '');
+        return countryColumn(choice.code, choice.name, `<div class="quote-row"><p class="figure">1</p><p class="measure">${esc(base)} compared with itself does not need an exchange rate.</p></div>`, '', 'currency');
       }
       const results = convertWithLatestStoredRates(snapshots.fx, 1, base, choice.code);
       const body = results.map(currencyQuoteBlock).join('');
@@ -528,13 +532,14 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
         choice.code,
         choice.name,
         body,
-        `No stored official exchange rate covers ${base} to ${choice.code}. PriceMCP does not invent a cross rate or a missing quote.`
+        `No stored official exchange rate covers ${base} to ${choice.code}. PriceMCP does not invent a cross rate or a missing quote.`,
+        'currency'
       );
     });
     cards = columns.join('');
     resultNote = selectedChoices.length
-      ? `<p class="note" id="result-status">1 ${esc(base)} next to each selected currency, using the latest stored official rate for that pair. Sources are listed without ranking one above another. Observation dates can differ by source.</p>`
-      : '';
+      ? `<p class="note" id="result-status">1 ${esc(base)} next to each selected currency, using the latest stored official rate for that pair. Sources are listed without ranking one above another. Observation dates can differ by source.</p>${followRow(followButton('currency', base, currencyName(base)))}`
+      : followRow(followButton('currency', base, currencyName(base)));
     flagHtml = `<aside class="flag" id="definition-flag" role="status"><h2>These are quoted exchange rates, not purchasing power.</h2><p>Each figure is a stored official conversion from ${esc(currencyName(base))} into the selected currency. If a source published the opposite direction, PriceMCP uses the inverse of that stored rate and says so. Missing pairs are not filled in with a made-up cross rate. Check each source and date, because official quotes are not always published on the same day.</p></aside>`;
   } else if (kind === 'mortgages') {
     const columns = selectedChoices.map((choice) => ({
@@ -621,7 +626,7 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
         : 'PriceMCP puts stored official purchasing-power figures next to each other. Each number states the measure and year, and shows what one US dollar is worth there. This is a national comparison, not a precise personal budget, and not personal financial advice.';
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Compare official mortgage rates, inflation, cost of living, or currencies side by side. Every figure keeps its source, date, and terms."><title>Compare countries and currencies — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 <main class="wrap">
 <section class="hero">
 <p class="kicker">Side-by-side official figures</p>
@@ -644,6 +649,7 @@ ${resultNote}
 <div class="compare-grid" id="results">${cards}</div>
 </main>
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+${favoritesClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }

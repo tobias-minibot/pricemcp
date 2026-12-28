@@ -35,6 +35,11 @@ describe('consumer rates home screen', () => {
     expect(page.body).toContain('href="/payment"');
     expect(page.body).toContain('href="/compare"');
     expect(page.body).toContain('Compare countries');
+    expect(page.body).toContain('Your favorites');
+    expect(page.body).toContain('Follow a country or currency to see it first when you come back');
+    expect(page.body).toContain('pricemcp-favorites-v1');
+    expect(page.body).toContain('Follow United States');
+    expect(page.body).toContain('Follow JPY');
     expect(page.body).toContain('See how this rate has changed');
     expect(page.body).toContain('/rates/mortgage/freddie-mac/US/30-year-fixed-rate-mortgage');
     expect(page.body).toContain('Convert currency');
@@ -56,7 +61,7 @@ describe('consumer rates home screen', () => {
     expect(japan.body).toContain('USD → JPY');
     expect(japan.body).toContain('What 1 US dollar is worth here');
     expect(japan.body).toContain('What this measures');
-    expect(japan.body).not.toContain('30-year fixed-rate mortgage');
+    expect(japan.body).not.toContain('data-country="US"');
     expect(japan.body).not.toContain('>United States<');
 
     const euro = await app.inject({ url: '/?q=EUR' });

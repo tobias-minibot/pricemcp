@@ -1,5 +1,6 @@
 import { webMcpClientScript } from './webmcp.js';
 import { costOfLivingQuotes, type CostOfLivingQuote, type RatesSnapshot } from './rates.js';
+import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 
 export const DEFAULT_USD_AMOUNT = 1;
 export const MAX_USD_AMOUNT = 1_000_000_000;
@@ -153,18 +154,20 @@ function quoteBody(quote: CostOfLivingQuote, amount: number, showWorth: boolean)
 
 function quoteCard(quote: CostOfLivingQuote, amount: number, showWorth: boolean) {
   const search = countrySearchText(quote);
-  return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(quote.country_name)}" data-code="${esc(quote.country)}" data-source="${esc(quote.source)}">
+  return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(quote.country_name)}" data-code="${esc(quote.country)}" data-source="${esc(quote.source)}" data-follow-kind="country" data-name="${esc(quote.country_name)}">
     <p class="place">${esc(quote.country_name)}</p>
     ${quoteBody(quote, amount, showWorth)}
+    ${followRow(followButton('country', quote.country, quote.country_name))}
   </article>`;
 }
 
 function countryCard(quotes: CostOfLivingQuote[], amount: number, showWorth: boolean) {
   const first = quotes[0]!;
   const search = quotes.map((quote) => countrySearchText(quote)).join(' ');
-  return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(first.country_name)}" data-code="${esc(first.country)}" data-source="${esc(quotes.map((quote) => quote.source).join(' '))}">
+  return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(first.country_name)}" data-code="${esc(first.country)}" data-source="${esc(quotes.map((quote) => quote.source).join(' '))}" data-follow-kind="country" data-name="${esc(first.country_name)}">
     <p class="place">${esc(first.country_name)}</p>
     ${quotes.map((quote) => quoteBody(quote, amount, showWorth)).join('')}
+    ${followRow(followButton('country', first.country, first.country_name))}
   </article>`;
 }
 
@@ -214,6 +217,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}.empty[hidden]{display:none}
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
+${favoritesCss}
 @media(max-width:640px){.top-inner{padding:10px 14px}.wrap{padding-top:10px}h1{font-size:26px}.kicker,.lead{display:none}.amount-form{flex-wrap:nowrap}.tools{flex-direction:column}.amount-form label,.tools label{flex:1 1 auto}.amount-form button{width:auto;min-width:108px}.tools button{width:100%}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
@@ -245,7 +249,7 @@ export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery
   const exampleWorth = exampleAmount * 1.45;
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Enter a US dollar amount and see what it is worth in purchasing power in each country. Every figure keeps its source, year, and measure."><title>What a dollar is worth — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#cost-of-living">Cost of living</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#cost-of-living">Cost of living</a></nav></div></header>
 <main class="wrap">
 <section class="hero">
 <p class="kicker">Purchasing power by country</p>
@@ -321,6 +325,7 @@ ${resultNote}
   if(amountError)amountError.scrollIntoView({block:'center'});
 })();
 </script>
+${favoritesClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }

@@ -221,7 +221,7 @@ describe('compare consumer view', () => {
     expect(us.length).toBeGreaterThan(0);
     expect(page.body).toContain(us[0]!.source_name);
     expect(page.body).toContain(new Date(us[0]!.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
-    const order = [...page.body.matchAll(/data-code="([^"]+)"/g)].map((match) => match[1]);
+    const order = [...page.body.matchAll(/<article class="compare-card" data-code="([^"]+)"/g)].map((match) => match[1]);
     expect(order).toEqual(['US', 'GB', 'CA']);
     await app.close();
   });

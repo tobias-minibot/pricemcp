@@ -11,6 +11,16 @@ import {
   type RatesSnapshot
 } from './rates.js';
 import { ratePath } from './rate-history.js';
+import {
+  favoritesCatalogJson,
+  favoritesClientScript,
+  favoritesCss,
+  favoritesHomeSection,
+  followButton,
+  followRow,
+  type FavoriteFigure,
+  type FavoritesCatalog
+} from './favorites.js';
 
 export interface ConsumerHomeSnapshots {
   fx: RatesSnapshot;
@@ -160,21 +170,24 @@ function mortgageQuote(quote: MortgageRateQuote) {
 function mortgageCard(quotes: MortgageRateQuote[]) {
   const first = quotes[0]!;
   const search = quotes.map((quote) => [countrySearchText(quote.country, quote.country_name), quote.product, quote.loan_type, quote.rate_type, quote.figure_kind, quote.measure, quote.source_name].join(' ')).join(' ');
-  return `<article class="rate-card" data-kind="mortgage" data-search="${esc(search)}">
+  return `<article class="rate-card" data-kind="mortgage" data-country="${esc(first.country)}" data-follow-kind="country" data-name="${esc(first.country_name)}" data-search="${esc(search)}">
     <p class="place">${esc(first.country_name)}</p>
     ${quotes.map(mortgageQuote).join('')}
+    ${followRow(followButton('country', first.country, first.country_name))}
   </article>`;
 }
 
 function fxCard(quote: ExchangeRateQuote) {
   const search = fxSearchText(quote);
   const unit = quote.published_unit && quote.published_unit !== 1 ? `${quote.published_unit} ` : '1 ';
-  return `<article class="rate-card" data-kind="fx" data-search="${esc(search)}">
+  const follows = [...new Set([quote.base, quote.quote])].map((code) => followButton('currency', code, CURRENCY_NAMES[code] || code)).join('');
+  return `<article class="rate-card" data-kind="fx" data-base="${esc(quote.base)}" data-quote="${esc(quote.quote)}" data-follow-kind="currency" data-search="${esc(search)}">
     <div class="rate-top"><div><p class="place"><a href="${esc(ratePath(quote))}">${esc(quote.base)} → ${esc(quote.quote)}</a></p><p class="product">${esc(CURRENCY_NAMES[quote.base] || quote.base)} to ${esc(CURRENCY_NAMES[quote.quote] || quote.quote)}</p></div><p class="figure">${esc(formatRate(quote.rate))}</p></div>
     <p class="label">${esc(unit)}${esc(quote.base)} = ${esc(formatRate(quote.rate))} ${esc(quote.quote)}</p>
     <p class="measure">Official published exchange rate. This is a quoted conversion, not a bank’s customer price.</p>
     ${sourceLine(quote.source_name, quote.source_url, quote.observed_at)}
     <p class="history-link"><a href="${esc(ratePath(quote))}">See how this rate has changed</a></p>
+    ${followRow(follows)}
   </article>`;
 }
 
@@ -192,9 +205,10 @@ function inflationQuote(quote: InflationQuote) {
 function inflationCard(quotes: InflationQuote[]) {
   const first = quotes[0]!;
   const search = quotes.map((quote) => [countrySearchText(quote.country, quote.country_name), quote.index, quote.measure, quote.period, quote.source_name].join(' ')).join(' ');
-  return `<article class="rate-card" data-kind="inflation" data-search="${esc(search)}">
+  return `<article class="rate-card" data-kind="inflation" data-country="${esc(first.country)}" data-follow-kind="country" data-name="${esc(first.country_name)}" data-search="${esc(search)}">
     <p class="place">${esc(first.country_name)}</p>
     ${quotes.map(inflationQuote).join('')}
+    ${followRow(followButton('country', first.country, first.country_name))}
   </article>`;
 }
 
@@ -211,14 +225,106 @@ function costQuote(quote: CostOfLivingQuote) {
 function costCard(quotes: CostOfLivingQuote[]) {
   const first = quotes[0]!;
   const search = quotes.map((quote) => [countrySearchText(quote.country, quote.country_name), quote.measure, quote.period, quote.source_name, 'purchasing power', 'cost of living'].join(' ')).join(' ');
-  return `<article class="rate-card" data-kind="cost" data-search="${esc(search)}">
+  return `<article class="rate-card" data-kind="cost" data-country="${esc(first.country)}" data-follow-kind="country" data-name="${esc(first.country_name)}" data-search="${esc(search)}">
     <p class="place">${esc(first.country_name)}</p>
     ${quotes.map(costQuote).join('')}
+    ${followRow(followButton('country', first.country, first.country_name))}
   </article>`;
 }
 
+const figureFromQuote = (value: string, label: string, source: string, date: string, href: string): FavoriteFigure => ({
+  value,
+  label,
+  source,
+  date: formatDate(date),
+  href
+});
+
+export function favoritesCatalog(snapshots: ConsumerHomeSnapshots): FavoritesCatalog {
+  const mortgages = mortgageQuotes(snapshots.mortgages)
+    .slice()
+    .sort((a, b) => a.country_name.localeCompare(b.country_name) || a.source.localeCompare(b.source) || a.product.localeCompare(b.product));
+  const inflation = inflationQuotes(snapshots.inflation)
+    .slice()
+    .sort((a, b) => a.country_name.localeCompare(b.country_name) || a.source.localeCompare(b.source) || a.period.localeCompare(b.period));
+  const cost = costOfLivingQuotes(snapshots.costOfLiving)
+    .slice()
+    .sort((a, b) => a.country_name.localeCompare(b.country_name) || a.source.localeCompare(b.source) || a.period.localeCompare(b.period));
+  const fx = exchangeQuotes(snapshots.fx)
+    .slice()
+    .sort((a, b) => a.source.localeCompare(b.source) || a.base.localeCompare(b.base) || a.quote.localeCompare(b.quote));
+
+  const countries = new Map<string, FavoritesCatalog['countries'][number]>();
+  const ensureCountry = (code: string, name: string) => {
+    const existing = countries.get(code);
+    if (existing) return existing;
+    const created = { code, name, mortgage: null, inflation: null, cost: null };
+    countries.set(code, created);
+    return created;
+  };
+
+  for (const quote of mortgages) {
+    const entry = ensureCountry(quote.country, quote.country_name);
+    if (entry.mortgage) continue;
+    entry.mortgage = figureFromQuote(
+      formatPercent(quote.rate),
+      `${quote.product} · ${quote.rate_type} · ${FIGURE_KIND_LABEL[quote.figure_kind] || quote.figure_kind.replace(/_/g, ' ')}`,
+      quote.source_name,
+      quote.observed_at,
+      ratePath(quote)
+    );
+  }
+  for (const quote of inflation) {
+    const entry = ensureCountry(quote.country, quote.country_name);
+    if (entry.inflation) continue;
+    entry.inflation = figureFromQuote(
+      quote.unit === 'percent' ? formatPercent(quote.value) : formatRate(quote.value),
+      `${quote.measure} · ${quote.period}`,
+      quote.source_name,
+      quote.observed_at,
+      ratePath(quote)
+    );
+  }
+  for (const quote of cost) {
+    const entry = ensureCountry(quote.country, quote.country_name);
+    if (entry.cost) continue;
+    const budgetNote = quote.measure.includes('not a precise personal budget') ? '' : ' This is a national comparison, not a precise personal budget.';
+    entry.cost = figureFromQuote(
+      formatPurchasingPower(quote.usd_purchasing_power),
+      `${quote.measure}${budgetNote}`,
+      quote.source_name,
+      quote.observed_at,
+      ratePath(quote)
+    );
+  }
+
+  const currencies = new Map<string, FavoritesCatalog['currencies'][number]>();
+  for (const quote of fx) {
+    for (const code of [quote.base, quote.quote]) {
+      if (!currencies.has(code)) currencies.set(code, { code, name: CURRENCY_NAMES[code] || code, usd: null });
+    }
+    const other = quote.base === 'USD' ? quote.quote : quote.quote === 'USD' ? quote.base : null;
+    if (!other) continue;
+    const entry = currencies.get(other)!;
+    if (entry.usd) continue;
+    const unit = quote.published_unit && quote.published_unit !== 1 ? `${quote.published_unit} ` : '1 ';
+    entry.usd = figureFromQuote(
+      formatRate(quote.rate),
+      `${unit}${quote.base} = ${formatRate(quote.rate)} ${quote.quote}. Official published exchange rate, not a bank’s customer price.`,
+      quote.source_name,
+      quote.observed_at,
+      ratePath(quote)
+    );
+  }
+
+  return {
+    countries: [...countries.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    currencies: [...currencies.values()].sort((a, b) => a.code.localeCompare(b.code))
+  };
+}
+
 function section(id: string, title: string, lead: string, cards: string, empty: string, browseLabel: string, open: boolean) {
-  const body = `<div class="rate-list">${cards || empty}<div class="empty live-empty" hidden>No rates in this section match that search.</div></div>`;
+  const body = `<div class="rate-list" data-favorites-order>${cards || empty}<div class="empty live-empty" hidden>No rates in this section match that search.</div></div>`;
   const content = open ? body : `<details class="browse"><summary>${esc(browseLabel)}</summary>${body}</details>`;
   return `<section class="rates-section" id="${id}" aria-labelledby="${id}-title"><div class="section-head"><h2 id="${id}-title">${title}</h2><p>${lead}</p></div>${content}</section>`;
 }
@@ -236,7 +342,7 @@ a{color:var(--teal-dark)}button,input{font:inherit}
 .top-inner{max-width:1080px;margin:auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;letter-spacing:-.04em;font-size:22px}
 .mark{width:34px;height:34px;border-radius:12px;background:#f0c36a;color:#123c3b;display:grid;place-items:center;font-size:18px}
-.top nav{display:flex;gap:14px;flex-wrap:wrap} .top nav a{color:#d7ebe8;text-decoration:none;font-size:14px;font-weight:700}
+.top nav{display:flex;gap:14px;flex-wrap:wrap} .top nav a{color:#d7ebe8;text-decoration:none;font-size:14px;font-weight:700;white-space:nowrap}
 #webmcp-status{display:none!important}
 .wrap{max-width:1080px;margin:auto;padding:22px 16px 72px}
 .hero{padding:18px 0 8px} .kicker{margin:0;color:var(--teal);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
@@ -255,7 +361,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(34px,8vw,58px);li
 .glance-detail{margin:6px 0 0;color:var(--muted);font-size:14px;line-height:1.4}
 .browse{margin-top:8px} .browse summary{cursor:pointer;font-weight:800;padding:12px 0}
 @media(max-width:900px){.glance{grid-template-columns:1fr 1fr}}
-.rates-section{margin-top:34px} .section-head h2{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(26px,5vw,36px);margin:0 0 8px;letter-spacing:-.03em}
+.rates-section{margin-top:34px;scroll-margin-top:88px} .section-head h2{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(26px,5vw,36px);margin:0 0 8px;letter-spacing:-.03em}
 .section-head p{margin:0 0 14px;color:var(--muted);line-height:1.5}
 .rate-list{display:grid;gap:10px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .rate-card[hidden]{display:none} .quote-row{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)} .quote-row:first-of-type{border-top:0;margin-top:8px;padding-top:0}
@@ -268,7 +374,8 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(34px,8vw,58px);li
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}.empty[hidden]{display:none}
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
-@media(max-width:640px){.search{flex-direction:column}.search button{width:100%}.figure,.glance-value{font-size:24px}.top-inner{align-items:flex-start;flex-direction:column}.glance{grid-template-columns:1fr}.chips{padding-bottom:4px}}
+${favoritesCss}
+@media(max-width:640px){.search{flex-direction:column}.search button{width:100%}.figure,.glance-value{font-size:24px}.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.top nav{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}.top nav a{flex:0 0 auto}.glance{grid-template-columns:1fr}.chips{padding-bottom:4px}.rates-section{scroll-margin-top:108px}}
 `;
 
 export function consumerHomePage(snapshots: ConsumerHomeSnapshots, query = '') {
@@ -319,12 +426,12 @@ export function consumerHomePage(snapshots: ConsumerHomeSnapshots, query = '') {
     : `<p class="note" id="search-status">Official published figures from central banks and statistics agencies. Each rate keeps its source and date. This is general information, not personal financial advice.</p>`;
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Look up official mortgage rates, exchange rates, inflation, and cost of living worldwide. Every figure keeps its source and date."><title>PriceMCP — mortgage rates, exchange rates, inflation, and cost of living</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="#mortgages">Mortgages</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="#currencies">Currencies</a><a href="/convert">Convert</a><a href="#inflation">Inflation</a><a href="#cost-of-living">Cost of living</a><a href="/dollar">Dollar worth</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="#favorites">Favorites</a><a href="#mortgages">Mortgages</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="#currencies">Currencies</a><a href="/convert">Convert</a><a href="#inflation">Inflation</a><a href="#cost-of-living">Cost of living</a><a href="/dollar">Dollar worth</a></nav></div></header>
 <main class="wrap">
 <section class="hero"><p class="kicker">Worldwide official rates</p><h1>Look up the rates that shape everyday money.</h1><p class="lead">Search a country or currency to compare mortgage rates, exchange rates, inflation, and what one US dollar is worth in purchasing power. Every figure shows its date and source.</p>
 <form class="search" action="/" method="get" role="search"><input name="q" value="${esc(q)}" placeholder="Search a country or currency, like Japan or EUR" aria-label="Search a country or currency" autocomplete="off"><button type="submit">Search</button></form>
-<div class="chips" aria-label="Jump to a rate type"><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="/compare">Compare countries</a><a class="chip" href="/payment">Mortgage payment</a><a class="chip" href="#currencies">Exchange rates</a><a class="chip" href="/convert">Convert currency</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="/dollar">What a dollar is worth</a></div>
-${resultNote}${glance}</section>
+<div class="chips" aria-label="Jump to a rate type"><a class="chip" href="#favorites">Favorites</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="/compare">Compare countries</a><a class="chip" href="/payment">Mortgage payment</a><a class="chip" href="#currencies">Exchange rates</a><a class="chip" href="/convert">Convert currency</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="/dollar">What a dollar is worth</a></div>
+${resultNote}${glance}${favoritesHomeSection()}</section>
 ${section('mortgages', 'Mortgage rates', 'These are published housing-loan figures, labeled by term, whether they are fixed or variable, and whether they are a national average, survey, or posted rate. They are not central-bank policy rates and not a personal mortgage offer. To estimate a monthly payment with a selected country’s stored rate, open <a href="/payment">the mortgage payment calculator</a>.', mortgageCards, mortgageEmpty, 'Browse all mortgage rates by country', Boolean(q))}
 ${section('currencies', 'Exchange rates', q ? 'Published currency quotes from official sources. Pairs are listed without ranking one source above another. To convert an amount, open <a href="/convert">the currency converter</a>.' : 'US dollar quotes are shown here so you can see common conversions quickly. Search a currency to see other published pairs. Sources are listed without ranking one above another. To convert an amount with a stored rate, open <a href="/convert">the currency converter</a>.', fxCards, fxEmpty, 'Browse US dollar exchange rates', Boolean(q))}
 ${section('inflation', 'Inflation', 'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers.', inflationCards, inflationEmpty, 'Browse inflation by country', Boolean(q))}
@@ -344,6 +451,8 @@ ${section('cost-of-living', 'Cost of living', 'For each country, this shows what
   openTarget();
 })();
 </script>
+<script type="application/json" id="favorites-catalog">${favoritesCatalogJson(favoritesCatalog(snapshots))}</script>
+${favoritesClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }

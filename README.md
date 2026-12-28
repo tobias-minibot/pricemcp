@@ -380,6 +380,7 @@ The web/API server listens on `http://127.0.0.1:3199` by default. Runtime settin
 - Currency converter: `/convert` converts an amount with the latest stored official exchange rate for that pair and shows the source and date of the rate. If more than one official source covers the pair, each conversion is listed without ranking. Missing pairs are not invented.
 - Mortgage payment calculator: `/payment` estimates a monthly principal-and-interest payment from a selected country’s stored official mortgage rate. The result is labeled as an estimate and explains what the rate represents, including source, date, and terms. Missing rates are not invented.
 - Compare: `/compare` puts several countries’ mortgage rates, inflation, cost of living, or currencies side by side. Each figure keeps its source, date, and terms. Mortgage comparisons flag when the underlying definitions differ, such as a lender survey versus a posted rate. Missing figures are not invented.
+- Favorites: visitors can follow countries and currencies in the browser with no account. Saved favorites appear first when they come back, and each figure still keeps its source, date, and terms.
 - HTTP MCP: `POST /mcp` (stateless Streamable HTTP)
 - stdio MCP: `npm run mcp`
 - Strands companion agent (Python, local Ollama, read-only tools): see [`agents/strands/README.md`](agents/strands/README.md)

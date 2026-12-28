@@ -9,6 +9,8 @@ import {
   type RateHistorySnapshot
 } from './rate-history.js';
 import type { CostOfLivingQuote, ExchangeRateQuote, InflationQuote, MortgageRateQuote, RateQuote } from './rates.js';
+import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
+import { currencyName } from './currency-convert.js';
 
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 const safeSourceUrl = (value: unknown) => {
@@ -167,16 +169,27 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px} th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .back{display:inline-block;margin-top:18px;font-weight:750}
 .footer{max-width:800px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
+${favoritesCss}
 @media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column}.figure{font-size:34px}}
 `;
 
 function shell(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="See how an official mortgage rate, exchange rate, inflation figure, or cost-of-living measure has changed, with source and date."><title>${esc(title)} — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 ${body}
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. Charts use only observations the source published. This is general information, not personal financial advice.</footer>
+${favoritesClientScript}
 ${webMcpClientScript}
 </body></html>`;
+}
+
+function followControls(quote: RateQuote): string {
+  if (quote.kind === 'exchange_rate') {
+    const item = quote as ExchangeRateQuote;
+    return followRow([item.base, item.quote].map((code) => followButton('currency', code, currencyName(code))).join(''));
+  }
+  const item = quote as MortgageRateQuote | InflationQuote | CostOfLivingQuote;
+  return followRow(followButton('country', item.country, item.country_name));
 }
 
 export function ratePage(quote: RateQuote, history: RateHistorySnapshot): string {
@@ -191,6 +204,7 @@ export function ratePage(quote: RateQuote, history: RateHistorySnapshot): string
 <p class="label">${esc(details.labels)}</p>
 <p class="measure">${esc(details.measure)}</p>
 ${sourceBlock(quote)}
+${followControls(quote)}
 <section class="card" aria-labelledby="history-title">
 <h2 id="history-title">How this has changed</h2>
 <p class="note">${esc(changeText(quote, series))}</p>

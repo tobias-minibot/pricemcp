@@ -43,3 +43,7 @@ Anyone can now open a mortgage rate, exchange rate, inflation figure, or cost-of
 ## p11 — Let people compare countries and currencies
 
 Anyone can now compare several countries’ mortgage rates, inflation, or cost of living side by side, or put several currencies next to one base currency. Each figure keeps its source, date, and terms, and mortgage comparisons clearly flag when the underlying definitions differ, such as a lender survey versus a posted rate. PriceMCP does not invent a missing rate or treat unlike figures as if they measured the same thing.
+
+## p12 — Let people follow their favorite rates
+
+Anyone can now follow favorite countries and currencies in the browser, with no account. When they come back, those favorites appear first, and each figure still shows its source, date, and what it measures. Favorites stay on that device only, and PriceMCP does not invent a missing rate for a followed country or currency.

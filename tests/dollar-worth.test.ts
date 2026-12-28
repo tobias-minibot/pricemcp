@@ -74,10 +74,10 @@ describe('dollar worth consumer view', () => {
 
     const named = await app.inject({ url: '/dollar?sort=name' });
     const byName = [...new Map(costOfLivingQuotes(snapshot).slice().sort((a, b) => a.country_name.localeCompare(b.country_name) || a.source.localeCompare(b.source) || a.period.localeCompare(b.period)).map((quote) => [quote.country, quote.country])).values()];
-    const namedCodes = [...named.body.matchAll(/data-code="([^"]+)"/g)].map((match) => decode(match[1]!));
+    const namedCodes = [...named.body.matchAll(/data-code="([^"]+)" data-source="/g)].map((match) => decode(match[1]!));
     expect(namedCodes).toEqual(byName);
     expect(named.body).toContain('Japan');
-    expect((named.body.match(/data-code="JP"/g) || []).length).toBe(1);
+    expect((named.body.match(/data-code="JP" data-source="/g) || []).length).toBe(1);
 
     const missing = await app.inject({ url: '/dollar?q=Narnia' });
     expect(missing.body).toContain('No countries matched');

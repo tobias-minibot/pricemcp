@@ -1,5 +1,6 @@
 import { webMcpClientScript } from './webmcp.js';
 import { mortgageQuotes, normalizeCountry, type MortgageRateQuote, type RatesSnapshot } from './rates.js';
+import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 
 export const DEFAULT_PAYMENT_COUNTRY = 'US';
 export const DEFAULT_LOAN_AMOUNT = 300_000;
@@ -301,6 +302,7 @@ function estimateCard(estimate: MortgagePaymentEstimate) {
     <p class="measure">${esc(currencyNote)} This estimate covers principal and interest only. It does not include taxes, insurance, fees, or a lender’s actual offer.</p>
     ${sourceLine(quote)}
     <p class="meta">${esc(quote.terms)}</p>
+    ${followRow(followButton('country', quote.country, quote.country_name))}
   </article>`;
 }
 
@@ -339,6 +341,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
+${favoritesCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.pay-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
@@ -391,7 +394,7 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
     : `<option value="">No stored official mortgage rate for this country</option>`;
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Estimate a monthly mortgage payment with a selected country's stored official rate. The result is labeled as an estimate and explains what the rate represents."><title>Mortgage payment calculator — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#mortgages">Mortgage rates</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#mortgages">Mortgage rates</a></nav></div></header>
 <main class="wrap">
 <section class="hero">
 <p class="kicker">Official mortgage rates</p>
@@ -437,6 +440,7 @@ ${resultNote}
   syncRate();
 })();
 </script>
+${favoritesClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }
