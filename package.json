@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": false,
   "type": "module",
-  "description": "Trusted, normalized, freshness-aware price data for AI",
+  "description": "Look up official mortgage rates, exchange rates, inflation, and cost of living worldwide",
   "scripts": {
     "dev": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --watch --import tsx src/server.ts",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx src/server.ts",

@@ -166,6 +166,15 @@ describe('mortgage payment consumer view', () => {
     expect(unknownRate.body).toContain('That stored mortgage rate is not available');
     expect(unknownRate.body).not.toContain('Estimated monthly payment');
 
+    const switchedCountry = await app.inject({
+      url: '/payment?country=DE&source=freddie-mac&product=30-year%20fixed-rate%20mortgage&amount=300000&years=30'
+    });
+    expect(switchedCountry.statusCode).toBe(200);
+    expect(switchedCountry.body).toContain('Germany');
+    expect(switchedCountry.body).toContain('Estimated monthly payment');
+    expect(switchedCountry.body).toContain('European Central Bank');
+    expect(switchedCountry.body).not.toContain('That stored mortgage rate is not available');
+
     const invalid = await app.inject({ url: '/payment?country=USA&amount=nope&years=half' });
     expect(invalid.body).toContain('Choose a 2-letter country code');
     expect(invalid.body).toContain('Enter a loan amount greater than zero');

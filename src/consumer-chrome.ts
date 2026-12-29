@@ -63,6 +63,27 @@ export function sharePanel(path: string, heading: string, note: string, origin?:
 </section>`;
 }
 
+export const consumerNavCss = `
+.top nav a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:640px){
+.top nav{flex-wrap:nowrap;overflow-x:auto;width:100%;gap:12px;padding:0 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.top nav a{flex:0 0 auto;min-height:44px;padding:10px 2px}
+}
+`;
+
+export const scrollToResultsScript = `<script>
+(()=>{
+  if(!location.search)return;
+  const target=document.getElementById('results')||document.getElementById('search-status')||document.getElementById('definition-flag');
+  if(!target)return;
+  const header=document.querySelector('.top');
+  const offset=(header?header.getBoundingClientRect().height:0)+12;
+  const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-offset);
+  window.scrollTo({top,behavior:'smooth'});
+  if(typeof target.focus==='function')target.setAttribute('tabindex','-1'),target.focus({preventScroll:true});
+})();
+</script>`;
+
 export const consumerA11yCss = `
 .skip-link{position:absolute;left:12px;top:-56px;z-index:30;background:#f0c36a;color:#123c3b;padding:10px 14px;border-radius:10px;font-weight:800;text-decoration:none}
 .skip-link:focus,.skip-link:focus-visible{top:12px;outline:3px solid #123c3b;outline-offset:2px}

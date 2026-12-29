@@ -242,6 +242,12 @@ describe('consumer rate pages', () => {
     expect(fxPage.body).toContain(`${fx.base} to ${fx.quote}`);
     expect(fxPage.body).toContain(fx.source_name);
 
+    const ecbEuro = exchangeQuotes(loadFxSnapshot()).find((quote) => quote.source === 'ecb' && quote.base === 'EUR' && quote.quote === 'USD')!;
+    const laterHistory = await app.inject({ url: ratePath(ecbEuro) });
+    expect(laterHistory.statusCode).toBe(200);
+    expect(laterHistory.body).toContain('The figure above is the stored current quote dated');
+    expect(laterHistory.body).toContain('later official observations');
+
     const inflationPage = await app.inject({ url: ratePath(inflation) });
     expect(inflationPage.statusCode).toBe(200);
     expect(inflationPage.body).toContain('What this measures');

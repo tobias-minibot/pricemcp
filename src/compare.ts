@@ -11,7 +11,9 @@ import { freshnessCss, quoteFreshnessHtml, ratesFreshnessBanner } from './rates-
 import {
   brandMark,
   consumerA11yCss,
+  consumerNavCss,
   consumerHead,
+  scrollToResultsScript,
   shareClientScript,
   sharePanel,
   skipLink,
@@ -447,7 +449,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .compare-form.currencies{grid-template-columns:repeat(3,minmax(0,1fr))}
 .compare-form.currencies button{grid-column:1/-1}
 .compare-form label{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;font-size:13px;font-weight:800;color:var(--teal-dark)}
-.compare-form select{border:0;background:transparent;padding:8px 2px;font-size:16px;color:var(--ink);min-width:0;width:100%}
+.compare-form select{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink);min-width:0;width:100%;min-height:44px}
 .compare-form select:focus{outline:0}
 .compare-form:focus-within{outline:3px solid #0f6e6b55;outline-offset:2px}
 .compare-form button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer;align-self:stretch;white-space:nowrap}
@@ -469,6 +471,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
+${consumerNavCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.compare-form,.compare-form.currencies{grid-template-columns:1fr}.figure{font-size:24px}.explain,.flag{padding:12px}.explain h2,.flag h2{font-size:18px}.compare-grid{grid-template-columns:1fr}}
 `;
 
@@ -669,6 +672,7 @@ ${sharePanel(sharePath, 'Share this comparison', 'Anyone with this link can open
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
 ${favoritesClientScript}
 ${shareClientScript}
+${scrollToResultsScript}
 ${webMcpClientScript}
 </body></html>`;
 }

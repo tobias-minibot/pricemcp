@@ -6,7 +6,9 @@ import { ratePath } from './rate-history.js';
 import {
   brandMark,
   consumerA11yCss,
+  consumerNavCss,
   consumerHead,
+  scrollToResultsScript,
   shareClientScript,
   sharePanel,
   skipLink,
@@ -227,14 +229,14 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .explain p+p{margin-top:8px}
 .convert-form{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;gap:8px;margin:12px 0 8px;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 28px #1d243314}
 .convert-form label{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;font-size:13px;font-weight:800;color:var(--teal-dark)}
-.convert-form input,.convert-form select{border:0;background:transparent;padding:8px 2px;font-size:16px;color:var(--ink);min-width:0;width:100%}
+.convert-form input,.convert-form select{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink);min-width:0;width:100%;min-height:44px}
 .convert-form input:focus,.convert-form select:focus{outline:0}
 .convert-form:focus-within{outline:3px solid #0f6e6b55;outline-offset:2px}
 .convert-form button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer;align-self:stretch;white-space:nowrap}
 .swap{display:inline-flex;margin:4px 0 0;font-weight:800}
 .note{font-size:14px;margin:8px 0 0}
 .error{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#f8e6dc;color:#7a3414;font-weight:700;scroll-margin-top:84px}
-.rate-list{display:grid;gap:10px;margin-top:12px;scroll-margin-top:84px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.rate-list,#results{display:grid;gap:10px;margin-top:12px;scroll-margin-top:148px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .rate-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .place{margin:0;font-weight:800;font-size:18px} .product{margin:4px 0 0;color:var(--muted);font-size:14px}
 .figure{margin:0;font-size:28px;font-weight:850;letter-spacing:-.04em;white-space:nowrap}
@@ -248,6 +250,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
+${consumerNavCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.convert-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
@@ -326,6 +329,7 @@ ${sharePanel(sharePath, 'Share this conversion', 'Anyone with this link can open
 <footer class="footer">PriceMCP shows official published exchange rates with source, date, and terms. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
 ${favoritesClientScript}
 ${shareClientScript}
+${scrollToResultsScript}
 ${webMcpClientScript}
 </body></html>`;
 }

@@ -68,12 +68,20 @@ describe('consumer rates home screen', () => {
     expect(euro.statusCode).toBe(200);
     expect(euro.body).toContain('EUR');
     expect(euro.body).toMatch(/Federal Reserve|European Central Bank|Bank of Canada/);
+    expect(euro.body).not.toContain('data-country="JP"');
 
     const missing = await app.inject({ url: '/?q=Narnia' });
+    expect(missing.body).toContain('No official rates matched “Narnia”');
     expect(missing.body).toContain('No mortgage rates matched');
     expect(missing.body).toContain('No exchange rates matched');
     expect(missing.body).toContain('No inflation figures matched');
     expect(missing.body).toContain('No cost-of-living figures matched');
+    expect(missing.body).not.toContain('Showing official rates that match “Narnia”');
+
+    const partial = await app.inject({ url: '/?q=Jap' });
+    expect(partial.statusCode).toBe(200);
+    expect(partial.body).toContain('Japan');
+    expect(partial.body).toContain('What 1 US dollar is worth here');
     await app.close();
   });
 

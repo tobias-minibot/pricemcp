@@ -16,6 +16,7 @@ import type { RatesSnapshot } from './rates.js';
 import {
   brandMark,
   consumerA11yCss,
+  consumerNavCss,
   consumerHead,
   shareClientScript,
   sharePanel,
@@ -96,6 +97,12 @@ function chartSvg(quote: RateQuote, points: RateHistoryPoint[]): string {
     </svg>
     <figcaption>${esc(formatDate(first.observed_at))} to ${esc(formatDate(last.observed_at))}. The line uses only published official observations.</figcaption>
   </figure>`;
+}
+
+function laterHistoryNote(quote: RateQuote, points: RateHistoryPoint[]): string {
+  const latest = [...points].sort((a, b) => a.observed_at.localeCompare(b.observed_at)).at(-1);
+  if (!latest || latest.observed_at.slice(0, 10) <= quote.observed_at.slice(0, 10)) return '';
+  return `<p class="note">The figure above is the stored current quote dated ${esc(formatDate(quote.observed_at))}. The chart and table also include later official observations, through ${esc(formatDate(latest.observed_at))}. PriceMCP does not invent those later figures.</p>`;
 }
 
 function historyTable(quote: RateQuote, points: RateHistoryPoint[]): string {
@@ -205,7 +212,8 @@ th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font
 ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
-@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column}.figure{font-size:34px}}
+${consumerNavCss}
+@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:34px}}
 `;
 
 function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}): string {
@@ -249,6 +257,7 @@ ${sharePanel(path, 'Share this rate', 'Anyone with this link can open the same o
 <section class="card" aria-labelledby="history-title">
 <h2 id="history-title">How this has changed</h2>
 <p class="note">${esc(changeText(quote, series))}</p>
+${laterHistoryNote(quote, points)}
 ${chart || '<p class="note">PriceMCP does not invent missing history. When the official source publishes earlier observations, they appear here.</p>'}
 </section>
 ${historyTable(quote, points)}

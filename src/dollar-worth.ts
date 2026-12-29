@@ -6,7 +6,9 @@ import { ratePath } from './rate-history.js';
 import {
   brandMark,
   consumerA11yCss,
+  consumerNavCss,
   consumerHead,
+  scrollToResultsScript,
   shareClientScript,
   sharePanel,
   skipLink,
@@ -211,7 +213,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .explain p+p{margin-top:8px}
 .amount-form,.tools{display:flex;gap:8px;margin:12px 0 8px;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 28px #1d243314}
 .amount-form label,.tools label{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0;padding:8px 10px;font-size:13px;font-weight:800;color:var(--teal-dark)}
-.amount-form input,.tools input,.tools select{border:0;background:transparent;padding:8px 2px;font-size:16px;color:var(--ink);min-width:0}
+.amount-form input,.tools input,.tools select{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink);min-width:0;min-height:44px}
 .amount-form input:focus,.tools input:focus,.tools select:focus{outline:0}
 .amount-form:focus-within,.tools:focus-within{outline:3px solid #0f6e6b55;outline-offset:2px}
 .amount-form button,.tools button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer;align-self:stretch;white-space:nowrap}
@@ -232,7 +234,8 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
-@media(max-width:640px){.top-inner{padding:10px 14px}.wrap{padding-top:10px}h1{font-size:26px}.kicker,.lead{display:none}.amount-form{flex-wrap:nowrap}.tools{flex-direction:column}.amount-form label,.tools label{flex:1 1 auto}.amount-form button{width:auto;min-width:108px}.tools button{width:100%}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
+${consumerNavCss}
+@media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.kicker,.lead{display:none}.amount-form{flex-wrap:nowrap}.tools{flex-direction:column}.amount-form label,.tools label{flex:1 1 auto}.amount-form button{width:auto;min-width:108px}.tools button{width:100%}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
 export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery = {}, context: ConsumerPageContext = {}) {
@@ -345,6 +348,7 @@ ${sharePanel(sharePath, 'Share this page', 'Anyone with this link can open the s
 </script>
 ${favoritesClientScript}
 ${shareClientScript}
+${scrollToResultsScript}
 ${webMcpClientScript}
 </body></html>`;
 }

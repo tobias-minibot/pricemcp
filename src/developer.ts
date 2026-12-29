@@ -10,6 +10,7 @@ import {
 import {
   brandMark,
   consumerA11yCss,
+  consumerNavCss,
   consumerHead,
   skipLink,
   sourceAnchor,
@@ -106,7 +107,8 @@ pre{margin:12px 0 0;padding:14px;overflow:auto;background:#123c3b;color:#f7f1e8;
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
 ${consumerA11yCss}
-@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.top nav{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}.top nav a{flex:0 0 auto}.example-head{align-items:flex-start;flex-direction:column}.copy,.try{width:100%}}
+${consumerNavCss}
+@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.example-head{align-items:flex-start;flex-direction:column}.copy,.try{width:100%;min-height:44px}}
 `;
 
 const CONNECT_HTTP = `MCP endpoint: ORIGIN/mcp

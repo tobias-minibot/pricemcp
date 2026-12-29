@@ -6,7 +6,9 @@ import { ratePath } from './rate-history.js';
 import {
   brandMark,
   consumerA11yCss,
+  consumerNavCss,
   consumerHead,
+  scrollToResultsScript,
   shareClientScript,
   sharePanel,
   skipLink,
@@ -339,13 +341,13 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .pay-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 28px #1d243314}
 .pay-form label{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;font-size:13px;font-weight:800;color:var(--teal-dark)}
 .pay-form label.wide{grid-column:1/-1}
-.pay-form input,.pay-form select{border:0;background:transparent;padding:8px 2px;font-size:16px;color:var(--ink);min-width:0;width:100%}
+.pay-form input,.pay-form select{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink);min-width:0;width:100%;min-height:44px}
 .pay-form input:focus,.pay-form select:focus{outline:0}
 .pay-form:focus-within{outline:3px solid #0f6e6b55;outline-offset:2px}
 .pay-form button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer;grid-column:1/-1}
 .note{font-size:14px;margin:8px 0 0}
 .error{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#f8e6dc;color:#7a3414;font-weight:700;scroll-margin-top:84px}
-.rate-list{display:grid;gap:10px;margin-top:12px;scroll-margin-top:84px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.rate-list,#results{display:grid;gap:10px;margin-top:12px;scroll-margin-top:148px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .rate-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .place{margin:0;font-weight:800;font-size:18px} .product{margin:4px 0 0;color:var(--muted);font-size:14px}
 .figure{margin:0;font-size:28px;font-weight:850;letter-spacing:-.04em;white-space:nowrap}
@@ -358,6 +360,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
+${consumerNavCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.pay-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
@@ -372,20 +375,26 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
   const source = String(query.source ?? rateChoice.source).trim() || rateChoice.source;
   const product = String(query.product ?? rateChoice.product).trim() || rateChoice.product;
   const countryQuotes = country.valid ? storedMortgageQuotesForCountry(snapshot, country.code) : [];
-  const selected = country.valid ? findStoredMortgageQuote(countryQuotes, source, product) : null;
+  const requestedQuote = country.valid ? findStoredMortgageQuote(countryQuotes, source, product) : null;
+  const requestedRate = Boolean(source || product);
+  const leftoverFromAnotherCountry = Boolean(
+    requestedRate &&
+    !requestedQuote &&
+    country.valid &&
+    mortgageQuotes(snapshot).some((quote) => quote.country !== country.code && (!source || quote.source === source) && (!product || quote.product === product))
+  );
+  const selected = requestedQuote || (leftoverFromAnotherCountry ? defaultStoredMortgageQuote(countryQuotes) : requestedRate ? null : findStoredMortgageQuote(countryQuotes, '', ''));
   const years = parseLoanYears(query.years, publishedLoanYears(selected) ?? DEFAULT_LOAN_YEARS);
   const inputsValid = amount.valid && years.valid && country.valid;
   const estimate = inputsValid && selected ? estimateMortgagePayment(amount.amount, years.years, selected) : null;
   const amountValue = amount.valid ? String(amount.amount) : amount.raw;
   const yearsValue = years.valid ? String(years.years) : years.raw;
   const countryValue = country.valid ? country.code : fallbackCountry;
-  const requestedRate = Boolean(source || product);
-
   const errors = [amount.error, years.error, country.error].filter(Boolean);
   if (country.valid && snapshot.quotes.length && !countryQuotes.length) {
     errors.push(`No stored official mortgage rate is available for ${countryDisplayName(country.code)}. PriceMCP does not invent missing rates.`);
   }
-  if (country.valid && countryQuotes.length && requestedRate && !selected) {
+  if (country.valid && countryQuotes.length && requestedRate && !requestedQuote && !leftoverFromAnotherCountry) {
     errors.push('That stored mortgage rate is not available for the selected country. Choose one of the published rates for that country. PriceMCP does not invent a missing rate.');
   }
 
@@ -393,7 +402,7 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
   let cards = '';
   if (!snapshot.quotes.length) {
     cards = `<div class="empty">No official mortgage-rate snapshot is available right now. PriceMCP does not invent missing rates.</div>`;
-  } else if (!inputsValid || !countryQuotes.length || (requestedRate && !selected) || !estimate) {
+  } else if (!inputsValid || !countryQuotes.length || (requestedRate && !requestedQuote && !leftoverFromAnotherCountry) || !estimate) {
     cards = `<div class="empty">Choose a country with a stored official mortgage rate, then enter a loan amount and term to see an estimated monthly payment.</div>`;
   } else {
     resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">Estimated monthly payment for ${esc(estimate.quote.country_name)}, using the stored ${esc(estimate.quote.product)} rate. This is an estimate, not a lender offer.</p>`;
@@ -462,6 +471,7 @@ ${sharePanel(sharePath, 'Share this estimate', 'Anyone with this link can open t
 </script>
 ${favoritesClientScript}
 ${shareClientScript}
+${scrollToResultsScript}
 ${webMcpClientScript}
 </body></html>`;
 }

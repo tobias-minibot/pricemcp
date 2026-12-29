@@ -274,7 +274,13 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
     };
   });
   app.get('/v1/flights',async(req)=>{const query=req.query as any;if(!query.origin||!query.destination||!query.departure_date)return notImplemented('flight');return searchPrice(db,{type:'flight',origin:String(query.origin),destination:String(query.destination),departure_date:String(query.departure_date),return_date:query.return_date?String(query.return_date):undefined,cabin:query.cabin||'economy',adults:Number(query.adults||1)},{allowDemoFlights:isDemo});});
-  app.all('/mcp',async(req,reply)=>{const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined});reply.raw.on('close',()=>transport.close());await createMcpServer(db,{allowWrites:!options.readOnly,allowDemoFlights:isDemo}).connect(transport);await transport.handleRequest(req.raw,reply.raw,(req as any).body);reply.hijack()});
+  app.all('/mcp',async(req,reply)=>{
+    const accept=String(req.headers.accept||'');
+    if(req.method==='GET'&&accept.includes('text/html')&&!accept.includes('text/event-stream')){
+      return reply.type('text/html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PriceMCP MCP endpoint</title><style>body{margin:0;background:#f3eee6;color:#1d2433;font-family:"Avenir Next","Segoe UI",sans-serif}main{max-width:720px;margin:auto;padding:32px 16px}h1{font-family:Georgia,serif}a{color:#0b4f4d}</style></head><body><main><h1>PriceMCP MCP endpoint</h1><p>This address is for AI agents using the Model Context Protocol. People can look up the same official mortgage rates, exchange rates, inflation, and cost of living on the <a href="/">rates home screen</a>, or connect an agent from the <a href="/developer">developer page</a>.</p><p>A browser JSON view of the live tool list is at <a href="/v1/mcp/tools">/v1/mcp/tools</a>.</p></main></body></html>`);
+    }
+    const transport=new StreamableHTTPServerTransport({sessionIdGenerator:undefined});reply.raw.on('close',()=>transport.close());await createMcpServer(db,{allowWrites:!options.readOnly,allowDemoFlights:isDemo}).connect(transport);await transport.handleRequest(req.raw,reply.raw,(req as any).body);reply.hijack()
+  });
   return app;
 }
 
