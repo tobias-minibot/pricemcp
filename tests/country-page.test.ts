@@ -7,6 +7,7 @@ import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import { compareSharePath, storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
 import { countryComparePath, countryCurrencyComparePath, countryPage, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
+import { ratePath } from '../src/rate-history.js';
 import { costOfLivingQuotes, inflationQuotes, mortgageQuotes } from '../src/rates.js';
 
 const setup = () => {
@@ -252,6 +253,79 @@ describe('country rates page', () => {
     expect([...existing.body.matchAll(/<article class="compare-card" data-code="([^"]+)"/g)].map((match) => match[1])).toEqual(['US', 'GB', 'CA']);
     expect(existing.body).toContain('These mortgage rates are not the same kind of figure.');
     expect(existing.body).toContain(usMortgage.source_name);
+    await app.close();
+  });
+
+  it('shows the local currency name and code, and links to a stored official US dollar rate without inventing a missing one', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+
+    const japanPage = await app.inject({ url: '/country/JP' });
+    const japanFx = usdExchangeQuotesForCurrency(data.fx, 'JPY');
+    expect(japanPage.statusCode).toBe(200);
+    expect(japanPage.body).toContain('Local currency');
+    expect(japanPage.body).toContain('Japan uses the');
+    expect(japanPage.body).toContain('Japanese yen');
+    expect(japanPage.body).toContain('(JPY)');
+    expect(japanPage.body).toContain('href="#local-currency"');
+    expect(japanFx.length).toBeGreaterThan(0);
+    for (const quote of japanFx) {
+      expect(japanPage.body).toContain(`href="${ratePath(quote)}"`);
+      expect(japanPage.body).toContain(quote.source_name);
+      const ratePage = await app.inject({ url: ratePath(quote) });
+      expect(ratePage.statusCode).toBe(200);
+      expect(ratePage.body).toContain(quote.source_name);
+      expect(ratePage.body).toContain('quoted conversion, not a bank’s customer price');
+    }
+    expect(japanPage.body).toContain('without ranking one above another');
+    expect(japanPage.body).toContain('quoted conversion, not a bank’s customer price');
+    const japanInflation = storedInflationQuotesForCountry(data.inflation, 'JP')[0]!;
+    expect(japanPage.body).toContain(japanInflation.measure);
+    expect(japanPage.body).toContain('year over year');
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    expect(japanPage.body).toContain(japanCost.measure);
+    expect(japanPage.body).toContain(`year ${japanCost.period}`);
+    expect(japanPage.body).toContain('not a precise personal budget');
+
+    const germanyPage = await app.inject({ url: '/country/DE' });
+    const euroQuotes = usdExchangeQuotesForCurrency(data.fx, 'EUR');
+    expect(germanyPage.statusCode).toBe(200);
+    expect(germanyPage.body).toContain('Germany uses the');
+    expect(germanyPage.body).toContain('euro');
+    expect(germanyPage.body).toContain('(EUR)');
+    expect(euroQuotes.length).toBeGreaterThan(1);
+    for (const quote of euroQuotes) {
+      expect(germanyPage.body).toContain(`href="${ratePath(quote)}"`);
+      expect(germanyPage.body).toContain(quote.source_name);
+    }
+    const germanMortgage = storedMortgageQuotesForCountry(data.mortgages, 'DE')[0]!;
+    expect(germanyPage.body).toContain(germanMortgage.source_name);
+    expect(germanyPage.body).toContain('national average');
+    expect(germanyPage.body).toContain('not central-bank policy rates');
+
+    const usPage = await app.inject({ url: '/country/US' });
+    expect(usPage.statusCode).toBe(200);
+    expect(usPage.body).toContain('The United States uses the');
+    expect(usPage.body).toContain('US dollar');
+    expect(usPage.body).toContain('(USD)');
+    expect(usPage.body).toContain('there is no stored official exchange-rate quote against the US dollar');
+    expect(usPage.body).toContain('PriceMCP does not invent one');
+    expect(usPage.body).not.toContain('href="/rates/fx/');
+    const usMortgage = storedMortgageQuotesForCountry(data.mortgages, 'US')[0]!;
+    expect(usPage.body).toContain(usMortgage.source_name);
+    expect(usPage.body).toContain('lender survey');
+
+    const argentinaPage = await app.inject({ url: '/country/AR' });
+    expect(usdExchangeQuotesForCurrency(data.fx, 'ARS')).toEqual([]);
+    expect(argentinaPage.statusCode).toBe(200);
+    expect(argentinaPage.body).toContain('Argentina uses the');
+    expect(argentinaPage.body).toContain('Argentine peso');
+    expect(argentinaPage.body).toContain('(ARS)');
+    expect(argentinaPage.body).toContain('No stored official exchange-rate quote against the US dollar is available for the Argentine peso (ARS)');
+    expect(argentinaPage.body).toContain('PriceMCP does not invent a missing rate');
+    expect(argentinaPage.body).not.toContain('href="/rates/fx/');
+    expect(argentinaPage.body).not.toContain('USD → ARS');
+    expect(argentinaPage.body).not.toContain('ARS → USD');
     await app.close();
   });
 });

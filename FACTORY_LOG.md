@@ -95,3 +95,7 @@ On a side-by-side country comparison, anyone can now open each country’s own p
 ## p24 — Let people start a comparison from a country page
 
 On a country page, anyone can now start a side-by-side comparison with that country already included, then choose the other countries or the local currency. The comparison still shows each figure’s source, date, and what it measures, and PriceMCP still says when a stored figure is missing instead of inventing one.
+
+## p25 — Show a country's currency on its country page
+
+On a country page, anyone can now see the local currency name and code in plain language, such as Japanese yen (JPY). When a stored official exchange-rate quote against the US dollar exists, the page links to that rate with its source and date. If no stored quote is available, PriceMCP says so instead of inventing a missing rate.

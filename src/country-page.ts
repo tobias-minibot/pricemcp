@@ -237,6 +237,49 @@ export function countryCurrencyComparePath(currency: string): string {
   return compareSharePath('currencies', [currency.trim().toUpperCase()], 'USD');
 }
 
+const countryUses = (country: CountryIdentity) =>
+  country.name === 'United States' ? 'The United States uses' : `${country.name} uses`;
+
+function localCurrencyPanel(country: CountryIdentity, currency: string | null, fx: ExchangeRateQuote[]) {
+  if (!currency) {
+    return `<section class="currency-identity" id="local-currency" aria-labelledby="local-currency-title">
+<h2 id="local-currency-title">Local currency</h2>
+<p class="note">PriceMCP does not have a stored local currency for ${esc(country.name)}, and it does not invent one.</p>
+</section>`;
+  }
+
+  const name = currencyName(currency);
+  const identity = `<p class="currency-name">${esc(countryUses(country))} the <strong>${esc(name)}</strong> (${esc(currency)}).</p>`;
+
+  if (currency === 'USD') {
+    return `<section class="currency-identity" id="local-currency" aria-labelledby="local-currency-title">
+<h2 id="local-currency-title">Local currency</h2>
+${identity}
+<p class="note">${country.name === 'United States' ? 'The United States' : esc(country.name)} uses the US dollar, so there is no stored official exchange-rate quote against the US dollar. PriceMCP does not invent one.</p>
+</section>`;
+  }
+
+  if (!fx.length) {
+    return `<section class="currency-identity" id="local-currency" aria-labelledby="local-currency-title">
+<h2 id="local-currency-title">Local currency</h2>
+${identity}
+<div class="empty">No stored official exchange-rate quote against the US dollar is available for the ${esc(name)} (${esc(currency)}). PriceMCP does not invent a missing rate.</div>
+</section>`;
+  }
+
+  const links = fx.map((quote) => {
+    const label = `${currencyName(quote.base)} to ${currencyName(quote.quote)} · ${quote.source_name}`;
+    return `<li><a href="${esc(ratePath(quote))}">${esc(label)}</a></li>`;
+  }).join('');
+
+  return `<section class="currency-identity" id="local-currency" aria-labelledby="local-currency-title">
+<h2 id="local-currency-title">Local currency</h2>
+${identity}
+<p class="note">Open a stored official exchange rate for the ${esc(name)} against the US dollar. Each quote keeps its source and date. Sources are listed without ranking one above another. This is a quoted conversion, not a bank’s customer price.</p>
+<ul class="currency-rate-links">${links}</ul>
+</section>`;
+}
+
 function compareStartPanel(country: CountryIdentity, currency: string | null) {
   const place = country.name === 'United States' ? 'the United States' : country.name;
   const currencyChip = currency && currency !== 'USD'
@@ -279,8 +322,14 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark);text-transform:capitalize}
 .measure,.meta,.terms{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a,.product a{font-weight:750;color:inherit;text-decoration:none} .product a:hover{text-decoration:underline}
 .history-link{margin:10px 0 0;font-size:14px;font-weight:750}
-.compare-start{margin:18px 0 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
-.compare-start h2{font-family:Georgia,"Iowan Old Style",serif;font-size:22px;margin:0 0 8px;letter-spacing:-.03em}
+.currency-identity,.compare-start{margin:18px 0 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
+.currency-identity h2,.compare-start h2{font-family:Georgia,"Iowan Old Style",serif;font-size:22px;margin:0 0 8px;letter-spacing:-.03em}
+.currency-name{margin:0;font-size:18px;line-height:1.45}
+.currency-name strong{font-weight:800}
+.currency-identity .note{margin:10px 0 0}
+.currency-rate-links{margin:12px 0 0;padding:0 0 0 1.15rem}
+.currency-rate-links li{margin:8px 0 0}
+.currency-rate-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:750}
 .compare-start .note{margin:0}
 .compare-start .chips{padding:12px 0 0}
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
@@ -291,7 +340,7 @@ ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
 ${consumerNavCss}
-@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.rates-section,.compare-start{scroll-margin-top:108px}.compare-start{padding:12px}.compare-start h2{font-size:20px}}
+@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.rates-section,.currency-identity,.compare-start{scroll-margin-top:108px}.currency-identity,.compare-start{padding:12px}.currency-identity h2,.compare-start h2{font-size:20px}.currency-name{font-size:16px}}
 `;
 
 function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}, compareHref = '/compare'): string {
@@ -366,13 +415,14 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
 
   const title = `${country.name} rates — PriceMCP`;
   const place = country.name === 'United States' ? 'the United States' : country.name;
-  const description = `Official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth in purchasing power in ${place}. Every figure keeps its source, date, and what it measures.`;
+  const description = `Local currency, official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth in purchasing power in ${place}. Every figure keeps its source, date, and what it measures.`;
 
   return shell(title, description, path, `<main class="wrap" id="content" tabindex="-1">
 <p class="kicker">Country rates</p>
 <h1>${esc(country.name)}</h1>
-<p class="lead">Official mortgage rates, the exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth here in purchasing power. Each figure keeps its source, date, and a label of what it measures. If a figure is missing, PriceMCP says so instead of inventing one.</p>
-<nav class="chips" aria-label="Jump to a figure"><a class="chip" href="#compare-start">Compare</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="#exchange">US dollar rate</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="#dollar-worth">Dollar worth</a></nav>
+<p class="lead">The local currency, official mortgage rates, the exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth here in purchasing power. Each figure keeps its source, date, and a label of what it measures. If a figure is missing, PriceMCP says so instead of inventing one.</p>
+<nav class="chips" aria-label="Jump to a figure"><a class="chip" href="#local-currency">Local currency</a><a class="chip" href="#compare-start">Compare</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="#exchange">US dollar rate</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="#dollar-worth">Dollar worth</a></nav>
+${localCurrencyPanel(country, currency, fx)}
 <p class="note">This is general information, not personal financial advice. Cost of living is a national comparison, not a precise personal budget. Read <a href="/guide">what the rate labels mean</a>.</p>
 ${compareStartPanel(country, currency)}
 ${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}
