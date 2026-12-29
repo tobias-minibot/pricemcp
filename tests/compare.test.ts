@@ -5,6 +5,7 @@ import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import {
   comparePage,
+  compareSharePath,
   costDefinitionFlag,
   inflationDefinitionFlag,
   mortgageDefinitionFlag,
@@ -298,6 +299,82 @@ describe('compare consumer view', () => {
     expect(listed).toContain('US');
     expect(inflationQuotes(loadInflationSnapshot()).some((quote) => quote.country === 'JP')).toBe(true);
     expect(costOfLivingQuotes(loadCostOfLivingSnapshot()).some((quote) => quote.country === 'JP')).toBe(true);
+    await app.close();
+  });
+
+  it('lets people copy or share a link to the comparison they built', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const mortgagePath = compareSharePath('mortgages', ['US', 'GB', 'CA']);
+    expect(mortgagePath).toBe('/compare?kind=mortgages&c1=US&c2=GB&c3=CA');
+
+    const built = await app.inject({ url: '/compare?kind=mortgages&c1=US&c2=GB&c3=CA', headers: { host: 'pricemcp.test' } });
+    expect(built.statusCode).toBe(200);
+    expect(built.body).toContain('Share this comparison');
+    expect(built.body).toContain('Copy link');
+    expect(built.body).toContain(`data-share-url="${mortgagePath.replace(/&/g, '&amp;')}"`);
+    expect(built.body).toContain(`rel="canonical" href="http://pricemcp.test${mortgagePath.replace(/&/g, '&amp;')}"`);
+    expect(built.body).toContain('Each figure still shows its source, date, and what it measures.');
+    expect(built.body).toContain('United States');
+    expect(built.body).toContain('United Kingdom');
+    expect(built.body).toContain('Canada');
+
+    const sharedMortgage = await app.inject({ url: mortgagePath });
+    expect(sharedMortgage.statusCode).toBe(200);
+    expect(sharedMortgage.body).toContain('Compare mortgage rates across countries.');
+    expect([...sharedMortgage.body.matchAll(/<article class="compare-card" data-code="([^"]+)"/g)].map((match) => match[1])).toEqual(['US', 'GB', 'CA']);
+    const usMortgage = storedMortgageQuotesForCountry(loadMortgageSnapshot(), 'US')[0]!;
+    expect(sharedMortgage.body).toContain(usMortgage.source_name);
+    expect(sharedMortgage.body).toContain(usMortgage.measure);
+    expect(sharedMortgage.body).toContain(new Date(usMortgage.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    expect(sharedMortgage.body).toContain('lender survey');
+    expect(sharedMortgage.body).toContain('not a central-bank policy rate');
+
+    const fromList = await app.inject({ url: '/compare?kind=inflation&countries=US,JP,DE' });
+    const inflationPath = compareSharePath('inflation', ['US', 'JP', 'DE']);
+    expect(fromList.body).toContain(`data-share-url="${inflationPath.replace(/&/g, '&amp;')}"`);
+    const sharedInflation = await app.inject({ url: inflationPath });
+    expect([...sharedInflation.body.matchAll(/<article class="compare-card" data-code="([^"]+)"/g)].map((match) => match[1])).toEqual(['US', 'JP', 'DE']);
+    const usInflation = storedInflationQuotesForCountry(loadInflationSnapshot(), 'US')[0]!;
+    expect(sharedInflation.body).toContain(usInflation.measure);
+    expect(sharedInflation.body).toContain('year over year');
+    expect(sharedInflation.body).toContain(usInflation.source_name);
+
+    const costPath = compareSharePath('cost', ['US', 'JP']);
+    const builtCost = await app.inject({ url: '/compare?kind=cost&c1=US&c2=JP' });
+    expect(builtCost.body).toContain(`data-share-url="${costPath.replace(/&/g, '&amp;')}"`);
+    const sharedCost = await app.inject({ url: costPath });
+    expect(sharedCost.body).toContain('What 1 US dollar is worth here');
+    expect(sharedCost.body).toContain('not a precise personal budget');
+    const japanCost = storedCostQuotesForCountry(loadCostOfLivingSnapshot(), 'JP')[0]!;
+    expect(sharedCost.body).toContain(japanCost.measure);
+    expect(sharedCost.body).toContain(japanCost.period);
+    expect(sharedCost.body).toContain(japanCost.source_name);
+
+    const fxPath = compareSharePath('currencies', ['EUR', 'JPY', 'GBP'], 'USD');
+    expect(fxPath).toBe('/compare?kind=currencies&base=USD&c1=EUR&c2=JPY&c3=GBP');
+    const builtFx = await app.inject({ url: '/compare?kind=currencies&base=USD&currencies=EUR,JPY,GBP' });
+    expect(builtFx.body).toContain(`data-share-url="${fxPath.replace(/&/g, '&amp;')}"`);
+    const sharedFx = await app.inject({ url: fxPath });
+    expect(sharedFx.body).toContain('Compare currencies side by side.');
+    expect(sharedFx.body).toContain('1 USD =');
+    expect([...sharedFx.body.matchAll(/<article class="compare-card" data-code="([^"]+)"/g)].map((match) => match[1])).toEqual(['EUR', 'JPY', 'GBP']);
+    const eur = convertWithLatestStoredRates(loadFxSnapshot(), 1, 'USD', 'EUR');
+    expect(eur.length).toBeGreaterThan(0);
+    expect(sharedFx.body).toContain(eur[0]!.quote.source_name);
+    expect(sharedFx.body).toContain(new Date(eur[0]!.quote.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+
+    const defaults = await app.inject({ url: '/compare' });
+    expect(defaults.body).toContain(`data-share-url="${mortgagePath.replace(/&/g, '&amp;')}"`);
+
+    const withoutContext = comparePage({
+      fx: loadFxSnapshot(),
+      mortgages: loadMortgageSnapshot(),
+      inflation: loadInflationSnapshot(),
+      costOfLiving: loadCostOfLivingSnapshot()
+    }, { kind: 'mortgages', c1: 'US', c2: 'JP' });
+    expect(withoutContext).toContain(`data-share-url="${compareSharePath('mortgages', ['US', 'JP']).replace(/&/g, '&amp;')}"`);
+    expect(withoutContext).toContain('No stored official mortgage rate is available for Japan');
+    expect(withoutContext).toContain('PriceMCP does not invent missing rates');
     await app.close();
   });
 });

@@ -83,3 +83,7 @@ Anyone can now open a short guide that explains the labels already shown on rate
 ## p21 — Show followed rates' latest change
 
 On the followed countries and currencies list, each stored official figure now shows how it changed versus the previous published observation. The comparison uses only history already stored, and each figure still keeps its source, date, and what it measures. If there is no earlier observation, PriceMCP says so instead of inventing a change.
+
+## p22 — Let people share a country comparison
+
+Anyone can now copy or share a link to a side-by-side comparison of the countries or currencies they chose. Opening that link shows the same comparison, and each figure still shows its source, date, and what it measures. PriceMCP does not invent a missing rate for a shared comparison.

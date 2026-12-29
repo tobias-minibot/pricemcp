@@ -104,6 +104,9 @@ describe('sharing and accessibility', () => {
 
     const compare = await app.inject({ url: '/compare?kind=mortgages&c1=US&c2=GB' });
     expect(compare.body).toContain('Share this comparison');
+    expect(compare.body).toContain('Copy link');
+    expect(compare.body).toContain('data-share-url="/compare?kind=mortgages&amp;c1=US&amp;c2=GB"');
+    expect(compare.body).toContain('Each figure still shows its source, date, and what it measures.');
     await app.close();
   });
 });

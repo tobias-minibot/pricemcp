@@ -507,6 +507,22 @@ function resolveSelection(query: CompareQuery, kind: CompareKind, available: Com
   return { codes, errors, usingDefaults, slots: [...codes, '', '', '', ''].slice(0, COMPARE_SLOTS) };
 }
 
+export function compareSharePath(kind: CompareKind, codes: string[], base?: string): string {
+  const params = new URLSearchParams();
+  params.set('kind', kind);
+  if (kind === 'currencies') params.set('base', String(base || DEFAULT_COMPARE_BASE).trim() || DEFAULT_COMPARE_BASE);
+  codes.slice(0, COMPARE_SLOTS).forEach((code, index) => {
+    const value = String(code ?? '').trim();
+    if (value) params.set(`c${index + 1}`, value);
+  });
+  return `/compare?${params.toString()}`;
+}
+
+const shareCodesFor = (query: CompareQuery, kind: CompareKind, displayed: string[]) => {
+  const requested = requestedCompareCodes(query, kind);
+  return requested.length ? requested.slice(0, COMPARE_SLOTS) : displayed;
+};
+
 export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {}, context: ConsumerPageContext = {}) {
   const kind = parseCompareKind(query.kind);
   const mortgageChoices = countryChoices(mortgageQuotes(snapshots.mortgages));
@@ -642,8 +658,29 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
         ? 'PriceMCP puts stored official inflation figures next to each other. Each number keeps the measure and period it covers. Countries stay in the order you chose. This is general information, not personal financial advice.'
         : 'PriceMCP puts stored official purchasing-power figures next to each other. Each number states the measure and year, and shows what one US dollar is worth there. This is a national comparison, not a precise personal budget, and not personal financial advice.';
 
-  const sharePath = context.path || `/compare?kind=${kind}`;
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Compare countries and currencies — PriceMCP', description: 'Compare official mortgage rates, inflation, cost of living, or currencies side by side. Every figure keeps its source, date, and terms.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+  const shareCodes = shareCodesFor(query, kind, selection.codes);
+  const shareBase = kind === 'currencies' ? (String(query.base ?? '').trim() || base) : undefined;
+  const sharePath = compareSharePath(kind, shareCodes, shareBase);
+  const shareNames = selectedChoices.map((choice) => choice.name.includes(' — ') ? choice.name.split(' — ').slice(1).join(' — ') : choice.name);
+  const sharePlaces = shareNames.length ? listJoin(shareNames) : (kind === 'currencies' ? 'the selected currencies' : 'the selected countries');
+  const shareTitle = kind === 'currencies'
+    ? `Compare ${sharePlaces} against ${currencyName(base)} — PriceMCP`
+    : kind === 'mortgages'
+      ? `Compare mortgage rates for ${sharePlaces} — PriceMCP`
+      : kind === 'inflation'
+        ? `Compare inflation for ${sharePlaces} — PriceMCP`
+        : `Compare cost of living for ${sharePlaces} — PriceMCP`;
+  const shareDescription = kind === 'currencies'
+    ? `Side-by-side official exchange rates from ${currencyName(base)} into ${sharePlaces}. Every figure keeps its source, date, and terms.`
+    : kind === 'mortgages'
+      ? `Side-by-side official mortgage rates for ${sharePlaces}. Every figure keeps its source, date, and what it measures.`
+      : kind === 'inflation'
+        ? `Side-by-side official inflation figures for ${sharePlaces}. Every figure keeps its source, date, and what it measures.`
+        : `Side-by-side official cost-of-living figures for ${sharePlaces}, including what one US dollar is worth in purchasing power. Every figure keeps its source, date, measure, and year.`;
+  const shareNote = kind === 'currencies'
+    ? `Anyone with this link can open this same comparison of ${currencyName(base)} against ${sharePlaces}. Each figure still shows its source, date, and terms.`
+    : `Anyone with this link can open this same comparison of ${sharePlaces}. Each figure still shows its source, date, and what it measures.`;
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: shareTitle, description: shareDescription, path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
 <header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 <main class="wrap" id="content" tabindex="-1">
@@ -665,7 +702,7 @@ ${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, 
 </div>
 ${flagHtml}
 ${resultNote}
-${sharePanel(sharePath, 'Share this comparison', 'Anyone with this link can open the same side-by-side official figures, with source, date, and terms.', context.origin)}
+${sharePanel(sharePath, 'Share this comparison', shareNote, context.origin)}
 </section>
 <div class="compare-grid" id="results">${cards}</div>
 </main>
