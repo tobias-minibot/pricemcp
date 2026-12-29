@@ -170,6 +170,30 @@ export function historyChange(points: RateHistoryPoint[]): { first: RateHistoryP
   return { first, last, change: last.value - first.value };
 }
 
+const observationDay = (value: string) => value.slice(0, 10);
+
+export function changeVersusPreviousObservation(
+  points: RateHistoryPoint[],
+  stored: { observed_at: string; value: number }
+): { previous: RateHistoryPoint; change: number } | null {
+  if (!stored.observed_at || !Number.isFinite(stored.value)) return null;
+  const storedDay = observationDay(stored.observed_at);
+  const ordered = [...points]
+    .filter((point) => Number.isFinite(point.value) && point.observed_at)
+    .sort((a, b) => a.observed_at.localeCompare(b.observed_at));
+  const unique = new Map<string, RateHistoryPoint>();
+  for (const point of ordered) unique.set(observationDay(point.observed_at), point);
+  const series = [...unique.values()];
+  const index = series.findIndex((point) => observationDay(point.observed_at) === storedDay);
+  const previous = index > 0
+    ? series[index - 1]
+    : index === 0
+      ? undefined
+      : [...series].reverse().find((point) => observationDay(point.observed_at) < storedDay);
+  if (!previous) return null;
+  return { previous, change: stored.value - previous.value };
+}
+
 export function downsamplePoints(points: RateHistoryPoint[], maxPoints = 180): RateHistoryPoint[] {
   if (points.length <= maxPoints) return points;
   const sampled: RateHistoryPoint[] = [];

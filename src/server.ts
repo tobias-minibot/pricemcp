@@ -110,7 +110,7 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   const pageContext=(req:{headers:Record<string,unknown>;protocol?:string;url:string}):ConsumerPageContext=>({origin:requestOrigin(req.headers,req.protocol||'http'),path:req.url.split('#')[0]||'/'});
   app.get('/',async(req,reply)=>{
     const q=String((req.query as any).q||'');
-    reply.type('text/html').send(consumerHomePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},q,pageContext(req)));
+    reply.type('text/html').send(consumerHomePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot(),history:loadRateHistorySnapshot()},q,pageContext(req)));
   });
   app.get('/dollar',async(req,reply)=>{
     const query=req.query as {amount?:string;q?:string;sort?:string};

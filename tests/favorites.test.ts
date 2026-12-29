@@ -8,11 +8,13 @@ import {
   serializeFavorites,
   toggleFavorite
 } from '../src/favorites.js';
-import { favoritesCatalog } from '../src/consumer-home.js';
+import { favoriteFigureChange, favoritesCatalog, NO_EARLIER_OBSERVATION_CHANGE } from '../src/consumer-home.js';
 import { loadCostOfLivingSnapshot } from '../src/cost-of-living-snapshot.js';
 import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
+import { loadRateHistorySnapshot } from '../src/rate-history-snapshot.js';
+import { changeVersusPreviousObservation, findHistorySeries } from '../src/rate-history.js';
 import { costOfLivingQuotes, exchangeQuotes, inflationQuotes, mortgageQuotes } from '../src/rates.js';
 import { openDatabase, seed } from '../src/db.js';
 import { buildApp } from '../src/server.js';
@@ -27,7 +29,8 @@ const snapshots = () => ({
   fx: loadFxSnapshot(),
   mortgages: loadMortgageSnapshot(),
   inflation: loadInflationSnapshot(),
-  costOfLiving: loadCostOfLivingSnapshot()
+  costOfLiving: loadCostOfLivingSnapshot(),
+  history: loadRateHistorySnapshot()
 });
 
 describe('favorite countries and currencies', () => {
@@ -98,14 +101,84 @@ describe('favorite countries and currencies', () => {
     expect(empty.currencies).toEqual([]);
   });
 
+  it('shows how each stored favorite figure changed versus the previous published observation', () => {
+    const history = loadRateHistorySnapshot();
+    const catalog = favoritesCatalog(snapshots(), history);
+    const unitedStates = catalog.countries.find((entry) => entry.code === 'US');
+    const japan = catalog.countries.find((entry) => entry.code === 'JP');
+    const yen = catalog.currencies.find((entry) => entry.code === 'JPY');
+
+    const mortgage = mortgageQuotes(loadMortgageSnapshot())
+      .filter((quote) => quote.country === 'US')
+      .sort((a, b) => a.source.localeCompare(b.source) || a.product.localeCompare(b.product))[0]!;
+    const mortgageSeries = findHistorySeries(history, mortgage)!;
+    const mortgageChange = changeVersusPreviousObservation(mortgageSeries.points, { observed_at: mortgage.observed_at, value: mortgage.rate });
+    expect(mortgageChange).toBeTruthy();
+    expect(unitedStates?.mortgage?.change).toBe(favoriteFigureChange(mortgage, history));
+    expect(unitedStates?.mortgage?.change).toMatch(/^(Up|Down|Unchanged)/);
+    expect(unitedStates?.mortgage?.change).toContain('previous published observation');
+    expect(unitedStates?.mortgage?.change).not.toContain(NO_EARLIER_OBSERVATION_CHANGE);
+
+    const inflation = inflationQuotes(loadInflationSnapshot())
+      .filter((quote) => quote.country === 'US')
+      .sort((a, b) => a.source.localeCompare(b.source) || a.period.localeCompare(b.period))[0]!;
+    expect(unitedStates?.inflation?.change).toBe(favoriteFigureChange(inflation, history));
+    expect(unitedStates?.inflation?.label.toLowerCase()).toContain('year over year');
+
+    const cost = costOfLivingQuotes(loadCostOfLivingSnapshot()).find((quote) => quote.country === 'JP')!;
+    expect(japan?.cost?.change).toBe(favoriteFigureChange(cost, history));
+    expect(japan?.cost?.change).toContain('previous published observation');
+    expect(japan?.cost?.label).toContain('not a precise personal budget');
+
+    const fx = exchangeQuotes(loadFxSnapshot()).find((quote) => (quote.base === 'USD' && quote.quote === 'JPY') || (quote.base === 'JPY' && quote.quote === 'USD'))!;
+    expect(yen?.usd?.change).toBe(favoriteFigureChange(fx, history));
+    expect(yen?.usd?.change).toMatch(/previous published observation|does not invent a change/);
+  });
+
+  it('says when no earlier observation is stored instead of inventing a change', () => {
+    const history = loadRateHistorySnapshot();
+    const inflation = inflationQuotes(loadInflationSnapshot()).find((quote) => quote.source === 'oecd' && quote.country === 'US')!;
+    const series = findHistorySeries(history, inflation)!;
+    expect(series.points.length).toBe(1);
+    expect(favoriteFigureChange(inflation, history)).toBe(NO_EARLIER_OBSERVATION_CHANGE);
+
+    const catalog = favoritesCatalog(snapshots(), { generated_at: '', series: [] });
+    const unitedStates = catalog.countries.find((entry) => entry.code === 'US');
+    const yen = catalog.currencies.find((entry) => entry.code === 'JPY');
+    expect(unitedStates?.mortgage?.change).toBe(NO_EARLIER_OBSERVATION_CHANGE);
+    expect(unitedStates?.inflation?.change).toBe(NO_EARLIER_OBSERVATION_CHANGE);
+    expect(unitedStates?.cost?.change).toBe(NO_EARLIER_OBSERVATION_CHANGE);
+    expect(yen?.usd?.change).toBe(NO_EARLIER_OBSERVATION_CHANGE);
+    expect(unitedStates?.mortgage?.value).toBeTruthy();
+  });
+
+  it('compares the stored figure with the previous observation and ignores later stored history', () => {
+    const history = loadRateHistorySnapshot();
+    const later = exchangeQuotes(loadFxSnapshot()).find((quote) => {
+      const series = findHistorySeries(history, quote);
+      return Boolean(series && series.points.at(-1)!.observed_at.slice(0, 10) > quote.observed_at.slice(0, 10));
+    })!;
+    const series = findHistorySeries(history, later)!;
+    const previous = changeVersusPreviousObservation(series.points, { observed_at: later.observed_at, value: later.rate })!;
+    expect(previous.previous.observed_at.slice(0, 10) < later.observed_at.slice(0, 10)).toBe(true);
+    expect(series.points.at(-1)!.observed_at.slice(0, 10) > later.observed_at.slice(0, 10)).toBe(true);
+    const text = favoriteFigureChange(later, history);
+    expect(text).toContain('previous published observation');
+    expect(text).not.toContain(series.points.at(-1)!.observed_at.slice(0, 10));
+    expect(changeVersusPreviousObservation([{ observed_at: later.observed_at, value: later.rate }], { observed_at: later.observed_at, value: later.rate })).toBeNull();
+  });
+
   it('lets visitors save favorites in the browser and see them first, with no account', async () => {
     const app = buildApp(setup(), { readOnly: true });
     const home = await app.inject({ url: '/' });
     expect(home.statusCode).toBe(200);
     expect(home.body).toContain('Your favorites');
     expect(home.body).toContain('Favorites stay in this browser. No account is needed.');
+    expect(home.body).toContain('previous published observation');
     expect(home.body).toContain('id="favorites-catalog"');
+    expect(home.body).toContain('"change":');
     expect(home.body).toContain(FAVORITES_STORAGE_KEY);
+    expect(favoritesClientScript).toContain('figure.change');
     expect(home.body).toContain('Follow United States');
     expect(home.body).toContain('Follow Japan');
     expect(home.body).toContain('Follow JPY');

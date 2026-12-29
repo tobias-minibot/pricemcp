@@ -79,3 +79,7 @@ Anyone can now type a currency name or code, such as yen or EUR, on the rates ho
 ## p20 — Explain rate labels in plain language
 
 Anyone can now open a short guide that explains the labels already shown on rates, such as fixed or variable, national average versus a lender offer, headline CPI year over year, and a purchasing-power price level. The guide is written in everyday language, keeps the same source-and-date approach as the rest of the rates app, and does not give personalized financial advice.
+
+## p21 — Show followed rates' latest change
+
+On the followed countries and currencies list, each stored official figure now shows how it changed versus the previous published observation. The comparison uses only history already stored, and each figure still keeps its source, date, and what it measures. If there is no earlier observation, PriceMCP says so instead of inventing a change.

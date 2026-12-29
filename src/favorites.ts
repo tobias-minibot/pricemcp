@@ -16,6 +16,7 @@ export interface FavoriteFigure {
   date: string;
   href: string;
   notice?: string | null;
+  change: string;
 }
 
 export interface FavoriteCountryEntry {
@@ -144,6 +145,7 @@ export const favoritesCss = `
 .favorite-card .figure-line{margin:10px 0 0}
 .favorite-card .figure-line strong{display:block;font-size:22px;letter-spacing:-.03em}
 .favorite-card .label{text-transform:none}
+.favorite-card .change{margin:8px 0 0;color:var(--ink);font-size:14px;line-height:1.45;font-weight:700}
 .favorite-missing{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
 @media(max-width:640px){
 .top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}
@@ -160,7 +162,7 @@ export function favoritesCatalogJson(catalog: FavoritesCatalog): string {
 export function favoritesHomeSection(): string {
   return `<section class="favorites" id="favorites" aria-labelledby="favorites-title">
 <h2 id="favorites-title">Your favorites</h2>
-<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Favorites stay in this browser. No account is needed.</p>
+<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Each stored figure shows how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed.</p>
 <div class="favorites-list" id="favorites-list"></div>
 </section>`;
 }
@@ -259,6 +261,7 @@ export const favoritesClientScript = `<script>
     line.className='figure-line';
     addText(line,'span',title,'label');
     addText(line,'strong',figure.value||'');
+    if(figure.change)addText(line,'p',figure.change,'change');
     addText(line,'span',figure.label||'','measure');
     const meta=document.createElement('p');
     meta.className='meta';
@@ -282,10 +285,10 @@ export const favoritesClientScript = `<script>
     list.replaceChildren();
     const hasAny=state.countries.length||state.currencies.length;
     if(!hasAny){
-      setStatus('Follow a country or currency to see it first when you come back. Favorites stay in this browser. No account is needed.');
+      setStatus('Follow a country or currency to see it first when you come back. Each stored figure shows how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed.');
       return;
     }
-    setStatus('These are the countries and currencies you follow. They are saved in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
+    setStatus('These are the countries and currencies you follow. Each stored figure shows how it changed from the previous published observation. If no earlier observation is stored, PriceMCP says so instead of inventing a change. Favorites stay in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
     state.countries.forEach(code=>{
       const entry=countryByCode.get(code)||{code,name:code,mortgage:null,inflation:null,cost:null};
       const card=document.createElement('article');

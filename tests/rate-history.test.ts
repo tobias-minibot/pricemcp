@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { collectRateHistory, rateHistoryCollectorInternals } from '../src/rate-history-collectors.js';
 import { loadRateHistorySnapshot } from '../src/rate-history-snapshot.js';
-import { findHistorySeries, findQuoteForPath, ratePath } from '../src/rate-history.js';
+import { changeVersusPreviousObservation, findHistorySeries, findQuoteForPath, ratePath } from '../src/rate-history.js';
 import { loadCostOfLivingSnapshot } from '../src/cost-of-living-snapshot.js';
 import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
@@ -279,6 +279,9 @@ describe('consumer rate pages', () => {
       inflation: loadInflationSnapshot(),
       costOfLiving: loadCostOfLivingSnapshot()
     }, 'mortgage', { source: 'freddie-mac', country: 'US', product: '30-year-fixed-rate-mortgage' })).toBeTruthy();
+    expect(changeVersusPreviousObservation(series!.points, { observed_at: mortgage.observed_at, value: mortgage.rate })).toBeTruthy();
+    const storedPoint = series!.points.find((point) => point.observed_at.slice(0, 10) === mortgage.observed_at.slice(0, 10))!;
+    expect(changeVersusPreviousObservation([storedPoint], { observed_at: mortgage.observed_at, value: mortgage.rate })).toBeNull();
 
     const app = buildApp(setup(), { readOnly: true });
     const history = await app.inject({ url: '/v1/rate-history?kind=mortgage_rate&source=freddie-mac&country=US' });

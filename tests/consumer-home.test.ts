@@ -39,6 +39,7 @@ describe('consumer rates home screen', () => {
     expect(page.body).toContain('Compare countries');
     expect(page.body).toContain('Your favorites');
     expect(page.body).toContain('Follow a country or currency to see it first when you come back');
+    expect(page.body).toContain('previous published observation');
     expect(page.body).toContain('pricemcp-favorites-v1');
     expect(page.body).toContain('Follow United States');
     expect(page.body).toContain('Follow JPY');

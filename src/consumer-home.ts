@@ -8,9 +8,17 @@ import {
   type ExchangeRateQuote,
   type InflationQuote,
   type MortgageRateQuote,
+  type RateQuote,
   type RatesSnapshot
 } from './rates.js';
-import { ratePath } from './rate-history.js';
+import {
+  changeVersusPreviousObservation,
+  currentQuoteValue,
+  findHistorySeries,
+  ratePath,
+  type RateHistorySnapshot
+} from './rate-history.js';
+import { loadRateHistorySnapshot } from './rate-history-snapshot.js';
 import { countryPath, knownCountries, type CountryIdentity } from './country-page.js';
 import {
   favoritesCatalogJson,
@@ -50,7 +58,11 @@ export interface ConsumerHomeSnapshots {
   mortgages: RatesSnapshot;
   inflation: RatesSnapshot;
   costOfLiving: RatesSnapshot;
+  history?: RateHistorySnapshot;
 }
+
+export const NO_EARLIER_OBSERVATION_CHANGE =
+  'No earlier published observation is stored for this figure. PriceMCP does not invent a change.';
 
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 const safeSourceUrl = (value: unknown) => {
@@ -79,6 +91,37 @@ const formatDate = (value: string) => {
 const formatPercent = (value: number) => `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(value)}%`;
 const formatRate = (value: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }).format(value);
 const formatPurchasingPower = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value);
+const formatPercentagePoints = (value: number) =>
+  `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(value)} percentage points`;
+
+const formatQuoteValue = (quote: RateQuote, value: number) => {
+  if (quote.kind === 'exchange_rate') return formatRate(value);
+  if (quote.kind === 'cost_of_living') return formatPurchasingPower(value);
+  if (quote.kind === 'inflation' && quote.unit !== 'percent') return formatRate(value);
+  return formatPercent(value);
+};
+
+const formatChangeAmount = (quote: RateQuote, value: number) => {
+  if (quote.kind === 'exchange_rate') return formatRate(value);
+  if (quote.kind === 'cost_of_living') return formatPurchasingPower(value);
+  if (quote.kind === 'inflation' && quote.unit !== 'percent') return formatRate(value);
+  return formatPercentagePoints(value);
+};
+
+export function favoriteFigureChange(quote: RateQuote, history: RateHistorySnapshot): string {
+  const series = findHistorySeries(history, quote);
+  const change = series
+    ? changeVersusPreviousObservation(series.points, { observed_at: quote.observed_at, value: currentQuoteValue(quote) })
+    : null;
+  if (!change) return NO_EARLIER_OBSERVATION_CHANGE;
+  const previousValue = formatQuoteValue(quote, change.previous.value);
+  const when = change.previous.period || formatDate(change.previous.observed_at);
+  if (change.change === 0) {
+    return `Unchanged from ${previousValue}, the previous published observation (${when}).`;
+  }
+  const direction = change.change > 0 ? 'Up' : 'Down';
+  return `${direction} ${formatChangeAmount(quote, Math.abs(change.change))} from ${previousValue}, the previous published observation (${when}).`;
+}
 
 const fxSearchText = (quote: ExchangeRateQuote) =>
   [quote.base, quote.quote, currencyDisplayName(quote.base), currencyDisplayName(quote.quote), quote.source_name, quote.source].join(' ');
@@ -187,16 +230,25 @@ function costCard(quotes: CostOfLivingQuote[], snapshot: RatesSnapshot) {
   </article>`;
 }
 
-const figureFromQuote = (value: string, label: string, source: string, date: string, href: string, notice: string | null = null): FavoriteFigure => ({
+const figureFromQuote = (
+  value: string,
+  label: string,
+  source: string,
+  date: string,
+  href: string,
+  change: string,
+  notice: string | null = null
+): FavoriteFigure => ({
   value,
   label,
   source,
   date: formatDate(date),
   href,
-  notice
+  notice,
+  change
 });
 
-export function favoritesCatalog(snapshots: ConsumerHomeSnapshots): FavoritesCatalog {
+export function favoritesCatalog(snapshots: ConsumerHomeSnapshots, history: RateHistorySnapshot = snapshots.history || loadRateHistorySnapshot()): FavoritesCatalog {
   const mortgages = mortgageQuotes(snapshots.mortgages)
     .slice()
     .sort((a, b) => a.country_name.localeCompare(b.country_name) || a.source.localeCompare(b.source) || a.product.localeCompare(b.product));
@@ -228,6 +280,7 @@ export function favoritesCatalog(snapshots: ConsumerHomeSnapshots): FavoritesCat
       quote.source_name,
       quote.observed_at,
       ratePath(quote),
+      favoriteFigureChange(quote, history),
       quoteFreshness(snapshots.mortgages, quote).notice
     );
   }
@@ -240,6 +293,7 @@ export function favoritesCatalog(snapshots: ConsumerHomeSnapshots): FavoritesCat
       quote.source_name,
       quote.observed_at,
       ratePath(quote),
+      favoriteFigureChange(quote, history),
       quoteFreshness(snapshots.inflation, quote).notice
     );
   }
@@ -253,6 +307,7 @@ export function favoritesCatalog(snapshots: ConsumerHomeSnapshots): FavoritesCat
       quote.source_name,
       quote.observed_at,
       ratePath(quote),
+      favoriteFigureChange(quote, history),
       quoteFreshness(snapshots.costOfLiving, quote).notice
     );
   }
@@ -273,6 +328,7 @@ export function favoritesCatalog(snapshots: ConsumerHomeSnapshots): FavoritesCat
       quote.source_name,
       quote.observed_at,
       ratePath(quote),
+      favoriteFigureChange(quote, history),
       quoteFreshness(snapshots.fx, quote).notice
     );
   }
