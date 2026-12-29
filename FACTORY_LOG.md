@@ -51,3 +51,7 @@ Anyone can now follow favorite countries and currencies in the browser, with no 
 ## p13 — Keep the rates snapshot fresh
 
 Anyone looking up mortgage rates, exchange rates, inflation, or cost of living can now see when a stored figure is older than PriceMCP treats as current, or when its source could not be refreshed. Those last stored official figures stay visible with their source and date, and they are marked instead of being shown as current. PriceMCP still does not invent a missing rate.
+
+## p14 — Rework the developer page around rates
+
+Agent builders can now open the developer page, connect to PriceMCP over MCP, and copy examples that query exchange rates, mortgage rates, inflation, and cost of living. The page lists the official sources behind those figures with the attribution and terms each source requires. Every example uses stored published rates and keeps source, date, and what the figure measures.

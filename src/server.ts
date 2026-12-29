@@ -7,11 +7,12 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { openDatabase, seed, searchProducts, getProduct, getOffers, bestPrice, bestPrices, history, health, recordCollection, listFeaturedProducts, listCatalog } from './db.js';
 import { createMcpServer } from './mcp.js';
 import { consumerHomePage } from './consumer-home.js';
+import { developerPage as ratesDeveloperPage } from './developer.js';
 import { comparePage } from './compare.js';
 import { dollarWorthPage } from './dollar-worth.js';
 import { currencyConvertPage } from './currency-convert.js';
 import { mortgagePaymentPage } from './mortgage-payment.js';
-import { cheapAppleProductPage, cheapAppleSavedPage, cheapApplesPage, companionPage, decisionsPage, developerPage, flightCompanionPage, homePage, productPage, statusPage } from './web.js';
+import { cheapAppleProductPage, cheapAppleSavedPage, cheapApplesPage, companionPage, decisionsPage, flightCompanionPage, homePage, productPage, statusPage } from './web.js';
 import { runCollectors, runPriorityCollectors } from './collectors.js';
 import { evaluateCollectionHealth, notifyCollectionIssues } from './monitor.js';
 import { isIsoDate, parseNaturalPriceQuery, searchPrice } from './price-search.js';
@@ -160,7 +161,7 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   });
   app.get('/companion/flights',(_req,reply)=>reply.type('text/html').send(flightCompanionPage({flightProviderConfigured:Boolean(process.env.DUFFEL_ACCESS_TOKEN||process.env.AMADEUS_API_KEY&&process.env.AMADEUS_API_SECRET)})));
   app.get('/decisions',(_req,reply)=>reply.type('text/html').send(decisionsPage()));
-  app.get('/developer',(_req,reply)=>reply.type('text/html').send(developerPage()));
+  app.get('/developer',(_req,reply)=>reply.type('text/html').send(ratesDeveloperPage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()})));
   app.get('/products/:id',(req,reply)=>{const id=(req.params as any).id,p=getProduct(db,id);if(!p)return reply.code(404).type('text/html').send(homePage([],id));reply.type('text/html').send(productPage(p,getOffers(db,id),bestPrice(db,id),history(db,id)))});
   app.get('/status',(_req,reply)=>reply.type('text/html').send(statusPage(health(db))));
   app.get('/internal/health',()=>health(db));
@@ -191,10 +192,24 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
       return{protocol:'MCP',server:'PriceMCP',tool:'search_price',endpoint:'/mcp',execution:'official MCP SDK client → PriceMCP MCP server',mode:demoFlight?'synthetic_flight_fixture':isDemo?'synthetic_demo':'live_snapshot',request:args,response:structured,trace:diagnosticTrace(structured,durationMs)};
     });
   };
+  const rateMcpTools=new Set(['get_exchange_rates','get_mortgage_rates','get_inflation_rates','get_cost_of_living']);
+  const invokeRateDiagnostic=async(tool:string,args:Record<string,unknown>)=>{
+    const started=performance.now();
+    return withDiagnosticMcp(db,{allowDemoFlights:isDemo},async client=>{
+      const result=await client.callTool({name:tool,arguments:args});
+      const durationMs=Number((performance.now()-started).toFixed(2));
+      const structured=(result as any).structuredContent??null;
+      return{protocol:'MCP',server:'PriceMCP',tool,endpoint:'/mcp',execution:'official MCP SDK client → PriceMCP MCP server',mode:'live_snapshot',request:args,response:structured,duration_ms:durationMs};
+    });
+  };
   app.post('/v1/mcp/invoke',async(req,reply)=>{
     const body=(req.body||{}) as any;
-    if(body.tool!=='search_price')return reply.code(400).send({status:'invalid_request',error:'The public diagnostic bridge only permits the read-only search_price tool.'});
     if(!body.arguments||typeof body.arguments!=='object'||Array.isArray(body.arguments))return reply.code(400).send({status:'invalid_request',error:'arguments must be an object'});
+    if(rateMcpTools.has(body.tool)){
+      if(body.demo===true)return reply.code(400).send({status:'invalid_request',error:'demo mode is restricted to the explicitly labeled flight fixture'});
+      return invokeRateDiagnostic(body.tool,body.arguments);
+    }
+    if(body.tool!=='search_price')return reply.code(400).send({status:'invalid_request',error:'The public diagnostic bridge only permits the read-only rates tools and search_price.'});
     const demoFlight=body.demo===true;
     if(demoFlight&&body.arguments.type!=='flight')return reply.code(400).send({status:'invalid_request',error:'demo mode is restricted to the explicitly labeled flight fixture'});
     return invokeDiagnostic(body.arguments,demoFlight);
