@@ -66,6 +66,35 @@ describe('rate-history parsers', () => {
 
     const ssb = rateHistoryCollectorInternals.parseStatisticsNorwayHistory(mortgageFixture('ssb-10748.json'), collectedAt);
     expect(ssb.get('mortgage:statistics-norway:NO:new-loans-secured-on-dwellings-all-fixation-periods')![0]?.value).toBe(5.39);
+
+    const bcbPayload = JSON.parse(mortgageFixture('bcb-housing.json')) as Record<string, unknown>;
+    const bcb = rateHistoryCollectorInternals.parseBancoCentralBrasilHistory({
+      '20774': JSON.stringify(bcbPayload['20774']),
+      '20772': JSON.stringify(bcbPayload['20772']),
+      '20773': JSON.stringify(bcbPayload['20773'])
+    }, collectedAt);
+    expect(bcb.get('mortgage:banco-central-brasil:BR:new-household-real-estate-financing-all-directed-credit')!.length).toBeGreaterThan(1);
+    expect(rateHistoryCollectorInternals.bcbHistoryUrl('20774', collectedAt)).toContain('dataInicial=01/01/2021');
+    expect(rateHistoryCollectorInternals.bcbHistoryUrl('20774', collectedAt)).not.toContain('ultimos/60');
+
+    const banxico = rateHistoryCollectorInternals.parseBancoDeMexicoHistory(mortgageFixture('banxico-cf303.html'), collectedAt);
+    expect(banxico.get('mortgage:banco-de-mexico:MX:standard-15-year-fixed-rate-peso-mortgage-average-nominal-rate')!.length).toBeGreaterThan(1);
+
+    const bcrp = rateHistoryCollectorInternals.parseBcrpHistory(mortgageFixture('bcrp-mortgage.json'), collectedAt);
+    expect(bcrp.get('mortgage:bcrp:PE:bank-mortgage-loans-in-soles-average-rate')!.length).toBeGreaterThan(1);
+
+    const bokPayload = JSON.parse(mortgageFixture('bok-housing.json')) as Record<string, unknown>;
+    const bok = rateHistoryCollectorInternals.parseBankOfKoreaHistory({
+      BECBLA0302: JSON.stringify(bokPayload.BECBLA0302),
+      BECBLA030201: JSON.stringify(bokPayload.BECBLA030201),
+      BECBLA030202: JSON.stringify(bokPayload.BECBLA030202)
+    }, collectedAt);
+    expect(bok.get('mortgage:bank-of-korea:KR:new-household-housing-loans-all-types')!.length).toBeGreaterThan(1);
+    expect(rateHistoryCollectorInternals.bokHistoryUrls('BECBLA0302', collectedAt).length).toBeGreaterThan(1);
+    expect(rateHistoryCollectorInternals.bokHistoryUrls('BECBLA0302', collectedAt).every((url) => url.includes('/1/10/'))).toBe(true);
+
+    const sarb = rateHistoryCollectorInternals.parseSouthAfricanReserveBankHistory(readFileSync(new URL('fixtures/mortgage/sarb-kbp1-mbd.zip', import.meta.url)), collectedAt);
+    expect(sarb.get('mortgage:south-african-reserve-bank:ZA:household-mortgage-advances-flexible-rate')!.length).toBeGreaterThan(1);
   });
 
   it('keeps inflation and cost-of-living history tied to the published measure and year', () => {
@@ -109,6 +138,11 @@ describe('rate-history parsers', () => {
     expect(() => rateHistoryCollectorInternals.parseCnbYearHistory('nope', collectedAt)).toThrow(/header/);
     expect(() => rateHistoryCollectorInternals.parseFreddieHistory('date,pmms30\n', collectedAt)).toThrow(/no mortgage products|no observations/);
     expect(() => rateHistoryCollectorInternals.parseOnsHistory('{"months":[]}', collectedAt)).toThrow(/no monthly/);
+    expect(() => rateHistoryCollectorInternals.parseBancoCentralBrasilHistory({ '20774': '[]' }, collectedAt)).toThrow(/no housing-finance/);
+    expect(() => rateHistoryCollectorInternals.parseBancoDeMexicoHistory('<html></html>', collectedAt)).toThrow(/missing/);
+    expect(() => rateHistoryCollectorInternals.parseBcrpHistory('{"periods":[]}', collectedAt)).toThrow(/no observations/);
+    expect(() => rateHistoryCollectorInternals.parseBankOfKoreaHistory({ BECBLA0302: '{"StatisticSearch":{"row":[]}}' }, collectedAt)).toThrow(/no housing-loan/);
+    expect(() => rateHistoryCollectorInternals.parseSouthAfricanReserveBankHistory(Buffer.from('not-a-zip'), collectedAt)).toThrow(/Zip|central directory/);
   });
 });
 
@@ -132,6 +166,15 @@ describe('rate-history collection and pages', () => {
         : url.includes('V80691333') ? mortgageFixture('boc-mortgage.json')
         : url.includes('f6-data.csv') ? mortgageFixture('rba-f6.csv')
         : url.includes('data.ssb.no') ? mortgageFixture('ssb-10748.json')
+        : url.includes('bcdata.sgs.20774') ? JSON.stringify(JSON.parse(mortgageFixture('bcb-housing.json'))['20774'])
+        : url.includes('bcdata.sgs.20772') ? JSON.stringify(JSON.parse(mortgageFixture('bcb-housing.json'))['20772'])
+        : url.includes('bcdata.sgs.20773') ? JSON.stringify(JSON.parse(mortgageFixture('bcb-housing.json'))['20773'])
+        : url.includes('banxico.org.mx') ? mortgageFixture('banxico-cf303.html')
+        : url.includes('bcrp.gob.pe') ? mortgageFixture('bcrp-mortgage.json')
+        : url.includes('BECBLA030201') ? JSON.stringify(JSON.parse(mortgageFixture('bok-housing.json')).BECBLA030201)
+        : url.includes('BECBLA030202') ? JSON.stringify(JSON.parse(mortgageFixture('bok-housing.json')).BECBLA030202)
+        : url.includes('BECBLA0302') ? JSON.stringify(JSON.parse(mortgageFixture('bok-housing.json')).BECBLA0302)
+        : url.includes('resbank.co.za') ? readFileSync(new URL('fixtures/mortgage/sarb-kbp1-mbd.zip', import.meta.url))
         : url.includes('prc_hicp_minr') ? inflationFixture('eurostat-hicp-rch-a.json')
         : url.includes('DF_PRICES_C2018_ALL') ? inflationFixture('oecd-cpi-c2018.csv')
         : url.includes('DF_PRICES_ALL') ? inflationFixture('oecd-cpi-legacy.csv')
@@ -148,7 +191,7 @@ describe('rate-history collection and pages', () => {
         : url.includes('api.worldbank.org/v2/country?') ? inflationFixture('worldbank-countries.json')
         : null;
       if (!body) throw new Error(`unexpected live URL ${url}`);
-      return new Response(body, { status: 200 });
+      return new Response(typeof body === 'string' ? body : new Uint8Array(body), { status: 200 });
     }));
     const { snapshot, results } = await collectRateHistory(collectedAt);
     expect(results.some((result) => result.status === 'success')).toBe(true);

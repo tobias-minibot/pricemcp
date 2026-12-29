@@ -59,3 +59,7 @@ Agent builders can now open the developer page, connect to PriceMCP over MCP, an
 ## p15 — Polish sharing and accessibility
 
 Anyone can now open a dedicated link for a mortgage rate, exchange rate, inflation figure, or cost-of-living figure and copy or share that page, with the source, date, and terms still attached. The rates home screen and related tools have a skip link, clearer keyboard focus, and live status updates for search and sharing. Shared links show a PriceMCP title, description, and preview image for the consumer rates product.
+
+## p17 — Expand mortgage rate coverage beyond Europe
+
+Anyone can now look up official mortgage rates for Brazil, Mexico, Peru, South Korea, and South Africa, in addition to the earlier coverage in Europe, the United States, Canada, and Australia. Each figure keeps its source, date, and a plain-language label of what it measures, such as a national average housing-loan rate or a standard 15-year fixed mortgage indicator, and none of these figures is a central-bank policy rate. People can also open those rates to see how the published official numbers have changed over time.

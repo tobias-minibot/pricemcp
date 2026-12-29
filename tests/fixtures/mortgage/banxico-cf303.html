@@ -1,0 +1,4701 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE HTML>
+<html lang="en">
+	<head>
+		<meta charset="ISO-8859-1">
+		<title>Information structure details (SIE, Banco de M&eacute;xico)</title>
+		<meta name="Description" content="Information structure details (SIE, Banco de M&eacute;xico)">
+		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+		<meta name="robots" content="index, nofollow">
+		<meta name="format-detection" content="telephone=no">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+		
+                <script src="/SieInternet/js/ConsultarDirectorio/NavigationTimingScript.js"></script>
+                <script src="/SieInternet/lib/jquery-3.6.0/jquery-3.6.0.min.js?_version=5.1.23-rc1-20261120.1804"></script>
+                
+                <noscript id="deferred-styles">
+                <link rel="stylesheet" href="/SieInternet/lib/bootstrap-4.6.0-dist/css/bootstrap.min.css?_version=5.1.23-rc1-20261120.1804" type="text/css">			
+                <link href="/SieInternet/lib/bootstrap-datepicker-1.7.1/bootstrap-datepicker.min.css?_version=5.1.23-rc1-20261120.1804" rel="stylesheet">
+                <link rel="stylesheet" href="/SieInternet/css/consultaCuadro.css?_version=5.1.23-rc1-20261120.1804" type="text/css">
+                <link rel="stylesheet" href="/SieInternet/css/opcionesConsultaSeries.css?_version=5.1.23-rc1-20261120.1804" type="text/css">
+                <link rel="stylesheet" href="/SieInternet/css/estilos.css?_version=5.1.23-rc1-20261120.1804" type="text/css">
+                <link rel="stylesheet" href="/SieInternet/css/sticky-headers-1.0/sticky-headers.css?_version=5.1.23-rc1-20261120.1804">
+                </noscript>
+                
+                <style>
+                    .heighta{
+                        height: auto;
+                    }
+                    .heightci{
+                        height: 100%;
+                    }
+                    .heightcu{
+                        height: 40px;
+                    }
+                    .heightcal{
+                        height: calc(100% - 30px);
+                    }
+                    .heightw{
+                        width: 600px;
+                    }
+                    .heightn{
+                        height: 93%;
+                    }
+                    .fonts{
+                        font-size: 16px;
+                    }
+                    .margint{
+                        margin-top: 15px;
+                    }
+                    .marginl{
+                        margin-left:5px;  
+                    }
+                    .textl{
+                        text-align:left; 
+                        cursor:pointer;
+                    }
+                    .verticala{
+                        vertical-align: central;
+                    }
+                    .textlw{
+                        text-align:left; 
+                        white-space:nowrap;
+                    }
+                    .colorc{
+                        font-weight: normal;
+                        cursor:pointer;
+                        color: #E3EBED; /* Verde claro */
+                    }
+                    .whitespace{
+                        white-space: nowrap; 
+                        padding-right: 5px;
+                    }
+                    .fontt{
+                        font-size: 13px;
+                    }
+                    img.icono{
+                        width: 18px;
+                        height: 16px;
+                        -webkit-clip-path: inset(1px 1px 1.5px 1.5px);
+                        clip-path: inset(1px 1px 1.5px 1.5px);
+                        vertical-align: middle;
+                        background: url('/SieInternet/img/sprite_iconos.png?_version=5.1.23-rc1-20261120.1804') no-repeat;
+                    }
+                    img.icono-sm{
+                        width: 12px;
+                        height: 12px;
+                        background: url('/SieInternet/img/sprite_iconos.png?_version=5.1.23-rc1-20261120.1804') no-repeat;
+                    }
+					
+					@media(max-width: 770px){	
+						.hideOnSmallScreens {
+							display: none;
+						}
+						#containerVersiones{
+							max-width: 100%!important;
+						}
+					}
+                    @media(min-width:769px) and (max-width:992px){
+                        .tdContainerDescripcion{
+                            width: 290px;
+                        }
+						#mensajeVersion {						
+							width: 55%;
+						}
+                    }
+                    @media(min-width:993px) and (max-width:1200px){
+                        .tdContainerDescripcion{
+                            width: 362.5px;
+                        }
+                        .hipervinculosTabla table{
+                            margin-right: 15px;
+                        }
+                    }	
+                    @media(min-width:1200px){	
+                        .tdContainerDescripcion{
+                            width: 435px;
+                        }
+						#mensajeVersion {						
+							width: 45%;
+						}
+                        .hipervinculosTabla table{
+                            margin-right: 15px;
+                        }
+                    }
+				    .textcw{
+				        text-align: center; width: 25px;
+				    }
+   
+				    .textcl{
+				        text-align: center;
+				    }
+				    .widthvt{
+				        width: 25px; text-align: center;
+				    }
+				    .widthq{
+				        width: 15px;  
+				    }
+				    .cursor{
+				        cursor: pointer;
+				    }
+				    .paddingr{
+				        padding-right: 10px;
+				    }
+				    .visibilityh{
+				        visibility: hidden;
+				    }
+					.textj{
+						margin-top: 7px; 
+						padding-right: 10px;
+					}
+					#selectorVersionEnComun{
+						border: 1px solid #bfbfbf;
+						min-width: 155px;
+					}
+					#mensajeVersion {
+						float: right;
+						color: #E3EBED; /* Verde claro */
+						background-color: #2F7279; /* Verde medio */
+					}
+                </style>
+
+                
+    </head>
+	<body >
+            <div class="modal fade" id="modalAvisos" tabindex="-1" role="dialog" aria-labelledby="avisoConsultaCuadro" aria-hidden="true">
+			<div class="modal-dialog modal-md modal-dialog-centered heighta">
+				<div class="modal-content heightci">
+					<div class="modal-header heightcu">
+                                                <p class="modal-title" id="avisoConsultaCuadro">Announcement</p>
+						<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+					</div>
+                                                    <div class="modal-body heightcal" tabindex="0">
+						<div id="contenedorAviso" class="heightci">
+
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+                <div class="modal fade" id="modalGrafica" role="dialog" aria-labelledby="graficaSerieModal" aria-hidden="true">
+			<div class="modal-dialog modal-lg modal-dialog-cent">
+				<div id="containerModal" class="modal-content">
+					<div class="modal-header">
+                                            <p class="modal-title" id="graficaSerieModal">Chart</p>
+						<button id="cerrarModalBtn" type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+					</div>
+                                        <div class="modal-body">						
+                                            <iframe id="iframeGrafica" src="about:blank" class="col-12" title="Serie's chart">
+                                                <!--Se incrusta la gráfica-->
+                                            </iframe>
+					</div>
+				</div>
+			</div>
+		</div>			
+		<div class="modal fade" id="modalCalculadora" tabindex="-1" role="dialog" aria-labelledby="modalCalculadoraInflacion" aria-hidden="true">
+			<div class="modal-dialog modal-lg modal-dialog-centered">
+				<div class="modal-content heightw">
+					<div class="modal-header">
+						
+                                                <p class="modal-title" id="modalCalculadoraInflacion">Inflation Calculator</p>
+						<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+					</div>
+                                                    <div class="modal-body heightn" tabindex="0"><!--Necesiario para chrome -->
+						<div id="contenedorCalculadora" class="heightci">
+							<iframe id="iframeCalculadora" src="about:blank"></iframe>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>	
+		
+
+		
+		
+		
+		
+			
+			
+		
+		
+		
+		
+		
+			
+			
+			
+			
+			
+			
+				
+                                
+				<form name="consultarDirectorioActionForm" method="POST" action="/SieInternet/consultarDirectorioInternetAction.do?accion=consultarSeries">
+					
+						
+						
+                                                
+						
+					
+
+
+
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="/SieInternet/css/encabezado.css?_version=5.1.23-rc1-20261120.1804" type="text/css">
+
+<header>
+	<div class="container-md">
+		
+		<div class="row no-gutters">
+			<div class="col">
+				<nav aria-label="Skip links">
+					
+					<a href="#contenidoPrincipal"
+					   class="pr-2"><!--
+						--><img alt="" data-license="https://fontawesome.com/license/free"
+							src="/SieInternet/img/fontawesome-free-5.13.0-web/universal-access.png"><!--
+						-->Skip to main content
+					</a>
+
+					<span role="separator" aria-hidden="true">|</span>
+
+					
+					<a data-toggle="modal" href="#modalDeclaracionAccesibilidad"
+					   class="px-2"><!--
+						-->Accessibility
+					</a>
+				</nav>
+			</div>
+		</div>
+		<div class="row no-gutters">
+			
+
+			<div class="col col-auto  mt-2 mb-1">
+				
+				<a href="/SieInternet/" rel="noopener noreferrer"
+				   aria-hidden="true" tabindex="-1"> 
+					<img class="icono-sistema" src="./img/SIE.svg?_version=5.1.23-rc1-20261120.1804">
+				</a>
+			</div>
+			<div class="col text-center  mt-2 mb-1">
+				
+				<h1>
+					<a href="/SieInternet/"
+					   class="px-2"><!--
+						-->Economic Information System (SIE)
+					</a>
+				</h1>
+				
+					<a href="mailto:sie@banxico.org.mx"
+					   class="px-2 encabezado-correo"><!--
+						-->sie@banxico.org.mx</a>
+					
+			</div>
+			<div class="col col-auto  mt-2 mb-1">
+				
+					<a title="Open in other window"
+					   onClick="return registra('consultaAPI', 'https://www.banxico.org.mx/SieAPIRest/');" href="#">
+						<img class="icono-sistema" src="./img/SIE_API.svg?_version=5.1.23-rc1-20261120.1804"
+						     alt="SIE-API">
+					</a>
+				
+
+			</div>
+			<div class="col col-auto  mt-2 mb-1">
+
+			</div>
+			<div class="px-1 col-md-auto  mt-2 mb-1">
+				<div class="row no-gutters">
+					<div class="col-md-auto" role="search">
+						<label class="sr-only" for="campoTextoBuscar">Write the text to search for</label>
+						<input id="campoTextoBuscar"
+						       class="busquedaAccion"
+						       type="text"
+						       placeholder="Example: FIX"
+						       data-toggle="popover"
+						       data-trigger="focus"
+						       data-content="Write the text to search for"
+						       data-placement="bottom"/>
+						<button type="submit"
+							id="botonBuscar">
+							<span class="sr-only sr-only-focusable">Carry out the search</span>
+							<img class="icono encabezado-icono-buscar" alt="">
+						</button>
+					</div>
+				</div>
+				<div class="row no-gutters align-items-center pt-2">
+					<div class="col text-right">
+						<a href="https://www.banxico.org.mx/SieDivulgacion/en/"
+						type="button"
+						target="_blank"
+						class="btn btn-primary py-0 px-1"
+						style="
+						background-color: rgba(240, 128, 25, 1);
+						border: 1px solid rgb(255, 255, 255);
+						color: rgb(255, 255, 255);
+						font-size: 0.9em;"
+						><span>New version</span>
+
+						<svg xmlns="http://w3.org" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+						  <path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" />
+						  <polyline points="15 4 20 4 20 9" />
+						  <line x1="12" y1="12" x2="20" y2="4" />
+						</svg>
+						
+						</a>
+						
+							<a href="#" onClick="return registra('consultaAyuda', 'https://www.banxico.org.mx/apps/sie/%7b8561F810-0E0F-9B78-F5B0-5600ED6E94E9%7d.pdf');"><!--
+								-->Help
+							</a>
+						
+					</div>
+					<div class="px-2 col col-auto">
+						
+							<span role="separator" aria-hidden="true">|</span>
+						
+					</div>
+					<div class="col col-auto">
+						
+							<!-- idioma directorio-->
+							
+
+							<!-- idioma sector visual-->
+							
+
+							<!-- idioma cuadro público y analítico-->
+							
+								
+
+	
+		
+		
+	
+	
+
+
+								
+									
+									
+										
+										<a lang="es"
+										   aria-label="Cambiar a idioma espa&ntilde;ol"
+										   href="/SieInternet/consultarDirectorioInternetAction.do?sector=18&amp;idCuadro=CF303&amp;accion=consultarCuadro&amp;locale=es">Espa&ntilde;ol</a>
+									
+								
+							
+							<!-- idioma para el carrito-->  <!-- TO DO verificar caso de uso-->
+							
+						
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="modal fade resultadoBusqueda" id="modalResultadoBuscar"  tabindex="-1" role="dialog" aria-labelledby="resultadoBusquedaLabel" aria-hidden="true">
+		<div class="modal-dialog modal-lg">
+			<div class="modal-content" >
+				<div class="modal-header">
+					<p class="modal-title" id="resultadoBusquedaLabel">Searching results</p>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+						<span aria-hidden="true">&times;</span>
+					</button>
+				</div>
+				<div class="modal-body resultadoBusqueda-height1">
+					<div id="contenedorBusqueda" class="resultadoBusqueda-height2">
+
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="modal fade" id="modalDeclaracionAccesibilidad" tabindex="-1" role="dialog" aria-labelledby="declaracionAccesibilidadLabel" aria-hidden="true">
+		<div class="modal-dialog" role="document">
+			<div class="modal-content">
+				<div class="modal-header">
+					<p class="modal-title" id="declaracionAccesibilidadLabel">Accessibility</p>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+						<span aria-hidden="true">&times;</span>
+					</button>
+				</div>
+				<div class="modal-body container-fluid">
+					<br>
+					<div class="row justify-content-center">
+						<a href="https://www.hearcolors.com.mx/SelloAccesibilidad.php?num_clte=BA7N6S1E"
+						   class="enlace" target="_blank" rel="noopener noreferrer nofollow external"
+						   title="Accessibility statement (available only in Spanish). Opens a new window."
+						   ><img alt="" style="width:200px; height:200px;" src="/SieInternet/img/accesibilidad_logo-200x200.jpg?_version=5.1.23-rc1-20261120.1804"></a>
+					</div>
+					<br><br>
+					<div class="row">
+						<p>The web accessibility of a site seeks to ensure that people with disabilities have access to its content.</p> <p>To achieve the web accessibility of a site, its design, programming and the way its contents are expressed must be considered.</p> <p>The Economic Information System has been certified to be in conformance with the Web Content Accessibility Guidelines 2.1 Level AA:</p>
+						<p>
+							<a href="https://www.hearcolors.com.mx/SelloAccesibilidad.php?num_clte=BA7N6S1E"
+							   class="enlace" target="_blank" rel="noopener noreferrer nofollow external"
+							   title="Opens a new window"
+							   >Accessibility statement (available only in Spanish)</a>.
+						</p>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+
+
+
+</header>
+
+<script>
+	$(document).ready(function () {
+		$("#botonBuscar").click(function (event) {
+			buscar(event, "#botonBuscar");
+		});
+
+		$("#botonBuscarModal").click(function (event) {
+			buscar(event, "#botonBuscarModal");
+		});
+
+		// Realiza busqueda al presionar enter
+		$(".busquedaAccion").on('keydown', function (event) {
+			if (event.which === 13) {
+				event.preventDefault();
+				var idTrigger = '#' + event.target.id;
+//            alert(idTrigger);
+				if (idTrigger === '#campoTextoBuscar') {
+					buscar(event, "#botonBuscar");
+				} else if (idTrigger === '#campoTextoBuscarModal') {
+					buscar(event, "#botonBuscarModal");
+				}
+			}
+		});
+
+		// Foco al campo de búsqueda al ocultar la modal resultado de búsqueda
+		$('.resultadoBusqueda').on('hidden.bs.modal', function () {
+			$('#campoTextoBuscar').focus();
+		});
+	});
+
+	function buscar(event, idComponente) {
+		$("#contenedorBusqueda").empty();
+		var busquedaSinCodificar;
+		var idCampoTexto;
+		var idBoton = idComponente;
+		if (idBoton === "#botonBuscarModal") {
+			busquedaSinCodificar = $.trim($('#campoTextoBuscarModal').val());
+			idCampoTexto = "#campoTextoBuscarModal";
+		} else if (idBoton === "#botonBuscar") {
+			busquedaSinCodificar = $.trim($('#campoTextoBuscar').val());
+			idCampoTexto = "#campoTextoBuscar";
+		}
+
+		var busqueda = escape(busquedaSinCodificar);
+		if (busqueda === "") {
+			$(idCampoTexto).css("border", "1.5px solid red");
+			$(idCampoTexto).popover("show");
+			setTimeout(function () {
+				$(idCampoTexto).css("border", "1px solid #ced4da");
+				$(idCampoTexto).popover("dispose");
+			}, 1500);
+		} else {
+			var locale = ("en" === "en") ? "en" : "es";
+			// Elige el servidor donde está el servicio de búsqueda
+			
+			var servidor = 'https://www.banxico.org.mx';
+			var url = servidor + '/AplBusquedasBM2/bsiewww.jsp?_page=1&_action=search&_lang=' + locale + '&_userquery=' + busqueda;
+			var iframe = document.createElement('iframe');
+			iframe.frameBorder = 0;
+			iframe.width = "100%";
+			iframe.height = "100%";
+			iframe.setAttribute("src", url);
+			iframe.setAttribute("title", "Searching results");
+			document.getElementById("contenedorBusqueda").appendChild(iframe);
+
+			$("#modalResultadoBuscar").modal('show');
+			$(idCampoTexto).popover('hide');
+
+		}
+		event.preventDefault();
+	}
+
+	function registra(ruta, recurso) {
+		
+			var url = "/SieInternet/consultarDirectorioInternetAction.do?accion=";
+		
+		
+		url += ruta + "&fechaInicio=" + new Date().getTime();
+		$.get(url);
+		window.open(recurso, "_blank");
+		return false;
+	}
+</script>
+	
+						<!--breadcrumb visible en dispositivos pequeños-->
+						<div id="navSm" class="d-md-none no-padding collapse">	
+							<div class="contenidoNavegacion">
+								<ul class="nav navbar-nav no-padding">									
+									<li>
+										<a href="/SieInternet/consultarDirectorioInternetAction.do?&sector=18&accion=consultarDirectorioCuadros&locale=en">
+										<img class="icono flecha-derecha" alt="">Securities prices and interest rates
+										</a>
+								</li>
+							</ul>
+						</div>
+					</div>
+					<div id="divTituloCuadro" class="d-sm-block d-md-none" data-toggle="collapse" data-target="#navSm">								
+						<label class="active">
+							<b class="fonts"> Household Credit Interest Rates - (CF303)</b>
+						</label>
+					</div> 
+					<div id="divDots" class="d-sm-block d-md-none" data-toggle="collapse" data-target="#navSm" >
+						<img class="alineaDerecha icono puntos-suspensivos" alt="">
+					</div>
+					<!--breadcrumb visible en pantallas grandes-->
+					<div id="navPrincipal" class="container-fluid d-none d-sm-none d-md-block">			
+						<nav aria-label="Breadcrumb" class="container no-padding">
+							<ol class="breadcrumb">
+                                                            <li class="breadcrumb-item"><a href="/SieInternet/defaultEnglish.do"><span class="sr-only">SIE-Banxico</span><img class="icono inicioVerde" alt="" ></a></li>
+								<li class="breadcrumb-item"><a href="/SieInternet/consultarDirectorioInternetAction.do?&sector=18&accion=consultarDirectorioCuadros&locale=en">Securities prices and interest rates</a></li>
+                                                                <li class="breadcrumb-item active" aria-current="page">
+                                                                    <span class="sr-only">
+                                                                        Household Credit Interest Rates - (CF303)
+                                                                    </span>
+                                                                </li>
+							</ol>
+						</nav>
+					</div>
+				<div id="divContainer">
+                                    <div id="informacionCuadro" class="container" style="padding-left: 0px; padding-right: 0px;">
+                                        <p class="tituloCuadro d-none d-sm-none d-md-block">Household Credit Interest Rates - (CF303)</p>
+                                        	
+                                        <p class="d-block d-sm-block d-md-none" id="caracteristicasCuadro">
+                                            Period: Dec 2004 - Oct 2026,
+                                            Monthly,
+                                            Percentages,
+                                            
+                                                Percentages
+                                            
+                                            
+                                        </p>
+                                        <div class="row d-none d-sm-none d-md-block" id="detallesCuadro">
+                                            <div class="col-12">
+                                                <div class="row">
+                                                    <div class="col col-auto border-right" >
+                                                        <span>Period:</span>
+                                                        <p>Dec 2004 - Oct 2026</p>
+                                                    </div>
+                                                    <div class="col col-auto border-right">
+                                                        <span>Frequency:</span>
+                                                        <p>Monthly</p>
+                                                    </div> 
+                                                    <div class="col col-auto border-right">
+                                                        <span>Unit type:</span>
+                                                        <p>Percentages</p>
+                                                    </div>
+                                                    <div class="col col-auto border-right">
+                                                        <span>Data type:</span>
+                                                        <p>Percentages</p>
+                                                    </div>
+                                                    <div class="col col-auto">
+                                                        
+                                                    </div>
+
+                                                    <div class="col">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+					<div id="consultaSeries" class="container">
+						
+						<noscript>
+						
+						</noscript>
+
+						
+						<input type="hidden" name="idCuadro" value="CF303" >
+						<input type="hidden" name="sector" value="18" >
+						<input type="hidden" name="version" value="3">
+				        						
+						<input type="hidden" name="locale" value="en">
+
+						
+							
+							<script> var carritoSeriesAgregarActionURL = '/SieInternet/consultarDirectorioInternetAction.do?accion=agregarSeriesAlCarrito';</script> 
+						
+
+						
+						
+						
+							
+							
+							
+							
+							
+							
+							
+							
+						
+
+
+
+
+
+
+    <style>
+        #exportacion-contenedor {
+            max-width: 350px;
+        }
+        #carrito-contenedor {
+            margin-left: 60px;
+        }
+        .dispwid{
+            display : none; width:165px;
+        }
+        .padding{
+            padding-bottom:2px;
+        }
+        .margintop{
+            margin-top: 6px;/*queda debido a que es diferente de los demas titulos*/
+        }
+        .widthc{
+            width: 120px;
+        }
+        .paddingtop{
+            padding-top:3px;
+        }
+        .heighta{
+            height: auto;
+        }
+        .heightc{
+           height: 40px; 
+        }
+        .heightcin{
+            height: 50px;
+        }
+        heightcien{
+            height: 100%;
+        }
+
+        
+        
+            
+
+                @media (max-width:575px){
+                    .flecha-up-series {
+                        margin-left: 230px!important
+                    } 
+                    .flecha-up-cuadros{
+                        margin-left: 100px;
+                    }
+                    
+                }
+                @media(min-width:576px){
+                    .flecha-up-series {
+                        margin-left: 255px;
+                    }
+                    .flecha-up-cuadros{
+                        margin-left: 117px;
+                    }
+                    
+                }
+            
+            
+
+        
+        
+        
+        #divBotonesCuadros {
+            padding-right: 0 !important;
+        }
+        #divBotonesCuadros .col-12,#divBotonesCuadros .col-12 > div{
+            padding:0px;
+        }
+        #divBotonesCuadros p{
+            font-size:12px;
+            font-weight: bold;
+            padding:5px 0px 0px 0px!important;
+            margin: 0px!important;
+        }
+
+        input[type=image].imgBoton {
+            
+                 
+                 
+                    width: 100px !important;
+                 
+            
+            padding: 0 10px;
+            background-color: #e3ebed;
+        }
+        input[type=image].imgBoton:hover {
+            filter: brightness(0.9)
+        }
+
+        #overlay {
+            background:url(/SieInternet/img/cargando-verde.gif?_version=5.1.23-rc1-20261120.1804) center center no-repeat;
+        }
+    </style>
+
+
+    
+  
+  
+
+
+
+<script>
+    $(document).ready(function(){
+        $('#flechaUpCuadros').hide();
+        $('#flechaUpSeries').hide();
+        
+        // Refresca número de series en el carrito
+        actualizarNumero();
+    });
+    // Previene que se oculten los dropdown al exportar cuadro o series.
+    // Gestiona aria-expanded para tecnologías de asistencia.
+    $(function(){
+        $('#exportaCuadroToggle').on('click', function(event) {
+            $('#flechaUpSeries').hide();
+            $('#consultaSeriesDropdownMenu').slideUp(400, function(){
+                $('#consultaSeriesCarritoToggleAcc').attr('aria-expanded', 'false');
+            });
+            
+            if($('#contenidoPrincipal').attr('margin-top') != '7%'){
+                $('#contenidoPrincipal').animate({'margin-top': '7%'});
+            }
+            
+            $('#flechaUpCuadros').slideToggle(200);
+            $('#selecPeriodoCuadro').slideToggle(400, function(){
+                if($('#exportaCuadroToggle').attr('aria-expanded') === 'false'){
+                    $('#exportaCuadroToggle').attr('aria-expanded', 'true');
+                }else{
+                    $('#exportaCuadroToggle').attr('aria-expanded', 'false');
+                    $('#contenidoPrincipal').animate({'margin-top': '0%'});
+                }
+            });
+        
+            event.stopPropagation();
+        });
+    });
+
+    $(function(){
+        $('#consultaSeriesCarritoToggleAcc').on('click', function(event) {
+            $('#flechaUpCuadros').hide();
+            $('#selecPeriodoCuadro').slideUp(400, function(){
+                $('#exportaCuadroToggle').attr('aria-expanded', 'false');
+            });
+            
+            if($('#contenidoPrincipal').attr('margin-top') != '7%'){
+                $('#contenidoPrincipal').animate({'margin-top': '7%'});
+            }
+            
+            $('#flechaUpSeries').slideToggle(200);
+            $('#consultaSeriesDropdownMenu').slideToggle(400, function(){
+                if($('#consultaSeriesCarritoToggleAcc').attr('aria-expanded') === 'false'){
+                    $('#consultaSeriesCarritoToggleAcc').attr('aria-expanded', 'true');
+                }else{
+                    $('#consultaSeriesCarritoToggleAcc').attr('aria-expanded', 'false');
+                    $('#contenidoPrincipal').animate({'margin-top': '0%'});
+                }
+            });
+        
+            event.stopPropagation();
+        });
+
+        $('.dropdown-menu').on('click', function(event) {
+            event.stopPropagation();
+        });
+
+        $(window).on('click', function() {
+            $('#flechaUpCuadros').hide();
+            $('#flechaUpSeries').hide();
+            $('.dropdown-menu').slideUp();
+            $('#consultaSeriesCarritoToggleAcc').attr('aria-expanded', 'false');
+            $('#exportaCuadroToggle').attr('aria-expanded', 'false');
+            $('#seleccionFormato').attr('aria-expanded', 'false');
+            $('#contenidoPrincipal').animate({'margin-top': '0%'});
+        });
+                  
+		var tittle = $(this).attr('title');
+		if (tittle.indexOf("Carrito") != -1 || tittle.indexOf("Cart") != -1) {
+                $('#consultaSeriesDropdownMenu').css('margin-left', '-118px');
+		   }else{
+                $('#consultaSeriesDropdownMenu').css('margin-left', '-291px;');
+                }
+    });
+                
+    $(function (){
+        $('#seleccionFormato').click(function (event){
+            $('#seleccionFormatoDropdownMenu').slideToggle(400, function(){
+                if($('#seleccionFormato').attr('aria-expanded') === 'false'){
+                    $('#seleccionFormato').attr('aria-expanded', 'true');
+                }else{
+                    $('#seleccionFormato').attr('aria-expanded', 'false');
+                }
+            });
+            event.stopPropagation();
+        });
+    });
+            
+var form = document.consultarDirectorioActionForm;
+
+	function onClickConsultar() { 
+        var anoInicial = form.anoInicial;
+        var anoFinal = form.anoFinal;
+        
+        /* Remueve parámetros min y max insertados por HighCharts, 
+           no se aceptan en ACC al momento de hacer submit de la forma del carrito al exportar series.*/
+        $('.highcharts-range-selector').removeAttr('name');
+        
+        return isCheckedCheckboxGroup(form.series, 'No time series was selected') && isYear(anoInicial, anoInicial.value, 'Inital year is invalid: select a valid year.') && isYear(anoFinal, anoFinal.value, 'Final year is invalid: select a valid year.') && esMayorOIgual(anoInicial, anoInicial.value, '1900', 'Initial year must be between 1900 and 2050.') && esMenorOIgual(anoInicial, anoInicial.value, '2050', 'Initial year must be between 1900 and 2050.') && esMayorOIgual(anoFinal, anoFinal.value, '1900', 'Final year must be between 1900 and 2050.') && esMenorOIgual(anoFinal, anoFinal.value, '2050', 'Final year must be between 1900 and 2050.') && esMayorOIgual(anoFinal, anoFinal.value, anoInicial.value, 'Final year must be > or = to initial year.');
+					
+	}
+
+function isCheckedCheckboxGroup(grupo, mensaje) {
+  var checked = false;
+  // Si hay por lo menos un checkbox
+  if (typeof grupo != "undefined") { // grupo es undefined cuando no hay ningun checkbox
+    if (typeof grupo.length != "undefined") { // grupo.length es undefined cuando s?lo hay un checkbox
+      for (var i = 0; i < grupo.length; i++) {
+        if (grupo[i].checked) {
+          checked = true;
+          break; // sale del for
+        }
+      }
+    } else { // s?lo hay un checkbox
+      if (grupo.checked) {
+        checked = true;
+      }
+    }
+  } // typeof grupo != "undefined"
+  if ( ! checked) {
+    alert(mensaje);
+    return false;
+  } // ! checked
+  return true;
+} 
+
+	
+    
+    function actualizarNumero() { 
+        var url="/SieInternet/consultarDirectorioInternetAction.do?accion=consultarNumeroSeriesCarrito";
+		
+        $.ajax({
+                url: url,
+                data:{svg: new Date().getTime()},
+                success: function(data) {
+                        $("#numeroSeriesCarrito").html( data );
+
+                        var str = data;
+                        var numSeries = str.substring(str.indexOf("(")+1, str.indexOf(")"));
+                        // Agrega número de series al atributo tittle para tecnologías de asistencia
+                        $("#linkCarrito").attr('title', numSeries + ' series added.' );
+                  }
+        });
+    }
+    
+        function verificaLimiteSeries (form, mensaje){
+            // Cuenta las series seleccionadas.
+            var totalSeries = $('input[data-check="validarLimite"]:checked').length;
+            
+            if(totalSeries <= 5000){
+                return true;
+            }else{
+                alert(mensaje);
+                return false;
+            }
+            
+        }
+</script>
+
+
+	<div id="overlay"></div>
+		<div id="divBotonesCuadros" class="container row d-print-none">
+			<div class="col-12 row d-print-none">
+				<div id="exportacion-contenedor">
+			<p id="exportacion-label">Export:</p>
+			
+				<div class="btn-group" role="group" id="divBtnExportaCuadros">
+					
+					
+					
+						<button type="button" class="btn btn-sm" id="botonExportarCuadro" title="Download table in XLS format">
+							<img class="icono excel" alt=""/>
+							Export table	
+						</button>
+					
+					
+                                            <div id="exportaCuadroDropdown" class="dropdown">
+                                                <button type="button" class="btn btn-sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="width: auto"
+                                                        id="exportaCuadroToggle">
+                                                    <span class="sr-only">Table export options</span>
+                                                </button>
+                                                <div id="flechaUpCuadros" style="margin-left: 28%;margin-top: 15%;position: absolute;" class="flecha-up-cuadros"></div>
+                                                <div id="selecPeriodoCuadro" class="dropdown-menu render-periodo" aria-labelledby="exportaCuadroToggle">
+                                                    <div class="container input-group date input-daterange paddingtop">
+                                                        <div class="form-group col-5">
+                                                            <label for="expCuadroFechaInicio" class="tituloFiltro d-none d-sm-block"> Start date  </label> 
+                                                            <input id="expCuadroFechaInicio" type = "text"  class="form-control form-control-sm fechaInicio inputExpCuadro"
+                                                                   title="Date format and range depends on periodicity of the table.">
+                                                        </div>
+                                                        <div> - </div>
+                                                        <div class="form-group col-5">
+                                                            <label for="expCuadroFechaFinal" class="tituloFiltro  d-none d-sm-block">  End date   </label> 
+                                                            <input id="expCuadroFechaFinal"  type = "text"  class="form-control form-control-sm fechaFin inputExpCuadro"
+                                                                   title="Date format and range depends on periodicity of the table.">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+					
+				</div>
+			
+			<div class="btn-group" id="divBtnExportaSeries">
+				<input type="image" alt="Export series in HTML format" name="formatoHTML" class="btn btn-sm btnConsultaSeriesHtml d-block d-sm-block d-md-none " id="formatoHTMLSeries"
+                                       style="background-color: #01404C"
+                                       aria-label="Export series in HTML format"
+					   src="./img/exportar_series_sm_en.svg?_version=5.1.23-rc1-20261120.1804"
+								
+									onclick="document.consultarDirectorioActionForm.target='_blank'; return onClickConsultar()"
+								 
+								
+							/>
+				<input type="image" alt="Export series in XLS format" name="formatoXLS" class="btn btn-sm btnConsultaSeriesHtml consultaSeriesCarrito d-none d-sm-none d-md-block" id="exportarSeriesFormatoXLS"
+                                       aria-label="Export series in XLS format"
+					   src="./img/exportar_series_en.svg?_version=5.1.23-rc1-20261120.1804"
+								
+									onclick="document.consultarDirectorioActionForm.target='_blank'; return onClickConsultar()"
+								 
+								
+							/>
+
+                                <div id="exportarSeriesDropdown" class="dropdown">
+                                    <button type="button" id="consultaSeriesCarritoToggleAcc"  class="btn btn-sm dropdown-toggle consultaSeriesCarritoToggle exportaSeriesToggle" style="width: auto;"
+                                             data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        <span class="sr-only">Time series export options</span>
+                                    </button>
+                                    <div id="flechaUpSeries" class="flecha-up-series" style="margin-left: 28%;margin-top: 15%;position: absolute;"></div>
+                                    <div id="consultaSeriesDropdownMenu" class="dropdown-menu render" aria-labelledby="consultaSeriesCarritoToggleAcc">
+                                        <div id="exportaSeriesAcc" class="container-fluid" style="margin-left: 0px;">
+                                            <div class="row  justify-content-around">
+                                                <div class="col-5 col-sm-4 col-md-3 col-lg-2 col-xs-10">
+                                                    <div class="d-none d-sm-block"><span class="tituloFiltro margintop">Period:</span></div	>
+                                                    <div class="form-row" id="formSelecPeriodo">
+
+                                                            <div class="d-block d-sm-none">
+                                                                <span class="tituloFiltro">Period:</span>
+                                                            </div>
+                                                            <div class="col-12  row">
+                                                                <div class="col col-xs-4">
+                                                                    <label for="anoInicial" class="sr-only"> Select start year </label>
+                                                                    <select class="custom-select custom-select-smx" id="anoInicial" name="anoInicial">
+                                                                        <option value="">All</option> 
+                                                                        
+                                                                            <option value="2004"
+                                                                                     selected="selected"
+                                                                                    >2004 </option>
+                                                                        
+                                                                            <option value="2005"
+                                                                                    
+                                                                                    >2005 </option>
+                                                                        
+                                                                            <option value="2006"
+                                                                                    
+                                                                                    >2006 </option>
+                                                                        
+                                                                            <option value="2007"
+                                                                                    
+                                                                                    >2007 </option>
+                                                                        
+                                                                            <option value="2008"
+                                                                                    
+                                                                                    >2008 </option>
+                                                                        
+                                                                            <option value="2009"
+                                                                                    
+                                                                                    >2009 </option>
+                                                                        
+                                                                            <option value="2010"
+                                                                                    
+                                                                                    >2010 </option>
+                                                                        
+                                                                            <option value="2011"
+                                                                                    
+                                                                                    >2011 </option>
+                                                                        
+                                                                            <option value="2012"
+                                                                                    
+                                                                                    >2012 </option>
+                                                                        
+                                                                            <option value="2013"
+                                                                                    
+                                                                                    >2013 </option>
+                                                                        
+                                                                            <option value="2014"
+                                                                                    
+                                                                                    >2014 </option>
+                                                                        
+                                                                            <option value="2015"
+                                                                                    
+                                                                                    >2015 </option>
+                                                                        
+                                                                            <option value="2016"
+                                                                                    
+                                                                                    >2016 </option>
+                                                                        
+                                                                            <option value="2017"
+                                                                                    
+                                                                                    >2017 </option>
+                                                                        
+                                                                            <option value="2018"
+                                                                                    
+                                                                                    >2018 </option>
+                                                                        
+                                                                            <option value="2019"
+                                                                                    
+                                                                                    >2019 </option>
+                                                                        
+                                                                            <option value="2020"
+                                                                                    
+                                                                                    >2020 </option>
+                                                                        
+                                                                            <option value="2021"
+                                                                                    
+                                                                                    >2021 </option>
+                                                                        
+                                                                            <option value="2022"
+                                                                                    
+                                                                                    >2022 </option>
+                                                                        
+                                                                            <option value="2023"
+                                                                                    
+                                                                                    >2023 </option>
+                                                                        
+                                                                            <option value="2024"
+                                                                                    
+                                                                                    >2024 </option>
+                                                                        
+                                                                            <option value="2025"
+                                                                                    
+                                                                                    >2025 </option>
+                                                                        
+                                                                            <option value="2026"
+                                                                                    
+                                                                                    >2026 </option>
+                                                                        
+                                                                    </select>
+                                                                </div>
+                                                                <div class="col col-xs-4">
+                                                                    <label for="anoFinal" class="sr-only"> Select final year </label>
+                                                                    <select class="custom-select custom-select-smx" id="anoFinal" name="anoFinal">
+                                                                        
+                                                                            <option value="2004"
+                                                                                    
+                                                                                    >2004 </option>
+                                                                        
+                                                                            <option value="2005"
+                                                                                    
+                                                                                    >2005 </option>
+                                                                        
+                                                                            <option value="2006"
+                                                                                    
+                                                                                    >2006 </option>
+                                                                        
+                                                                            <option value="2007"
+                                                                                    
+                                                                                    >2007 </option>
+                                                                        
+                                                                            <option value="2008"
+                                                                                    
+                                                                                    >2008 </option>
+                                                                        
+                                                                            <option value="2009"
+                                                                                    
+                                                                                    >2009 </option>
+                                                                        
+                                                                            <option value="2010"
+                                                                                    
+                                                                                    >2010 </option>
+                                                                        
+                                                                            <option value="2011"
+                                                                                    
+                                                                                    >2011 </option>
+                                                                        
+                                                                            <option value="2012"
+                                                                                    
+                                                                                    >2012 </option>
+                                                                        
+                                                                            <option value="2013"
+                                                                                    
+                                                                                    >2013 </option>
+                                                                        
+                                                                            <option value="2014"
+                                                                                    
+                                                                                    >2014 </option>
+                                                                        
+                                                                            <option value="2015"
+                                                                                    
+                                                                                    >2015 </option>
+                                                                        
+                                                                            <option value="2016"
+                                                                                    
+                                                                                    >2016 </option>
+                                                                        
+                                                                            <option value="2017"
+                                                                                    
+                                                                                    >2017 </option>
+                                                                        
+                                                                            <option value="2018"
+                                                                                    
+                                                                                    >2018 </option>
+                                                                        
+                                                                            <option value="2019"
+                                                                                    
+                                                                                    >2019 </option>
+                                                                        
+                                                                            <option value="2020"
+                                                                                    
+                                                                                    >2020 </option>
+                                                                        
+                                                                            <option value="2021"
+                                                                                    
+                                                                                    >2021 </option>
+                                                                        
+                                                                            <option value="2022"
+                                                                                    
+                                                                                    >2022 </option>
+                                                                        
+                                                                            <option value="2023"
+                                                                                    
+                                                                                    >2023 </option>
+                                                                        
+                                                                            <option value="2024"
+                                                                                    
+                                                                                    >2024 </option>
+                                                                        
+                                                                            <option value="2025"
+                                                                                    
+                                                                                    >2025 </option>
+                                                                        
+                                                                            <option value="2026"
+                                                                                    selected="selected"
+                                                                                    >2026 </option>
+                                                                        
+                                                                        <option value="">All</option>
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                    </div>
+                                                </div>
+                                                <div id="divNiveles" class="col-7 col-sm-auto col-md-auto col-lg-auto col-xs-10">
+                                                    <label for="niveles" class="tituloFiltro">Information type:</label>
+                                                    <select class="form-control form-control-smx" id="niveles" name="tipoInformacion" title="Select increment">
+                                                        
+                                                            <option value="4,1" >Levels</option>
+                                                        
+                                                            <option value="4,2" >Rate compared to previous observation</option>
+                                                        
+                                                            <option value="4,3" >Annual acummulated rate</option>
+                                                        
+                                                            <option value="4,4" >Annual rate</option>
+                                                        
+                                                    </select>
+                                                </div>
+                                                <div id="divOrientacion" class="col-sm-4 col-md-auto col-lg-auto d-none d-sm-none d-lg-block">
+                                                    <fieldset>
+                                                    <legend id="tituloOrientacion" class="tituloFiltro sr-only">Orientation:</legend><br/>						
+                                                    <div class="form-check form-check-inline letraMediana">
+                                                        <input class="form-check-input" type="radio" name="formatoHorizontal" id="orientacionVertical" value="false"
+                                                               checked="checked" aria-labelledby="tituloOrientacion selVertical">
+                                                        <label id="selVertical" class="form-check-label" for="orientacionVertical">
+                                                            Vertical
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check form-check-inline">
+                                                        <input class="form-check-input" type="radio" name="formatoHorizontal" id="orientacionHorizontal" value="true"
+                                                               aria-labelledby="tituloOrientacion selHorizontal">
+                                                        <label id="selHorizontal" class="form-check-label" for="orientacionHorizontal">
+                                                            Horizontal
+                                                        </label>
+                                                    </div>
+                                                    </fieldset>
+                                                </div>
+                                                <div id="divMetadatos" class="col-sm-4 col-md-auto col-lg-auto d-none d-lg-block">
+                                                    <div class="form-check form-check-inline letraMediana">
+                                                        <input class="form-check-input" type="checkbox" id="metadatosWeb" name="metadatosWeb" checked="checked" value="true">
+                                                        <label class="form-check-label" for="metadatosWeb">Metadata</label>
+                                                    </div>
+                                                </div>
+                                                
+                                                
+                                                    
+                                                        
+                                                        
+                                                    
+                                                    
+                                                    
+                                                
+                                                <div id="divConsultar" class="col-sm-4 col-md-auto col-lg-auto d-none d-lg-block">
+                                                    <span class="tituloFiltro"> Select format: </span>
+                                                    <br>
+                                                    <div class="dropdown">
+                                                        <button id="seleccionFormato" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Select format to export" class="btn btn-sm dropdown-toggle buttonOpciones" style="width: 100%!important">Select</button>
+                                                        <div id="seleccionFormatoDropdownMenu" class="dropdown-menu" aria-labelledby="seleccionFormato" style="min-width: auto; padding: 0">
+                                                            <input type="image" name="formatoHTML" id="formatoHTMLDropdown" class="imgBoton"
+                                                                   src="data:image/svg+xml;utf8,<svg width='100%' height='30' style='background-color:%23e3ebed' xmlns='http://www.w3.org/2000/svg'><text text-anchor='middle' x='50%' y='20' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif' font-size='16px' style='fill:%232f7279'>HTML </text></svg>"
+                                                                   alt="Export series in HTML format "
+                                                                   aria-label="Export series in HTML format "
+                                                                   title="Open in other window"
+                                                                   
+                                                                       onclick="document.consultarDirectorioActionForm.target='_blank'; return onClickConsultar() && verificaLimiteSeries(this.form.series, 'It is allowed to export until 5,000 series. Please, select fewer time series.')"
+                                                                   
+                                                                   
+                                                                >
+                                                            <input type="image" name="formatoXLS" id="seleccionFormatoXLS"  class="imgBoton"
+                                                                   src="data:image/svg+xml;utf8,<svg width='100%' height='30' style='background-color:%23e3ebed' xmlns='http://www.w3.org/2000/svg'><text text-anchor='middle' x='50%' y='20' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif' font-size='16px' style='fill:%232f7279'>XLS </text></svg>"
+                                                                   alt="Export series in XLS format "
+                                                                   aria-label="Export series in XLS format "
+                                                                   
+                                                                       onclick="document.consultarDirectorioActionForm.target='_self'; return onClickConsultar()
+													&& verificaLimiteSeries(this.form.series, 'It is allowed to export until 5,000 series. Please, select fewer time series.')"
+                                                                   
+                                                                   
+                                                                >
+                                                            <input type="image" name="formatoCSV" id="formatoCSV" class="imgBoton"
+                                                                   src="data:image/svg+xml;utf8,<svg width='100%' height='30' style='background-color:%23e3ebed' xmlns='http://www.w3.org/2000/svg'><text text-anchor='middle' x='50%' y='20' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif' font-size='16px' style='fill:%232f7279'>CSV </text></svg>"
+                                                                   alt="Export series in CSV format "
+                                                                   aria-label="Export series in CSV format "
+                                                                   
+                                                                       onclick="document.consultarDirectorioActionForm.target='_self'; return onClickConsultar()
+													&& verificaLimiteSeries(this.form.series, 'It is allowed to export until 5,000 series. Please, select fewer time series.')"
+                                                                   
+                                                                      
+                                                                >
+                                                            <input type="image" name="formatoIQY" id="formatoIQY" class="imgBoton"
+                                                                   src="data:image/svg+xml;utf8,<svg width='100%' height='30' style='background-color:%23e3ebed' xmlns='http://www.w3.org/2000/svg'><text text-anchor='middle' x='50%' y='20' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif' font-size='16px' style='fill:%232f7279'>IQY </text></svg>"
+                                                                   alt="Export series in IQY format "
+                                                                   aria-label="Export series in IQY format "
+                                                                   
+                                                                       onclick="document.consultarDirectorioActionForm.target='_self'; return onClickConsultar()
+													&& verificaLimiteSeries(this.form.series, 'It is allowed to export until 5,000 series. Please, select fewer time series.')"
+                                                                   
+                                                                   
+                                                                >
+                                                            <input type="image" name="formatoSDMX" id="formatoSDMX" class="imgBoton"
+                                                                   src="data:image/svg+xml;utf8,<svg width='100%' height='30' style='background-color:%23e3ebed' xmlns='http://www.w3.org/2000/svg'><text text-anchor='middle' x='50%' y='20' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif' font-size='16px' style='fill:%232f7279'>SDMX </text></svg>"
+                                                                   alt="Export series in SDMX format "
+                                                                   aria-label="Export series in SDMX format "
+                                                                   
+                                                                       onclick="document.consultarDirectorioActionForm.target='_self'; return onClickConsultar()&& verificaLimiteSeries(this.form.series, 'It is allowed to export until 5,000 series. Please, select fewer time series.')"
+                                                                   
+                                                                   
+                                                                >
+
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div id="divBtnGroupConsultar" class="col-10 col-sm-11 col-md-auto col-lg-auto d-block d-md-none ">
+                                                    <span class="tituloFiltro d-none d-md-block">Select format:</span><br class="d-none"/>
+                                                    <div class="btn-group  d-flexx justify-content-center" role="group" aria-label="Select format to export">
+
+                                                        <input type="image" name="formatoHTML" id="formatoHTMLConsulta" class="imgBoton"
+                                                               src="data:image/svg+xml;utf8,<svg width='100%' height='30' style='background-color:%2301404C' xmlns='http://www.w3.org/2000/svg'><text text-anchor='middle' x='50%' y='20' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif' font-size='16px' style='fill:%23E3EBED'>HTML </text></svg>"
+                                                               alt="Export series in HTML format "
+                                                               aria-label="Export series in HTML format "
+                                                               title="Open in other window"
+                                                               
+                                                                   onclick="document.consultarDirectorioActionForm.target='_blank'; return onClickConsultar() && verificaLimiteSeries(this.form.series, 'It is allowed to export until 5,000 series. Please, select fewer time series.')"
+                                                               
+                                                               
+                                                            >
+                                                        <input type="image" name="formatoXLS" id="groupConsultarFormatoXLS"  class="imgBoton"
+                                                               src="data:image/svg+xml;utf8,<svg width='100%' height='30' style='background-color:%2301404C' xmlns='http://www.w3.org/2000/svg'><text text-anchor='middle' x='50%' y='20' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif' font-size='16px' style='fill:%23E3EBED'>XLS </text></svg>"
+                                                               alt="Export series in XLS format "
+                                                               aria-label="Export series in XLS format "
+                                                               
+                                                                   onclick="document.consultarDirectorioActionForm.target='_self'; return onClickConsultar()
+                                                                                                    && verificaLimiteSeries(this.form.series, 'It is allowed to export until 5,000 series. Please, select fewer time series.')"
+                                                               
+                                                               
+                                                            >
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+			</div>
+			</div>
+			<div class="col d-none d-sm-none d-md-block" id="carrito-contenedor">
+				
+					<p id="carrito-label">Analysis:</p>
+					<div class="btn-group d-none d-sm-none d-md-block" id="btnCarrito">				
+						<a  id="linkCarrito" role="button" class="btn btn-sm" aria-label="Show series cart" style="color: white !important"
+								 href="/SieInternet/consultarDirectorioInternetAction.do?sector=18&accion=consultarCarritoDeSeries&idCuadro=CF303&locale=en">
+							<img class="icono consulta-carrito" alt=""/>	
+							My series
+                                                        <span id="numeroSeriesCarrito" class="numeoSeriesEnCarrito padding">(0)</span> 
+						</a>
+						<button type="button" class="btn btn-sm btnAgregarCarrito" aria-label="Add series to cart"
+								onclick="return isCheckedCheckboxGroup(document.consultarDirectorioActionForm.series, 'No time series was selected') &&  actualizarNumeroSeriesCarrito() && agregarSeriesAlCarrito(document.consultarDirectorioActionForm)">
+                                                    <img class="icono agregar-carrito" alt=""/>
+							Add series
+						</button>
+					</div>		
+				
+			</div>	
+			</div>
+		</div>
+							
+							
+							
+							
+		
+		<div class="modal fade" id="modalCarrito" tabindex="-1" role="dialog" aria-labelledby="seriesAgregadasModal" aria-hidden="true">
+			<div class="modal-dialog modal-md modal-dialog-centered heighta">
+				<div class="modal-content">
+					<div class="modal-header heightc">
+                                             <p class="modal-title" id="seriesAgregadasModal">Notification</p>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+					</div>
+					<div class="modal-body heightcin" tabindex="0">
+						<div id="contenedor" class="heightcien">
+							<span>Time series were successfully added to cart</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>	
+<script>
+
+	
+	var periodicidad=6;
+	
+	var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+	
+		
+	$(function (){		
+		
+		
+		
+			var format="mm/dd/yyyy";
+		
+		var minViewMode=0;
+			switch(periodicidad) {
+				case 6://mensual
+					format="M yyyy";
+					minViewMode=1;
+					break;
+				case 4:
+					format={
+						toDisplay: function (date, format, language) {
+							var d = new Date(date.getTime()+(date.getTimezoneOffset()*60000));
+							d=getDateTrim(d);
+							return formatDateTrim(d);
+						},
+						toValue: function (date, format, language) {
+							var d = dateFromStringTrim(date);
+							d=getDateTrim(d);
+							return new Date(d);
+						}
+					};
+					minViewMode=1;
+					break;
+				case 2:
+					format={
+						toDisplay: function (date, format, language) {
+							var d = new Date(date.getTime()+(date.getTimezoneOffset()*60000));
+							d=getDateSem(d);
+							return formatDateSem(d);
+						},
+						toValue: function (date, format, language) {
+							var d = dateFromStringTrim(date);
+							d=getDateSem(d);
+							return new Date(d);
+						}
+					};
+					minViewMode=1;
+					break;
+				case 1:
+					format={
+						toDisplay: function (date, format, language) {
+							var d = new Date(date.getTime()+(date.getTimezoneOffset()*60000));
+							return formatDateAnual(d);
+						},
+						toValue: function (date, format, language) {
+							var d = dateFromStringAnual(date);
+							return new Date(d);
+						}
+					};
+					minViewMode=2;
+					break;
+				case 7:
+					format={
+						toDisplay: function (date, format, language) {
+							var d = new Date(date.getTime()+(date.getTimezoneOffset()*60000));
+							d=getDateQuin(d);
+							return formatDateQuin(d);
+						},
+						toValue: function (date, format, language) {
+							var d = dateFromStringQuin(date);
+							return new Date(d);
+						}
+					};
+					minViewMode=0;
+					break;
+				default: break;
+			}
+		
+		var fechaInicioStr="Aug 2026".replace('&lt;sup&gt;nd&lt;/sup&gt;','').replace('&lt;sup&gt;st&lt;/sup&gt;','').replace('half','h');
+		var fechaFinStr="Oct 2026".replace('&lt;sup&gt;nd&lt;/sup&gt;','').replace('&lt;sup&gt;st&lt;/sup&gt;','').replace('half','h');		
+		$(".fechaInicio").val(fechaInicioStr);
+		$(".fechaFin").val(fechaFinStr);
+		$(".input-daterange").datepicker({
+			format: format,
+			startDate: "Dec 2004",
+			endDate: "Oct 2026",
+			autoclose: true,
+			language: "en",	
+			minViewMode: minViewMode
+		});	
+		$(".input-daterange").datepicker().on("changeDate",function(ev){
+			cargaFechas(true);
+		});
+		$(".fechaInicio").change(function(){
+				cargaFechas(true);
+			});
+		$(".fechaFin").change(function(){
+				cargaFechas(true);
+			});
+		$("#botonExportarCuadro").on("click",function(){
+			exportaCuadro();
+		});
+                
+                 $(".inputExpCuadro").on('keydown', function(event){
+                    if(event.which === 13){
+                        event.preventDefault();
+                        exportaCuadro();
+                    }
+                });
+                
+		cargaFechasHelper("08/01/2026","10/01/2026");
+	
+	
+	});
+function getDateTrim(fecha){
+	var month=fecha.getMonth()+1;
+	var year=fecha.getFullYear();
+	month=Math.floor(((month-1)/3))+1+(Math.floor((month-1)/3)*2);
+	return new Date(year, month-1, 1, 0, 0, 0, 0);
+}
+function formatDateTrim(fecha){
+	var day = fecha.getDate();
+	var monthIndex = fecha.getMonth();
+	var year = fecha.getFullYear();
+	
+	var nextMonth=monthIndex+2;
+	if(nextMonth>11)nextMonth=0;
+	
+	return months[monthIndex] + '-' +months[nextMonth] +' '+ year;
+}
+function dateFromStringTrim(fecha) {
+	var year=fecha.substring(8);
+	var month=months.indexOf(fecha.substring(0,3));
+	return new Date(year,month,1,0,0,0,0);
+}
+function getDateSem(fecha){
+	var month=fecha.getMonth()+1;
+	var year=fecha.getFullYear();
+	month=Math.floor(((month-1)/6))+1+(Math.floor((month-1)/6)*5);
+	return new Date(year, month-1, 1, 0, 0, 0, 0);
+}
+function formatDateSem(fecha){
+	var day = fecha.getDate();
+	var monthIndex = fecha.getMonth();
+	var year = fecha.getFullYear();
+	
+	var nextMonth=monthIndex+5;
+	if(nextMonth>11)nextMonth=0;
+	
+	return months[monthIndex] + '-' +months[nextMonth] +' '+ year;
+}
+function dateFromStringAnual(fecha) {
+	return new Date(fecha,1,1,0,0,0,0);
+}
+function formatDateAnual(fecha){
+	var year = fecha.getFullYear();
+	return ''+year;
+}
+function getDateQuin(fecha){
+	var day=fecha.getDate();
+	var month=fecha.getMonth();
+	var year=fecha.getFullYear();
+	day=Math.floor(((day-1)/15))+1;
+	if(day>1) day=16;
+	return new Date(year, month, day, 0, 0, 0, 0);
+}
+function formatDateQuin(fecha){
+	var day = fecha.getDate();
+	var monthIndex = fecha.getMonth();
+	var year = fecha.getFullYear();
+	
+	var quin=Math.floor(((day-1)/15))+1;
+	if(quin>2) quin=2;
+	
+	
+	return quin+' h '+ months[monthIndex] + ' '+ year;
+}
+function dateFromStringQuin(fecha) {
+	var quin=fecha.substring(0,1);
+	
+	var year=fecha.substring(8);var month=months.indexOf(fecha.substring(4,7));
+	var day=1;
+	if(quin=="2") day=16;
+	return new Date(year,month,day,0,0,0,0);
+}
+
+function cargaFechas(validate) {
+	fechaInicioStr=$(".fechaInicio").val();
+	fechaFinStr=$(".fechaFin").val();
+	cargaFechasHelper(fechaInicioStr,fechaFinStr);
+	if(!validate) return;
+	if(!validaPeriodo()){	
+	var msgError = 	"<label class=\"tituloFiltro\" id=\"msgError\">Impossible to export the table. Reduce the date range.</label>"
+		$("#msgError").html(" Impossible to export the table. Reduce the date range.");
+//		$("#selecPeriodoCuadro form-row").after(msgError);
+//		$("#selecPeriodoCuadro").append(msgError);
+//		alert("error");
+	}
+	else
+		$("#msgError").html("");
+}
+function cargaFechasHelper( inicio, fin){
+
+
+	var fechaIniFormat=inicio.substring(6,10)+"/"+inicio.substring(0,2)+"/"+inicio.substring(3,5);
+	var fechaFinFormat=fin.substring(6,10)+"/"+fin.substring(0,2)+"/"+fin.substring(3,5);
+
+	if(periodicidad==4&&$(".input-daterange input:nth(0)").length>0){
+		fechaInicio=getDateTrim($(".input-daterange input:nth(0)").datepicker('getDate')).getTime();
+		fechaFin=getDateTrim($(".input-daterange input:nth(1)").datepicker('getDate')).getTime();
+	} else if(periodicidad==7&&$(".input-daterange input:nth(0)").length>0){
+		fechaInicio=getDateQuin($(".input-daterange input:nth(0)").datepicker('getDate')).getTime();
+		fechaFin=getDateQuin($(".input-daterange input:nth(1)").datepicker('getDate')).getTime();
+	} else if(periodicidad==2&&$(".input-daterange input:nth(0)").length>0){
+		fechaInicio=getDateSem($(".input-daterange input:nth(0)").datepicker('getDate')).getTime();
+		fechaFin=getDateSem($(".input-daterange input:nth(1)").datepicker('getDate')).getTime();
+	} else if(periodicidad==1&&$(".input-daterange input:nth(0)").length>0){
+		fechaInicio=$(".input-daterange input:nth(0)").datepicker('getDate').getTime();
+		fechaFin=$(".input-daterange input:nth(1)").datepicker('getDate').getTime();
+	} else if(fechaIniFormat.length==10&&fechaFinFormat.length==10) {
+		fechaInicio=new Date(fechaIniFormat).getTime();
+		fechaFin=new Date(fechaFinFormat).getTime();
+	} else {
+		fechaInicio=$(".input-daterange input:nth(0)").datepicker('getDate').getTime();
+		fechaFin=$(".input-daterange input:nth(1)").datepicker('getDate').getTime();
+	}
+}
+	function validaPeriodo(){
+		var oneDay = 24*60*60*1000;
+		var diffDays = Math.round(Math.abs((fechaInicio - fechaFin)/(oneDay)));
+		var factor=1;
+		switch(periodicidad){
+			case 1:
+				factor=366;
+				break;
+			case 2:
+				factor=183;
+				break;
+			case 4:
+				factor=90;
+				break;
+			case 6:
+				factor=30;
+				break;
+			case 7:
+				factor=15;
+				break;
+			default:
+				break;
+		}
+		var obs=diffDays/factor;
+		if(obs>253) return false;
+		return true;
+	}
+	function exportaCuadro() {
+		
+			if(!validaPeriodo()){
+				alert("Impossible to export the table. Reduce the date range.");
+				return;
+			}
+			location.href = encodeURI(location.protocol + '//' + location.host + location.pathname + location.search) + '&formatoXLS.x=1&fechaInicio='+fechaInicio+'&fechaFin='+fechaFin;
+		
+		
+	}
+	
+		
+      
+	function agregarSeriesAlCarrito(form) {
+		LoadingOn();
+		// Crea el URL que agrega las series del carrito
+		var url = carritoSeriesAgregarActionURL;
+		// Crea la ventana
+		var newWidth = 285;
+		var newHeight = 125;
+		var newLeft = (screen.width - newWidth) / 2;
+		var newTop = (screen.height - newHeight) / 2;
+
+			$.ajax({
+				type: "POST",
+				url: url,
+				data:$(form).serializeArray(),
+				success: function(data) {
+					LoadingOff();
+					actualizarNumero();					
+					if(typeof(form['tipoDatoSerie']) == 'undefined'){
+						$('#contenedor').html('<p>Time series were successfully added to cart</p>');
+                                            }else{
+						$('#contenedor').html('<p>The series were added to the cart, except the text series that are not allowed, please verify</p>');
+						
+					}
+					$("#modalCarrito").modal();
+				},
+				error: function() {
+					$('#contendedor').html('<p>Time series were not added to cart, try again</p>');
+                                        $("#modalCarrito").modal();
+				}
+			});
+		// No ejecutar el submit de la forma
+		return false;
+	  }
+	  
+	  function LoadingOn() {
+		document.getElementById("overlay").style.display = "block";
+	}
+
+	function LoadingOff() {
+		document.getElementById("overlay").style.display = "none";
+	}
+	</script>
+
+							
+                                        </div>
+                                                <main id="contenidoPrincipal">
+                                                    <div id="contenedortabla" class="container margint">
+                                                        
+                                                        
+                                                        
+                                                            
+                                                            
+                                                        
+                                                        
+                                                        
+                                                        
+                                                        
+                                                
+                                                
+												<table id="tblEstructuras" cellpadding=0 cellspacing=0 class="tabla table-condensed" role="presentation">
+                                                            <thead class="cd_titulos_tabla sticky-thead">
+																
+                                                                <tr>
+                                                                    
+                                                                    <td id="vacioInformacion">
+                                                                        
+                                                                    </td>
+                                                                    
+                                                                    <td>
+                                                                        
+                                                                            <label class="sr-only" for="seleccionaTodasSeries">Select or deselect all the time series </label>
+                                                                            <input type="checkbox"
+                                                                                   id="seleccionaTodasSeries"
+                                                                                   checked="checked"
+                                                                            
+                                                                            onclick="$('input[name=series]').prop('checked', $('#seleccionaTodasSeries').prop('checked'));"
+                                                                            class="marginl"
+                                                                            />
+                                                                    </td>
+                                                                    
+                                                                    <td id="vacio">
+                                                                        
+                                                                    </td>
+                                                                    
+                                                                    
+                                                                    <td/>
+                                                                    
+                                                                    
+                                                                    <td class="textlw">
+                                                                        
+                                                                    </td>
+                                                                    
+                                                                    <td>
+                                                                        <table id="tablaTitulos" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                                                                            <tr>
+                                                                                
+                                                                                    
+                                                                                        <td class="whitespace" align="right">
+                                                                                            
+                                                                                                Aug 2026
+                                                                                            
+                                                                                        </td>
+                                                                                    
+                                                                                        <td class="whitespace" align="right">
+                                                                                            
+                                                                                                Sep 2026
+                                                                                            
+                                                                                        </td>
+                                                                                    
+                                                                                        <td class="whitespace" align="right">
+                                                                                            
+                                                                                                Oct 2026
+                                                                                            
+                                                                                        </td>
+                                                                                    
+                                                                                
+                                                                            </tr>
+                                                                        </table>
+                                                                    </td>
+                                                                </tr>
+                                                            </thead>
+                                                            
+                                                            <tbody>
+                                                                <tr>
+                                                                    <td colspan="6">
+                                                                            <table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+
+                                                                                
+
+
+
+
+
+
+
+
+
+<head>
+    <style>
+        .widthv{
+            width: 20px;
+        }
+        .textcw{
+            text-align: center; width: 25px;
+        }
+        .widthp{
+            width:50px;
+        }
+        .textcl{
+            text-align: center;
+        }
+        .widthvt{
+            width: 25px; text-align: center;
+        }
+        .widthq{
+            width: 46px;  
+        }
+        .cursor{
+            cursor: pointer;
+        }
+        .paddingr{
+            padding-right: 10px;
+        }
+        .visibilityh{
+            visibility: hidden;
+        }
+        .textj{
+            margin-top: 7px; 
+            padding-right: 10px;
+        }
+    </style>
+</head>
+
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_0"
+            
+                class="cd_titulos_tabla"
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="0">
+                
+            </td>
+
+            
+	        
+	        	
+	        	
+                            <td class="widthq"/>
+	        	
+	        
+
+            
+            
+
+                
+                
+
+                
+                
+                    <td class="cd_titulos_tabla titulo" colspan="4">
+                            Household Credit Interest Rates
+                    </td>
+                
+
+                
+                
+            
+            
+        </tr>
+        
+
+        
+        
+        
+
+    
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1"
+            
+                class="cd_titulos_tabla"
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="0">
+                
+            </td>
+
+            
+	        
+	        	
+		                <td class="iconosAbrirCerrarArbol widthq">
+                                <!--mostrarElementoRamaAbierta y mostrarElementoRamaCerrada se utilizan para actualizar el estado de la rama con aria-expanded-->
+				        
+				        	
+                                        <button id="btn_nodo_1"
+                                                type="button" aria-expanded="true" 
+                                                data="true"    
+                                                class="btn btn-light bm-btn-transparente mostrarElementoRamaAbierta"
+                                                onclick="setTimeout(function(){toggleT(this,'children_nodo_1');}, 300);"
+                                                >
+                                            <img id="img_nodo_1" class="imgNodo"
+                                                 data="true"
+                                                 src="/SieInternet/img/menosVerde.png?_version=5.1.23-rc1-20261120.1804" alt=""
+                                                 border="0" width="13" height="13">
+                                            <span class="sr-only">
+                                                Show nodes from  Annual percent
+                                            </span>
+                                        </button>
+		                    
+		                    
+		            	
+		            </td>
+	        	
+	        	
+	        
+
+            
+            
+
+                
+                
+
+                
+                
+                    <td class="cd_titulos_tabla titulo" colspan="4">
+                            Annual percent
+                    </td>
+                
+
+                
+                
+            
+            
+        </tr>
+        
+
+        
+        
+            
+            
+            <tr id="children_nodo_1"
+                data="collapsed"
+                
+            >
+                <td colspan="7">
+                <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+                    
+
+
+
+
+
+
+
+
+
+<head>
+    <style>
+        .widthv{
+            width: 20px;
+        }
+        .textcw{
+            text-align: center; width: 25px;
+        }
+        .widthp{
+            width:50px;
+        }
+        .textcl{
+            text-align: center;
+        }
+        .widthvt{
+            width: 25px; text-align: center;
+        }
+        .widthq{
+            width: 46px;  
+        }
+        .cursor{
+            cursor: pointer;
+        }
+        .paddingr{
+            padding-right: 10px;
+        }
+        .visibilityh{
+            visibility: hidden;
+        }
+        .textj{
+            margin-top: 7px; 
+            padding-right: 10px;
+        }
+    </style>
+</head>
+
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_0"
+            
+            
+                class='cd_nosubrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+<!--                    <div onmouseover="hl_show(event);" hl_hint="return h('SF43313','Monthly','Percentages','Percentages','Jan 1999','Oct 2026','','','')"
+                    >-->
+                        <button type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                data-original-title="Metadata"
+                                data-toggle="popover"
+                                data-container="body"
+                                data-placement="left"
+                                data-boundary="window"
+                                data-html="true"
+                                data-content="<div class='bm-popover-metadatos'>
+                                <div><div>Serie:</div><div>SF43313.</div></div>
+                                <div><div>Frequency:</div><div>Monthly.</div></div>
+                                <div><div>Data type:</div><div>Percentages.</div></div>
+                                <div><div>Unit type:</div><div>Percentages.</div></div>
+                                <div><div>Initial&nbsp;date:</div><div>Jan 1999.</div></div>
+                                <div><div>Last&nbsp;date:</div><div>Oct 2026.</div></div>
+                                
+                                </div>
+                                ">
+                            <span class="sr-only">Show metadata  Bank credit card interest rate 1/</span>
+                           <img alt="" class="icono informacion" width="15" height="15" border="0" name="infoObj"/>
+                        </button>
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+                
+                    <fieldset>
+                        <legend class="sr-only"> Select your time series  </legend>
+                        <!--Se agrega nombreNodo porque se puede repetir el identificador de la serie-->                    
+                        <label class="sr-only" for="nodo_1_0_SF43313">
+                            Select serie Bank credit card interest rate 1/
+                        </label>
+                            <input type="checkbox"
+                                   name="series"
+                                   data-check="validarLimite"
+                                   title="Add series button adds selected series to cart"
+                                   id="nodo_1_0_SF43313"
+                                   value="SF43313"
+                                   checked
+                                   >
+                  </fieldset>
+                
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+                    <table cellspacing="0" cellpadding="0" border="0" width="100%" role="presentation">
+                        <tr>
+                            
+                            <td class="hipervinculoGrafica textcl">
+                                
+                                
+                                
+								<!--Se omite para que el contenido se muestre el una ventana modal-->
+                                <button id="graph_nodo_1_0_SF43313" 
+                                        type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                        data-toggle="modal" data-target="#modalGrafica"
+                                        data-url="/SieInternet/generaSerieGrafica.do?s=SF43313,CF303,2&l=en&versionSerie=LA-MAS-RECIENTE">
+                                    <span class="sr-only">
+                                        Show time serie chart of  Bank credit card interest rate 1/
+                                    </span>
+                                    <img  class="imgH imgGrafica icono grafica" alt=""/>
+                                </button>
+                            </td>
+						
+									
+										
+                            
+                                
+                                    
+                                    
+                                    
+
+                                    
+                                    
+                                        
+            
+                                    
+                                    
+                                
+                            
+                        </tr>
+                    </table>
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="10">
+                
+            </td>
+
+            
+	        
+	        	
+	        	
+                            <td class="widthq"/>
+	        	
+	        
+
+            
+            
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon tdDescripcion">
+								Bank credit card interest rate 1/
+                    </td>
+                    <td id="tdContainerDescripcion_nodo_1_0_SF43313" class="tdContainerDescripcion">
+
+                        
+    
+                            
+                            
+    
+                            
+                            
+                                <table cellspacing="0" cellpadding="0" border="0" id="tablaObservaciones_nodo_1_0_SF43313" class="tablaObservaciones">
+                                    <caption class="sr-only">Structure observations of  Bank credit card interest rate 1/</caption>
+                                    <tr class="sr-only">
+                                            
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Aug 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Sep 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Oct 2026
+                                                        
+                                                    </th>
+                                                
+                                            
+                                    </tr>
+                                    <tr>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                N/E
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                N/E
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                N/E
+                                            </td>
+                                        
+                                    </tr>
+                                </table>
+                            
+                        
+                    </td>
+                
+
+                
+                
+
+                
+                
+            
+            
+        </tr>
+        
+
+        
+        
+        
+
+    
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1"
+            
+            
+                class='cd_subrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="10">
+                
+            </td>
+
+            
+	        
+	        	
+		                <td class="iconosAbrirCerrarArbol widthq">
+                                <!--mostrarElementoRamaAbierta y mostrarElementoRamaCerrada se utilizan para actualizar el estado de la rama con aria-expanded-->
+				        
+				        	
+                                        <button id="btn_nodo_1_1"
+                                                type="button" aria-expanded="true" 
+                                                data="true"    
+                                                class="btn btn-light bm-btn-transparente mostrarElementoRamaAbierta"
+                                                onclick="setTimeout(function(){toggleT(this,'children_nodo_1_1');}, 300);"
+                                                >
+                                            <img id="img_nodo_1_1" class="imgNodo"
+                                                 data="true"
+                                                 src="/SieInternet/img/menosVerde.png?_version=5.1.23-rc1-20261120.1804" alt=""
+                                                 border="0" width="13" height="13">
+                                            <span class="sr-only">
+                                                Show nodes from  Indicators of Mortgage Interest Rates
+                                            </span>
+                                        </button>
+		                    
+		                    
+		            	
+		            </td>
+	        	
+	        	
+	        
+
+            
+            
+
+                
+                
+
+                
+                
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon" colspan="4">
+                        
+                            Indicators of Mortgage Interest Rates
+
+                        
+                        
+
+                        
+                        
+                    </td>
+                
+            
+            
+        </tr>
+        
+
+        
+        
+            
+            
+            <tr id="children_nodo_1_1"
+                data="collapsed"
+                
+            >
+                <td colspan="7">
+                <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+                    
+
+
+
+
+
+
+
+
+
+<head>
+    <style>
+        .widthv{
+            width: 20px;
+        }
+        .textcw{
+            text-align: center; width: 25px;
+        }
+        .widthp{
+            width:50px;
+        }
+        .textcl{
+            text-align: center;
+        }
+        .widthvt{
+            width: 25px; text-align: center;
+        }
+        .widthq{
+            width: 46px;  
+        }
+        .cursor{
+            cursor: pointer;
+        }
+        .paddingr{
+            padding-right: 10px;
+        }
+        .visibilityh{
+            visibility: hidden;
+        }
+        .textj{
+            margin-top: 7px; 
+            padding-right: 10px;
+        }
+    </style>
+</head>
+
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1_0"
+            
+            
+                class='cd_nosubrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="20">
+                
+            </td>
+
+            
+	        
+	        	
+		                <td class="iconosAbrirCerrarArbol widthq">
+                                <!--mostrarElementoRamaAbierta y mostrarElementoRamaCerrada se utilizan para actualizar el estado de la rama con aria-expanded-->
+				        
+				        	
+                                        <button id="btn_nodo_1_1_0"
+                                                type="button" aria-expanded="true" 
+                                                data="true"    
+                                                class="btn btn-light bm-btn-transparente mostrarElementoRamaAbierta"
+                                                onclick="setTimeout(function(){toggleT(this,'children_nodo_1_1_0');}, 300);"
+                                                >
+                                            <img id="img_nodo_1_1_0" class="imgNodo"
+                                                 data="true"
+                                                 src="/SieInternet/img/menosVerde.png?_version=5.1.23-rc1-20261120.1804" alt=""
+                                                 border="0" width="13" height="13">
+                                            <span class="sr-only">
+                                                Show nodes from  Fixed rates in pesos for Banks, Sofoles and  Regulated Sofomes
+                                            </span>
+                                        </button>
+		                    
+		                    
+		            	
+		            </td>
+	        	
+	        	
+	        
+
+            
+            
+
+                
+                
+
+                
+                
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon" colspan="4">
+                        
+                            Fixed rates in pesos for Banks, Sofoles and  Regulated Sofomes
+
+                        
+                        
+
+                        
+                        
+                    </td>
+                
+            
+            
+        </tr>
+        
+
+        
+        
+            
+            
+            <tr id="children_nodo_1_1_0"
+                data="collapsed"
+                
+            >
+                <td colspan="7">
+                <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+                    
+
+
+
+
+
+
+
+
+
+<head>
+    <style>
+        .widthv{
+            width: 20px;
+        }
+        .textcw{
+            text-align: center; width: 25px;
+        }
+        .widthp{
+            width:50px;
+        }
+        .textcl{
+            text-align: center;
+        }
+        .widthvt{
+            width: 25px; text-align: center;
+        }
+        .widthq{
+            width: 46px;  
+        }
+        .cursor{
+            cursor: pointer;
+        }
+        .paddingr{
+            padding-right: 10px;
+        }
+        .visibilityh{
+            visibility: hidden;
+        }
+        .textj{
+            margin-top: 7px; 
+            padding-right: 10px;
+        }
+    </style>
+</head>
+
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1_0_0"
+            
+            
+                class='cd_subrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="30">
+                
+            </td>
+
+            
+	        
+	        	
+		                <td class="iconosAbrirCerrarArbol widthq">
+                                <!--mostrarElementoRamaAbierta y mostrarElementoRamaCerrada se utilizan para actualizar el estado de la rama con aria-expanded-->
+				        
+				        	
+                                        <button id="btn_nodo_1_1_0_0"
+                                                type="button" aria-expanded="true" 
+                                                data="true"    
+                                                class="btn btn-light bm-btn-transparente mostrarElementoRamaAbierta"
+                                                onclick="setTimeout(function(){toggleT(this,'children_nodo_1_1_0_0');}, 300);"
+                                                >
+                                            <img id="img_nodo_1_1_0_0" class="imgNodo"
+                                                 data="true"
+                                                 src="/SieInternet/img/menosVerde.png?_version=5.1.23-rc1-20261120.1804" alt=""
+                                                 border="0" width="13" height="13">
+                                            <span class="sr-only">
+                                                Show nodes from  Annual percentage rate of charge (APRC) 2/
+                                            </span>
+                                        </button>
+		                    
+		                    
+		            	
+		            </td>
+	        	
+	        	
+	        
+
+            
+            
+
+                
+                
+
+                
+                
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon" colspan="4">
+                        
+                            Annual percentage rate of charge (APRC) 2/
+
+                        
+                        
+
+                        
+                        
+                    </td>
+                
+            
+            
+        </tr>
+        
+
+        
+        
+            
+            
+            <tr id="children_nodo_1_1_0_0"
+                data="collapsed"
+                
+            >
+                <td colspan="7">
+                <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+                    
+
+
+
+
+
+
+
+
+
+<head>
+    <style>
+        .widthv{
+            width: 20px;
+        }
+        .textcw{
+            text-align: center; width: 25px;
+        }
+        .widthp{
+            width:50px;
+        }
+        .textcl{
+            text-align: center;
+        }
+        .widthvt{
+            width: 25px; text-align: center;
+        }
+        .widthq{
+            width: 46px;  
+        }
+        .cursor{
+            cursor: pointer;
+        }
+        .paddingr{
+            padding-right: 10px;
+        }
+        .visibilityh{
+            visibility: hidden;
+        }
+        .textj{
+            margin-top: 7px; 
+            padding-right: 10px;
+        }
+    </style>
+</head>
+
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1_0_0_0"
+            
+            
+                class='cd_nosubrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+<!--                    <div onmouseover="hl_show(event);" hl_hint="return h('SF43421','Monthly','Percentages','Percentages','Jan 2004','Oct 2026','','','')"
+                    >-->
+                        <button type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                data-original-title="Metadata"
+                                data-toggle="popover"
+                                data-container="body"
+                                data-placement="left"
+                                data-boundary="window"
+                                data-html="true"
+                                data-content="<div class='bm-popover-metadatos'>
+                                <div><div>Serie:</div><div>SF43421.</div></div>
+                                <div><div>Frequency:</div><div>Monthly.</div></div>
+                                <div><div>Data type:</div><div>Percentages.</div></div>
+                                <div><div>Unit type:</div><div>Percentages.</div></div>
+                                <div><div>Initial&nbsp;date:</div><div>Jan 2004.</div></div>
+                                <div><div>Last&nbsp;date:</div><div>Oct 2026.</div></div>
+                                
+                                </div>
+                                ">
+                            <span class="sr-only">Show metadata  Minimum 3/</span>
+                           <img alt="" class="icono informacion" width="15" height="15" border="0" name="infoObj"/>
+                        </button>
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+                
+                    <fieldset>
+                        <legend class="sr-only"> Select your time series  </legend>
+                        <!--Se agrega nombreNodo porque se puede repetir el identificador de la serie-->                    
+                        <label class="sr-only" for="nodo_1_1_0_0_0_SF43421">
+                            Select serie Minimum 3/
+                        </label>
+                            <input type="checkbox"
+                                   name="series"
+                                   data-check="validarLimite"
+                                   title="Add series button adds selected series to cart"
+                                   id="nodo_1_1_0_0_0_SF43421"
+                                   value="SF43421"
+                                   checked
+                                   >
+                  </fieldset>
+                
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+                    <table cellspacing="0" cellpadding="0" border="0" width="100%" role="presentation">
+                        <tr>
+                            
+                            <td class="hipervinculoGrafica textcl">
+                                
+                                
+                                
+								<!--Se omite para que el contenido se muestre el una ventana modal-->
+                                <button id="graph_nodo_1_1_0_0_0_SF43421" 
+                                        type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                        data-toggle="modal" data-target="#modalGrafica"
+                                        data-url="/SieInternet/generaSerieGrafica.do?s=SF43421,CF303,6&l=en&versionSerie=LA-MAS-RECIENTE">
+                                    <span class="sr-only">
+                                        Show time serie chart of  Minimum 3/
+                                    </span>
+                                    <img  class="imgH imgGrafica icono grafica" alt=""/>
+                                </button>
+                            </td>
+						
+									
+										
+                            
+                                
+                                    
+                                    
+                                    
+
+                                    
+                                    
+                                        
+            
+                                    
+                                    
+                                
+                            
+                        </tr>
+                    </table>
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="40">
+                
+            </td>
+
+            
+	        
+	        	
+	        	
+                            <td class="widthq"/>
+	        	
+	        
+
+            
+            
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon tdDescripcion">
+								Minimum 3/
+                    </td>
+                    <td id="tdContainerDescripcion_nodo_1_1_0_0_0_SF43421" class="tdContainerDescripcion">
+
+                        
+    
+                            
+                            
+    
+                            
+                            
+                                <table cellspacing="0" cellpadding="0" border="0" id="tablaObservaciones_nodo_1_1_0_0_0_SF43421" class="tablaObservaciones">
+                                    <caption class="sr-only">Structure observations of  Minimum 3/</caption>
+                                    <tr class="sr-only">
+                                            
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Aug 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Sep 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Oct 2026
+                                                        
+                                                    </th>
+                                                
+                                            
+                                    </tr>
+                                    <tr>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                10.70
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                10.70
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                10.70
+                                            </td>
+                                        
+                                    </tr>
+                                </table>
+                            
+                        
+                    </td>
+                
+
+                
+                
+
+                
+                
+            
+            
+        </tr>
+        
+
+        
+        
+        
+
+    
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1_0_0_1"
+            
+            
+                class='cd_subrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+<!--                    <div onmouseover="hl_show(event);" hl_hint="return h('SF43422','Monthly','Percentages','Percentages','Jan 2004','Oct 2026','','','')"
+                    >-->
+                        <button type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                data-original-title="Metadata"
+                                data-toggle="popover"
+                                data-container="body"
+                                data-placement="left"
+                                data-boundary="window"
+                                data-html="true"
+                                data-content="<div class='bm-popover-metadatos'>
+                                <div><div>Serie:</div><div>SF43422.</div></div>
+                                <div><div>Frequency:</div><div>Monthly.</div></div>
+                                <div><div>Data type:</div><div>Percentages.</div></div>
+                                <div><div>Unit type:</div><div>Percentages.</div></div>
+                                <div><div>Initial&nbsp;date:</div><div>Jan 2004.</div></div>
+                                <div><div>Last&nbsp;date:</div><div>Oct 2026.</div></div>
+                                
+                                </div>
+                                ">
+                            <span class="sr-only">Show metadata  Maximum 3/</span>
+                           <img alt="" class="icono informacion" width="15" height="15" border="0" name="infoObj"/>
+                        </button>
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+                
+                    <fieldset>
+                        <legend class="sr-only"> Select your time series  </legend>
+                        <!--Se agrega nombreNodo porque se puede repetir el identificador de la serie-->                    
+                        <label class="sr-only" for="nodo_1_1_0_0_1_SF43422">
+                            Select serie Maximum 3/
+                        </label>
+                            <input type="checkbox"
+                                   name="series"
+                                   data-check="validarLimite"
+                                   title="Add series button adds selected series to cart"
+                                   id="nodo_1_1_0_0_1_SF43422"
+                                   value="SF43422"
+                                   checked
+                                   >
+                  </fieldset>
+                
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+                    <table cellspacing="0" cellpadding="0" border="0" width="100%" role="presentation">
+                        <tr>
+                            
+                            <td class="hipervinculoGrafica textcl">
+                                
+                                
+                                
+								<!--Se omite para que el contenido se muestre el una ventana modal-->
+                                <button id="graph_nodo_1_1_0_0_1_SF43422" 
+                                        type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                        data-toggle="modal" data-target="#modalGrafica"
+                                        data-url="/SieInternet/generaSerieGrafica.do?s=SF43422,CF303,7&l=en&versionSerie=LA-MAS-RECIENTE">
+                                    <span class="sr-only">
+                                        Show time serie chart of  Maximum 3/
+                                    </span>
+                                    <img  class="imgH imgGrafica icono grafica" alt=""/>
+                                </button>
+                            </td>
+						
+									
+										
+                            
+                                
+                                    
+                                    
+                                    
+
+                                    
+                                    
+                                        
+            
+                                    
+                                    
+                                
+                            
+                        </tr>
+                    </table>
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="40">
+                
+            </td>
+
+            
+	        
+	        	
+	        	
+                            <td class="widthq"/>
+	        	
+	        
+
+            
+            
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon tdDescripcion">
+								Maximum 3/
+                    </td>
+                    <td id="tdContainerDescripcion_nodo_1_1_0_0_1_SF43422" class="tdContainerDescripcion">
+
+                        
+    
+                            
+                            
+    
+                            
+                            
+                                <table cellspacing="0" cellpadding="0" border="0" id="tablaObservaciones_nodo_1_1_0_0_1_SF43422" class="tablaObservaciones">
+                                    <caption class="sr-only">Structure observations of  Maximum 3/</caption>
+                                    <tr class="sr-only">
+                                            
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Aug 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Sep 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Oct 2026
+                                                        
+                                                    </th>
+                                                
+                                            
+                                    </tr>
+                                    <tr>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                28.18
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                28.18
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                28.18
+                                            </td>
+                                        
+                                    </tr>
+                                </table>
+                            
+                        
+                    </td>
+                
+
+                
+                
+
+                
+                
+            
+            
+        </tr>
+        
+
+        
+        
+        
+
+    
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1_0_0_2"
+            
+            
+                class='cd_nosubrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+<!--                    <div onmouseover="hl_show(event);" hl_hint="return h('SF43423','Monthly','Percentages','Percentages','Jan 2004','Oct 2026','','','')"
+                    >-->
+                        <button type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                data-original-title="Metadata"
+                                data-toggle="popover"
+                                data-container="body"
+                                data-placement="left"
+                                data-boundary="window"
+                                data-html="true"
+                                data-content="<div class='bm-popover-metadatos'>
+                                <div><div>Serie:</div><div>SF43423.</div></div>
+                                <div><div>Frequency:</div><div>Monthly.</div></div>
+                                <div><div>Data type:</div><div>Percentages.</div></div>
+                                <div><div>Unit type:</div><div>Percentages.</div></div>
+                                <div><div>Initial&nbsp;date:</div><div>Jan 2004.</div></div>
+                                <div><div>Last&nbsp;date:</div><div>Oct 2026.</div></div>
+                                
+                                </div>
+                                ">
+                            <span class="sr-only">Show metadata  Average 4/</span>
+                           <img alt="" class="icono informacion" width="15" height="15" border="0" name="infoObj"/>
+                        </button>
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+                
+                    <fieldset>
+                        <legend class="sr-only"> Select your time series  </legend>
+                        <!--Se agrega nombreNodo porque se puede repetir el identificador de la serie-->                    
+                        <label class="sr-only" for="nodo_1_1_0_0_2_SF43423">
+                            Select serie Average 4/
+                        </label>
+                            <input type="checkbox"
+                                   name="series"
+                                   data-check="validarLimite"
+                                   title="Add series button adds selected series to cart"
+                                   id="nodo_1_1_0_0_2_SF43423"
+                                   value="SF43423"
+                                   checked
+                                   >
+                  </fieldset>
+                
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+                    <table cellspacing="0" cellpadding="0" border="0" width="100%" role="presentation">
+                        <tr>
+                            
+                            <td class="hipervinculoGrafica textcl">
+                                
+                                
+                                
+								<!--Se omite para que el contenido se muestre el una ventana modal-->
+                                <button id="graph_nodo_1_1_0_0_2_SF43423" 
+                                        type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                        data-toggle="modal" data-target="#modalGrafica"
+                                        data-url="/SieInternet/generaSerieGrafica.do?s=SF43423,CF303,8&l=en&versionSerie=LA-MAS-RECIENTE">
+                                    <span class="sr-only">
+                                        Show time serie chart of  Average 4/
+                                    </span>
+                                    <img  class="imgH imgGrafica icono grafica" alt=""/>
+                                </button>
+                            </td>
+						
+									
+										
+                            
+                                
+                                    
+                                    
+                                    
+
+                                    
+                                    
+                                        
+            
+                                    
+                                    
+                                
+                            
+                        </tr>
+                    </table>
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="40">
+                
+            </td>
+
+            
+	        
+	        	
+	        	
+                            <td class="widthq"/>
+	        	
+	        
+
+            
+            
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon tdDescripcion">
+								Average 4/
+                    </td>
+                    <td id="tdContainerDescripcion_nodo_1_1_0_0_2_SF43423" class="tdContainerDescripcion">
+
+                        
+    
+                            
+                            
+    
+                            
+                            
+                                <table cellspacing="0" cellpadding="0" border="0" id="tablaObservaciones_nodo_1_1_0_0_2_SF43423" class="tablaObservaciones">
+                                    <caption class="sr-only">Structure observations of  Average 4/</caption>
+                                    <tr class="sr-only">
+                                            
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Aug 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Sep 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Oct 2026
+                                                        
+                                                    </th>
+                                                
+                                            
+                                    </tr>
+                                    <tr>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                13.78
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                13.76
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                13.75
+                                            </td>
+                                        
+                                    </tr>
+                                </table>
+                            
+                        
+                    </td>
+                
+
+                
+                
+
+                
+                
+            
+            
+        </tr>
+        
+
+        
+        
+        
+
+    
+
+
+
+
+
+                </table>
+                </td>
+            </tr>
+        
+        
+
+    
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1_0_1"
+            
+            
+                class='cd_subrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="30">
+                
+            </td>
+
+            
+	        
+	        	
+		                <td class="iconosAbrirCerrarArbol widthq">
+                                <!--mostrarElementoRamaAbierta y mostrarElementoRamaCerrada se utilizan para actualizar el estado de la rama con aria-expanded-->
+				        
+				        	
+                                        <button id="btn_nodo_1_1_0_1"
+                                                type="button" aria-expanded="true" 
+                                                data="true"    
+                                                class="btn btn-light bm-btn-transparente mostrarElementoRamaAbierta"
+                                                onclick="setTimeout(function(){toggleT(this,'children_nodo_1_1_0_1');}, 300);"
+                                                >
+                                            <img id="img_nodo_1_1_0_1" class="imgNodo"
+                                                 data="true"
+                                                 src="/SieInternet/img/menosVerde.png?_version=5.1.23-rc1-20261120.1804" alt=""
+                                                 border="0" width="13" height="13">
+                                            <span class="sr-only">
+                                                Show nodes from  Nominal interest rate
+                                            </span>
+                                        </button>
+		                    
+		                    
+		            	
+		            </td>
+	        	
+	        	
+	        
+
+            
+            
+
+                
+                
+
+                
+                
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon" colspan="4">
+                        
+                            Nominal interest rate
+
+                        
+                        
+
+                        
+                        
+                    </td>
+                
+            
+            
+        </tr>
+        
+
+        
+        
+            
+            
+            <tr id="children_nodo_1_1_0_1"
+                data="collapsed"
+                
+            >
+                <td colspan="7">
+                <table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+                    
+
+
+
+
+
+
+
+
+
+<head>
+    <style>
+        .widthv{
+            width: 20px;
+        }
+        .textcw{
+            text-align: center; width: 25px;
+        }
+        .widthp{
+            width:50px;
+        }
+        .textcl{
+            text-align: center;
+        }
+        .widthvt{
+            width: 25px; text-align: center;
+        }
+        .widthq{
+            width: 46px;  
+        }
+        .cursor{
+            cursor: pointer;
+        }
+        .paddingr{
+            padding-right: 10px;
+        }
+        .visibilityh{
+            visibility: hidden;
+        }
+        .textj{
+            margin-top: 7px; 
+            padding-right: 10px;
+        }
+    </style>
+</head>
+
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1_0_1_0"
+            
+            
+                class='cd_nosubrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+<!--                    <div onmouseover="hl_show(event);" hl_hint="return h('SF43424','Monthly','Percentages','Percentages','Jan 2004','Oct 2026','','','')"
+                    >-->
+                        <button type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                data-original-title="Metadata"
+                                data-toggle="popover"
+                                data-container="body"
+                                data-placement="left"
+                                data-boundary="window"
+                                data-html="true"
+                                data-content="<div class='bm-popover-metadatos'>
+                                <div><div>Serie:</div><div>SF43424.</div></div>
+                                <div><div>Frequency:</div><div>Monthly.</div></div>
+                                <div><div>Data type:</div><div>Percentages.</div></div>
+                                <div><div>Unit type:</div><div>Percentages.</div></div>
+                                <div><div>Initial&nbsp;date:</div><div>Jan 2004.</div></div>
+                                <div><div>Last&nbsp;date:</div><div>Oct 2026.</div></div>
+                                
+                                </div>
+                                ">
+                            <span class="sr-only">Show metadata  Minimum 3/</span>
+                           <img alt="" class="icono informacion" width="15" height="15" border="0" name="infoObj"/>
+                        </button>
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+                
+                    <fieldset>
+                        <legend class="sr-only"> Select your time series  </legend>
+                        <!--Se agrega nombreNodo porque se puede repetir el identificador de la serie-->                    
+                        <label class="sr-only" for="nodo_1_1_0_1_0_SF43424">
+                            Select serie Minimum 3/
+                        </label>
+                            <input type="checkbox"
+                                   name="series"
+                                   data-check="validarLimite"
+                                   title="Add series button adds selected series to cart"
+                                   id="nodo_1_1_0_1_0_SF43424"
+                                   value="SF43424"
+                                   checked
+                                   >
+                  </fieldset>
+                
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+                    <table cellspacing="0" cellpadding="0" border="0" width="100%" role="presentation">
+                        <tr>
+                            
+                            <td class="hipervinculoGrafica textcl">
+                                
+                                
+                                
+								<!--Se omite para que el contenido se muestre el una ventana modal-->
+                                <button id="graph_nodo_1_1_0_1_0_SF43424" 
+                                        type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                        data-toggle="modal" data-target="#modalGrafica"
+                                        data-url="/SieInternet/generaSerieGrafica.do?s=SF43424,CF303,10&l=en&versionSerie=LA-MAS-RECIENTE">
+                                    <span class="sr-only">
+                                        Show time serie chart of  Minimum 3/
+                                    </span>
+                                    <img  class="imgH imgGrafica icono grafica" alt=""/>
+                                </button>
+                            </td>
+						
+									
+										
+                            
+                                
+                                    
+                                    
+                                    
+
+                                    
+                                    
+                                        
+            
+                                    
+                                    
+                                
+                            
+                        </tr>
+                    </table>
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="40">
+                
+            </td>
+
+            
+	        
+	        	
+	        	
+                            <td class="widthq"/>
+	        	
+	        
+
+            
+            
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon tdDescripcion">
+								Minimum 3/
+                    </td>
+                    <td id="tdContainerDescripcion_nodo_1_1_0_1_0_SF43424" class="tdContainerDescripcion">
+
+                        
+    
+                            
+                            
+    
+                            
+                            
+                                <table cellspacing="0" cellpadding="0" border="0" id="tablaObservaciones_nodo_1_1_0_1_0_SF43424" class="tablaObservaciones">
+                                    <caption class="sr-only">Structure observations of  Minimum 3/</caption>
+                                    <tr class="sr-only">
+                                            
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Aug 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Sep 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Oct 2026
+                                                        
+                                                    </th>
+                                                
+                                            
+                                    </tr>
+                                    <tr>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                9.00
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                9.00
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                9.00
+                                            </td>
+                                        
+                                    </tr>
+                                </table>
+                            
+                        
+                    </td>
+                
+
+                
+                
+
+                
+                
+            
+            
+        </tr>
+        
+
+        
+        
+        
+
+    
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1_0_1_1"
+            
+            
+                class='cd_subrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+<!--                    <div onmouseover="hl_show(event);" hl_hint="return h('SF43425','Monthly','Percentages','Percentages','Jan 2004','Oct 2026','','','')"
+                    >-->
+                        <button type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                data-original-title="Metadata"
+                                data-toggle="popover"
+                                data-container="body"
+                                data-placement="left"
+                                data-boundary="window"
+                                data-html="true"
+                                data-content="<div class='bm-popover-metadatos'>
+                                <div><div>Serie:</div><div>SF43425.</div></div>
+                                <div><div>Frequency:</div><div>Monthly.</div></div>
+                                <div><div>Data type:</div><div>Percentages.</div></div>
+                                <div><div>Unit type:</div><div>Percentages.</div></div>
+                                <div><div>Initial&nbsp;date:</div><div>Jan 2004.</div></div>
+                                <div><div>Last&nbsp;date:</div><div>Oct 2026.</div></div>
+                                
+                                </div>
+                                ">
+                            <span class="sr-only">Show metadata  Maximum 3/</span>
+                           <img alt="" class="icono informacion" width="15" height="15" border="0" name="infoObj"/>
+                        </button>
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+                
+                    <fieldset>
+                        <legend class="sr-only"> Select your time series  </legend>
+                        <!--Se agrega nombreNodo porque se puede repetir el identificador de la serie-->                    
+                        <label class="sr-only" for="nodo_1_1_0_1_1_SF43425">
+                            Select serie Maximum 3/
+                        </label>
+                            <input type="checkbox"
+                                   name="series"
+                                   data-check="validarLimite"
+                                   title="Add series button adds selected series to cart"
+                                   id="nodo_1_1_0_1_1_SF43425"
+                                   value="SF43425"
+                                   checked
+                                   >
+                  </fieldset>
+                
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+                    <table cellspacing="0" cellpadding="0" border="0" width="100%" role="presentation">
+                        <tr>
+                            
+                            <td class="hipervinculoGrafica textcl">
+                                
+                                
+                                
+								<!--Se omite para que el contenido se muestre el una ventana modal-->
+                                <button id="graph_nodo_1_1_0_1_1_SF43425" 
+                                        type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                        data-toggle="modal" data-target="#modalGrafica"
+                                        data-url="/SieInternet/generaSerieGrafica.do?s=SF43425,CF303,11&l=en&versionSerie=LA-MAS-RECIENTE">
+                                    <span class="sr-only">
+                                        Show time serie chart of  Maximum 3/
+                                    </span>
+                                    <img  class="imgH imgGrafica icono grafica" alt=""/>
+                                </button>
+                            </td>
+						
+									
+										
+                            
+                                
+                                    
+                                    
+                                    
+
+                                    
+                                    
+                                        
+            
+                                    
+                                    
+                                
+                            
+                        </tr>
+                    </table>
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="40">
+                
+            </td>
+
+            
+	        
+	        	
+	        	
+                            <td class="widthq"/>
+	        	
+	        
+
+            
+            
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon tdDescripcion">
+								Maximum 3/
+                    </td>
+                    <td id="tdContainerDescripcion_nodo_1_1_0_1_1_SF43425" class="tdContainerDescripcion">
+
+                        
+    
+                            
+                            
+    
+                            
+                            
+                                <table cellspacing="0" cellpadding="0" border="0" id="tablaObservaciones_nodo_1_1_0_1_1_SF43425" class="tablaObservaciones">
+                                    <caption class="sr-only">Structure observations of  Maximum 3/</caption>
+                                    <tr class="sr-only">
+                                            
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Aug 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Sep 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Oct 2026
+                                                        
+                                                    </th>
+                                                
+                                            
+                                    </tr>
+                                    <tr>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                21.13
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                21.13
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                21.13
+                                            </td>
+                                        
+                                    </tr>
+                                </table>
+                            
+                        
+                    </td>
+                
+
+                
+                
+
+                
+                
+            
+            
+        </tr>
+        
+
+        
+        
+        
+
+    
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_1_1_0_1_2"
+            
+            
+                class='cd_nosubrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+<!--                    <div onmouseover="hl_show(event);" hl_hint="return h('SF43426','Monthly','Percentages','Percentages','Jan 2004','Oct 2026','','','')"
+                    >-->
+                        <button type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                data-original-title="Metadata"
+                                data-toggle="popover"
+                                data-container="body"
+                                data-placement="left"
+                                data-boundary="window"
+                                data-html="true"
+                                data-content="<div class='bm-popover-metadatos'>
+                                <div><div>Serie:</div><div>SF43426.</div></div>
+                                <div><div>Frequency:</div><div>Monthly.</div></div>
+                                <div><div>Data type:</div><div>Percentages.</div></div>
+                                <div><div>Unit type:</div><div>Percentages.</div></div>
+                                <div><div>Initial&nbsp;date:</div><div>Jan 2004.</div></div>
+                                <div><div>Last&nbsp;date:</div><div>Oct 2026.</div></div>
+                                
+                                </div>
+                                ">
+                            <span class="sr-only">Show metadata  Average 4/</span>
+                           <img alt="" class="icono informacion" width="15" height="15" border="0" name="infoObj"/>
+                        </button>
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+                
+                    <fieldset>
+                        <legend class="sr-only"> Select your time series  </legend>
+                        <!--Se agrega nombreNodo porque se puede repetir el identificador de la serie-->                    
+                        <label class="sr-only" for="nodo_1_1_0_1_2_SF43426">
+                            Select serie Average 4/
+                        </label>
+                            <input type="checkbox"
+                                   name="series"
+                                   data-check="validarLimite"
+                                   title="Add series button adds selected series to cart"
+                                   id="nodo_1_1_0_1_2_SF43426"
+                                   value="SF43426"
+                                   checked
+                                   >
+                  </fieldset>
+                
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+                    <table cellspacing="0" cellpadding="0" border="0" width="100%" role="presentation">
+                        <tr>
+                            
+                            <td class="hipervinculoGrafica textcl">
+                                
+                                
+                                
+								<!--Se omite para que el contenido se muestre el una ventana modal-->
+                                <button id="graph_nodo_1_1_0_1_2_SF43426" 
+                                        type="button" class="btn btn-sm btn-light bm-btn-transparente" 
+                                        data-toggle="modal" data-target="#modalGrafica"
+                                        data-url="/SieInternet/generaSerieGrafica.do?s=SF43426,CF303,12&l=en&versionSerie=LA-MAS-RECIENTE">
+                                    <span class="sr-only">
+                                        Show time serie chart of  Average 4/
+                                    </span>
+                                    <img  class="imgH imgGrafica icono grafica" alt=""/>
+                                </button>
+                            </td>
+						
+									
+										
+                            
+                                
+                                    
+                                    
+                                    
+
+                                    
+                                    
+                                        
+            
+                                    
+                                    
+                                
+                            
+                        </tr>
+                    </table>
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="40">
+                
+            </td>
+
+            
+	        
+	        	
+	        	
+                            <td class="widthq"/>
+	        	
+	        
+
+            
+            
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon tdDescripcion">
+								Average 4/
+                    </td>
+                    <td id="tdContainerDescripcion_nodo_1_1_0_1_2_SF43426" class="tdContainerDescripcion">
+
+                        
+    
+                            
+                            
+    
+                            
+                            
+                                <table cellspacing="0" cellpadding="0" border="0" id="tablaObservaciones_nodo_1_1_0_1_2_SF43426" class="tablaObservaciones">
+                                    <caption class="sr-only">Structure observations of  Average 4/</caption>
+                                    <tr class="sr-only">
+                                            
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Aug 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Sep 2026
+                                                        
+                                                    </th>
+                                                
+                                                    <th scope="col" align="right" nowrap="nowrap">
+                                                        
+                                                            Oct 2026
+                                                        
+                                                    </th>
+                                                
+                                            
+                                    </tr>
+                                    <tr>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                11.31
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                11.29
+                                            </td>
+                                        
+                                            <td align="right" nowrap="nowrap" class="cd_tabla_renglon tdObservacion paddingr">
+                                                
+                                                11.29
+                                            </td>
+                                        
+                                    </tr>
+                                </table>
+                            
+                        
+                    </td>
+                
+
+                
+                
+
+                
+                
+            
+            
+        </tr>
+        
+
+        
+        
+        
+
+    
+
+
+
+
+
+                </table>
+                </td>
+            </tr>
+        
+        
+
+    
+
+
+
+
+
+                </table>
+                </td>
+            </tr>
+        
+        
+
+    
+
+
+
+
+
+                </table>
+                </td>
+            </tr>
+        
+        
+
+    
+
+
+
+
+
+                </table>
+                </td>
+            </tr>
+        
+        
+
+    
+
+    
+    
+
+        
+        
+            
+        
+        
+            
+            
+        
+
+        
+        
+        
+        
+
+        
+        <tr id="nodo_2"
+            
+            
+                class='cd_nosubrayado'
+            
+        >
+
+            
+            <td class="cd_tabla_renglon tdInformacion widthv"
+                       style="text-align: right;" 
+             >
+                
+                
+            </td>
+            
+
+            
+            <td class="cd_tabla_renglon tdCheckbox textcw">
+              
+              
+            </td>
+            
+		
+            
+            <td class="hipervinculosTabla widthp">
+                
+            </td>
+            
+
+            
+            <td class="vacia" width="0">
+                
+            </td>
+
+            
+	        
+	        	
+	        	
+                            <td class="widthq"/>
+	        	
+	        
+
+            
+            
+
+                
+                
+
+                
+                
+
+                
+                
+                    
+                    <td class="cd_tabla_renglon" colspan="4">
+                        
+                            Notes:
+
+                        
+                        
+
+                        
+                        
+                            <div class="textj">
+                                1/ Simple average of rates that banks charge including all their credit card products in accordance to the report ' '(Bancos) tasas de inter&eacute;s de tarjetas de cr&eacute;dito' ' published by INFOSEL.
+                                
+                                
+                            </div>
+                        
+                            <div class="textj">
+                                2/ The annual percentage rate of charge (Costo Anual Total, CAT) equalizes the present value of all commitments, future or existing agreed upon by the creditor and the borrower including interest rates, commissions, obligatory insurance and other charges due to financial services. The APRC and nominal mortgage interest rates are based on a credit of the following characteristics: a 15-year credit granted to a 35-year old individual seeking to acquire a property in Mexico City with a total cost of one million pesos, giving a down payment of 20%. Mortgage indicator figures are calculated with the Simulator of Mortgage Credits available in Banco de Mexico's web page (https://www.banxico.org.mx).
+                                
+                                
+                            </div>
+                        
+                            <div class="textj">
+                                3/ The minimun and maximun nominal mortgage interest rates are calculated in accordance to the specific annual percentage rate of charge (APRC).
+                                
+                                
+                            </div>
+                        
+                            <div class="textj">
+                                4/ Simple average.
+                                
+                                
+                            </div>
+                        
+                            <div class="textj">
+                                Source: INFOSEL and Banco de M&eacute;xico.
+                                
+                                
+                            </div>
+                        
+                    </td>
+                
+            
+            
+        </tr>
+        
+
+        
+        
+        
+
+    
+
+
+
+
+
+                                                                            </table>
+                                                                    </td>
+                                                                </tr>
+                                                            </tbody>
+                                                                
+                                                        </table>
+                                                    </div>
+                                                </main>
+				</div>										
+				</form>
+			
+			
+		
+		
+		<script>
+		  var loadDeferredStyles = function() {
+			var addStylesNode = document.getElementById("deferred-styles");
+			var replacement = document.createElement("div");
+			replacement.innerHTML = addStylesNode.textContent;
+			document.body.appendChild(replacement)
+			addStylesNode.parentElement.removeChild(addStylesNode);
+			window.setTimeout(function(){$("body").fadeIn(50);}, 0);
+		  };
+		  var raf = window.requestAnimationFrame || window.mozRequestAnimationFrame ||
+			  window.webkitRequestAnimationFrame || window.msRequestAnimationFrame;
+		  if (raf) raf(function() { window.setTimeout(loadDeferredStyles, 0); });
+		  else window.addEventListener('load', loadDeferredStyles);
+		</script>
+		
+		
+		<script defer src="/SieInternet/js/ConsultarDirectorio/ConsultarDirectorioUtil.js?_version=5.1.23-rc1-20261120.1804"></script>
+		<script defer src="/SieInternet/js/ConsultarDirectorio/ConsultarDirectorioControles.js?_version=5.1.23-rc1-20261120.1804"></script>
+		<script defer src="/SieInternet/js/ConsultarDirectorio/ConsultarDirectorioValida.js?_version=5.1.23-rc1-20261120.1804"></script>
+		<script src="/SieInternet/js/ConsultarDirectorio/hl.js?_version=5.1.23-rc1-20261120.1804"></script> 
+                <script src="/SieInternet/js/ConsultarDirectorio/ConsultarDirectorioPopover.js?_version=5.1.23-rc1-20261120.1804"></script>
+		<script src="/SieInternet/lib/jquery-treetable/treetable.js?_version=5.1.23-rc1-20261120.1804"></script>				
+		
+		<script defer src="/SieInternet/lib/bootstrap-4.6.0-dist/js/bootstrap.bundle.min.js?_version=5.1.23-rc1-20261120.1804"></script>
+
+		
+		<script defer src="/SieInternet/lib/bootstrap-datepicker-1.7.1/bootstrap-datepicker.min.js"></script>
+		<script defer src="/SieInternet/lib/bootstrap-datepicker-1.7.1/bootstrap-datepicker.es.min.js"></script>
+		
+		
+		<style>
+		#dialogoCambiaVersionSerie::backdrop {
+		    position: fixed;
+		    top: 0;
+		    left: 0;
+		    right: 0;
+		    bottom: 0;
+		    background-color: rgba(0, 0, 0, 0.5);
+		}
+		</style>
+		<script>
+			function cambiaVersionSerie(versionSerie) {
+                            try {
+                                document.querySelector('body').insertAdjacentHTML('afterend', '<dialog id="dialogoCambiaVersionSerie"><p>Consultando la información...</p></dialog>');
+                                let dialogoCambiaVersionSerie = document.getElementById('dialogoCambiaVersionSerie')
+                                dialogoCambiaVersionSerie.showModal();
+                            } catch (error) {
+                                
+                                console.error(error);
+                                alert('Consultando la información...');
+                            }
+                            let urlActual = document.location.href;
+                            let url = new URL(urlActual);
+
+                            url.searchParams.set("versionSerie", versionSerie);
+
+                            console.log(url);
+                            document.location = url;
+//                            window.open(url, '_blank');
+                        }
+
+                        // Recarga la página con la versiónSerie seleccionada
+                        $("#selectorVersionEnComun").change(function () {
+                            let versionSerie = $("#selectorVersionEnComun").val();
+			    cambiaVersionSerie(versionSerie);
+                        });
+                    
+			function actualizarNumeroSeriesCarrito() {
+				window.setTimeout("actualizarNumero()", "1500");
+				return true;
+			}
+			function muestraAvisoModal( aviso) {
+                                $("#contenedorAviso").html(aviso);
+				$("#modalAvisos").modal();
+
+			}
+
+			var expand = new Image();
+			expand.src = "/SieInternet/img/masVerde.png?_version=5.1.23-rc1-20261120.1804";
+			var collapse = new Image();
+			collapse.src = "/SieInternet/img/menosVerde.png?_version=5.1.23-rc1-20261120.1804";
+
+			function desplegarArbol() {
+				if ($("#toggleRamasEstadoInicialTexto").attr('aria-expanded') === "false") {
+					/* abre todas las ramas */
+					treetable_expandAll('treeTable');
+
+					/* abre todas las flechas */
+					$("img[id^='img_nodo']").attr("src", "/SieInternet/img/menosVerde.png?_version=5.1.23-rc1-20261120.1804");//menos del arbol
+                                        $("button[id^='btn_nodo']").attr("aria-expanded", "true");//menos del arbol
+
+					/* Cambia la imagen y el estado de la rama */
+                                        $("#toggleRamasEstadoInicialTexto").attr('aria-expanded', 'true');
+					$("#toggleRamasEstadoInicialImagen").attr("src", "/SieInternet/img/menosVerdeClaro.png?_version=5.1.23-rc1-20261120.1804");//masTitulo
+				} else {
+					/* reestablece las ramas a su visibilidad inicial */
+					treetable_collapseAll('treeTable');
+
+					/* reestablece las flechas a su estado inicial */
+					$("img[data='true']").attr("src", collapse.src);
+                                        $("button[data='true']").attr("aria-expanded", "true");
+                                        
+					$("img[data='false']").attr("src", expand.src);
+                                        $("button[data='false']").attr("aria-expanded", "false");
+
+					/* Cambia la imagen y el estado de la rama */
+                                        $("#toggleRamasEstadoInicialTexto").attr('aria-expanded', 'false');
+					$("#toggleRamasEstadoInicialImagen").attr("src", "/SieInternet/img/masVerdeClaro.png?_version=5.1.23-rc1-20261120.1804");
+				}
+			}
+
+			$(document).ready(function () {
+                        
+                                // Actualiza la url de iframeGrafica para mostrar la grafica correspondiente
+                                $('#modalGrafica').on('shown.bs.modal', function (e) {
+                                    var boton = e.relatedTarget.id;
+                                    var hipervinculo = $('#'+boton).attr('data-url');
+                                    $("#iframeGrafica").prop("src", hipervinculo);
+                                    $('#cerrarModalBtn').focus();
+                                });
+                                
+                                // Actualiza el hipervinculo del iframe para mostrar la calculadora
+                                $('#modalCalculadora').on('show.bs.modal', function (e) {
+                                    var boton = e.relatedTarget.id;
+                                    var hipervinculo = $('#'+boton).attr('data-hipervinculo');
+                                    $("#iframeCalculadora").prop("src", hipervinculo);
+                                });
+                                 
+				$("tr[data='closed']").hide();
+				var url = "/SieInternet/consultarDirectorioInternetAction.do?accion=consultarNumeroSeriesCarrito";
+				$.ajax({
+					url: url,
+					data: {svg: new Date().getTime()},
+					success: function (data) {
+						$("#numeroSeriesCarrito").html(data);
+					}
+				});
+
+			});
+                        
+                        // Función que indica el estado expandido o contraído de una rama del directorio para Lectores de pantalla
+                        $( ".mostrarElementoRamaAbierta, .mostrarElementoRamaCerrada" ).click(function(event) {
+                            var idTarget = '#' + event.target.id;
+                            var ariaExpanded = $(idTarget).attr('aria-expanded');
+                            
+                            var imagen = idTarget + ' img';
+                            
+                            if(ariaExpanded==='true'){
+                                $(idTarget).attr('aria-expanded', 'false');
+                                $(imagen).attr('src', '/SieInternet/img/masVerde.png?_version=5.1.23-rc1-20261120.1804');
+                            }else{
+                                $(idTarget).attr('aria-expanded', 'true');
+                                $(imagen).attr('src', '/SieInternet/img/menosVerde.png?_version=5.1.23-rc1-20261120.1804');
+                            }
+                        });
+                        
+			function actualizarNumeroSeriesCarrito() {
+				window.setTimeout("actualizarNumero()", "1500");
+				return true;
+			}
+
+			function h(a, b, c, d, e, f, g, h, i) {
+				/* se usa nowrap, no se usa el atributo CSS white-space, pues dicho atributo aparecio hasta IE 5.5 y no existe en IE 5.05 */
+					return '<table id="hint" border=0 cellpadding=0 cellspacing=0 class="fontt" role="presentation">' +
+							'<tr><td>' +
+							'<table border=0 cellpadding=0 cellspacing=0 width=1>' +
+							(!a?'':'<tr><td nowrap>Serie:</td><td nowrap>&nbsp;' + a + '</td></tr>') +
+							'<tr><td nowrap>Frequency:</td><td nowrap>&nbsp;' + b + '</td></tr>' +
+							'<tr><td nowrap>Data type:</td><td nowrap>&nbsp;' + c + '</td></tr>' +
+							'<tr><td nowrap>Unit type:</td><td nowrap>&nbsp;' + d + '</td></tr>' +
+							'<tr><td nowrap>Initial&nbsp;date:</td><td nowrap>&nbsp;' + e + '</td></tr>' +
+							'<tr><td nowrap>Last&nbsp;date:</td><td nowrap>&nbsp;' + f + '</td></tr>' +
+							(!g?'':'<tr><td nowrap>Last&nbsp;update:</td><td nowrap>&nbsp;' + g + '</td></tr>') +
+							(!h?'':'<tr><td nowrap>Last&nbsp;available:</td><td nowrap>&nbsp;' + h + '</td></tr>') +
+							'</table>' +
+							'</td></tr>' +
+							(!i?'':'<tr><td>' +
+							'<table role="presentation" class="fontt" border=0 cellpadding=0 cellspacing=0><tr><td width=' + Math.floor(screen.width / 3) + '>' +
+							'<br>' + i +
+							'</td></tr></table>' +
+							'</td></tr>'
+							) +
+							'</table>';
+				}
+		</script>
+
+	</body>
+</html>

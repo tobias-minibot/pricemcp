@@ -76,13 +76,15 @@ const COUNTRY_CURRENCY: Record<string, string> = {
   AT: 'EUR', AU: 'AUD', BE: 'EUR', BG: 'BGN', CA: 'CAD', CY: 'EUR', CZ: 'CZK', DE: 'EUR', DK: 'DKK',
   EA: 'EUR', EE: 'EUR', ES: 'EUR', EU: 'EUR', FI: 'EUR', FR: 'EUR', GB: 'GBP', GR: 'EUR', HR: 'EUR',
   HU: 'HUF', IE: 'EUR', IT: 'EUR', LT: 'EUR', LU: 'EUR', LV: 'EUR', MT: 'EUR', NL: 'EUR', NO: 'NOK',
-  PL: 'PLN', PT: 'EUR', RO: 'RON', SE: 'SEK', SI: 'EUR', SK: 'EUR', US: 'USD'
+  PL: 'PLN', PT: 'EUR', RO: 'RON', SE: 'SEK', SI: 'EUR', SK: 'EUR', US: 'USD',
+  BR: 'BRL', MX: 'MXN', PE: 'PEN', KR: 'KRW', ZA: 'ZAR'
 };
 
 const CURRENCY_NAMES: Record<string, string> = {
   AUD: 'Australian dollar', BGN: 'Bulgarian lev', CAD: 'Canadian dollar', CZK: 'Czech koruna',
   DKK: 'Danish krone', EUR: 'euro', GBP: 'British pound', HUF: 'Hungarian forint', NOK: 'Norwegian krone',
-  PLN: 'Polish zloty', RON: 'Romanian leu', SEK: 'Swedish krona', USD: 'US dollar'
+  PLN: 'Polish zloty', RON: 'Romanian leu', SEK: 'Swedish krona', USD: 'US dollar',
+  BRL: 'Brazilian real', MXN: 'Mexican peso', PEN: 'Peruvian sol', KRW: 'South Korean won', ZAR: 'South African rand'
 };
 
 const FIGURE_KIND_LABEL: Record<string, string> = {

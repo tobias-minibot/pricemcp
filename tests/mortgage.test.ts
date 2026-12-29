@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { collectMortgageRates, mortgageCollectorInternals, parseBankOfCanada, parseBankOfEngland, parseEcbMir, parseFreddieMac, parseRba, parseStatisticsNorway } from '../src/mortgage-collectors.js';
+import { collectMortgageRates, mortgageCollectorInternals, parseBankOfCanada, parseBankOfEngland, parseBancoCentralBrasil, parseBancoDeMexico, parseBankOfKorea, parseBcrp, parseEcbMir, parseFreddieMac, parseRba, parseSouthAfricanReserveBank, parseStatisticsNorway } from '../src/mortgage-collectors.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import { mortgageQuotes, mortgageRateSummary, queryMortgageRates, type RatesSnapshot } from '../src/rates.js';
 import { openDatabase, seed } from '../src/db.js';
@@ -62,6 +62,51 @@ describe('mortgage-rate parsers', () => {
     expect(quotes.find((quote) => quote.rate_type === 'fixed')).toMatchObject({ rate: 5.59 });
   });
 
+  it('reads Banco Central do Brasil housing-finance averages and keeps them distinct from Selic', () => {
+    const payload = JSON.parse(fixture('bcb-housing.json')) as Record<string, unknown>;
+    const quotes = parseBancoCentralBrasil({
+      '20774': JSON.stringify(payload['20774']),
+      '20772': JSON.stringify(payload['20772']),
+      '20773': JSON.stringify(payload['20773'])
+    }, collectedAt);
+    expect(quotes.find((quote) => quote.product.includes('all directed credit'))).toMatchObject({ country: 'BR', rate: 10.85, observed_at: '2026-11-30T00:00:00.000Z', figure_kind: 'national_average' });
+    expect(quotes.find((quote) => quote.product.includes('market rates'))).toMatchObject({ rate: 14.45 });
+    expect(quotes.every((quote) => quote.measure.includes('not the Selic policy rate'))).toBe(true);
+  });
+
+  it('reads the Banco de México standard 15-year fixed mortgage indicator', () => {
+    const quotes = parseBancoDeMexico(fixture('banxico-cf303.html'), collectedAt);
+    expect(quotes).toHaveLength(1);
+    expect(quotes[0]).toMatchObject({ country: 'MX', rate: 11.29, rate_type: 'fixed', term_months: 180, observed_at: '2026-10-31T00:00:00.000Z', figure_kind: 'quoted_average' });
+    expect(quotes[0]?.measure).toMatch(/not the Banco de México policy rate/);
+  });
+
+  it('reads the BCRP average bank mortgage rate in soles', () => {
+    const quotes = parseBcrp(fixture('bcrp-mortgage.json'), collectedAt);
+    expect(quotes[0]).toMatchObject({ country: 'PE', rate: 7.47376207158789, observed_at: '2026-11-30T00:00:00.000Z' });
+    expect(quotes[0]?.measure).toMatch(/not the BCRP policy rate/);
+  });
+
+  it('reads Bank of Korea new housing-loan averages by fixed and variable type', () => {
+    const payload = JSON.parse(fixture('bok-housing.json')) as Record<string, unknown>;
+    const quotes = parseBankOfKorea({
+      BECBLA0302: JSON.stringify(payload.BECBLA0302),
+      BECBLA030201: JSON.stringify(payload.BECBLA030201),
+      BECBLA030202: JSON.stringify(payload.BECBLA030202)
+    }, collectedAt);
+    expect(quotes.find((quote) => quote.rate_type === 'mixed')).toMatchObject({ country: 'KR', rate: 4.96, observed_at: '2026-11-30T00:00:00.000Z' });
+    expect(quotes.find((quote) => quote.rate_type === 'fixed')).toMatchObject({ rate: 5.01 });
+    expect(quotes.find((quote) => quote.rate_type === 'variable')).toMatchObject({ rate: 4.91 });
+    expect(quotes.every((quote) => quote.measure.includes('not the Bank of Korea base rate'))).toBe(true);
+  });
+
+  it('reads South African Reserve Bank household mortgage averages and not the prime rate', () => {
+    const quotes = parseSouthAfricanReserveBank(readFileSync(new URL('fixtures/mortgage/sarb-kbp1-mbd.zip', import.meta.url)), collectedAt);
+    expect(quotes.find((quote) => quote.rate_type === 'variable')).toMatchObject({ country: 'ZA', rate: 10.21, observed_at: '2026-09-30T00:00:00.000Z' });
+    expect(quotes.find((quote) => quote.rate_type === 'fixed')).toMatchObject({ rate: 10.26 });
+    expect(quotes.every((quote) => quote.measure.includes('not the SARB policy rate') && quote.measure.includes('not the prime lending rate'))).toBe(true);
+  });
+
   it('fails closed on malformed official payloads instead of inventing rates', () => {
     expect(() => parseEcbMir('KEY,FREQ\n', 'KEY,FREQ\n', collectedAt)).toThrow(/no current housing-loan rates|no observations/);
     expect(() => parseFreddieMac('date,pmms30\n', collectedAt)).toThrow(/no current/);
@@ -69,31 +114,52 @@ describe('mortgage-rate parsers', () => {
     expect(() => parseBankOfCanada('{"observations":[]}', collectedAt)).toThrow(/no observations/);
     expect(() => parseRba('Title,A\n', collectedAt)).toThrow(/Series ID/);
     expect(() => parseStatisticsNorway('{}', collectedAt)).toThrow(/malformed/);
+    expect(() => parseBancoCentralBrasil({ '20774': '[]' }, collectedAt)).toThrow(/no observations|no current/);
+    expect(() => parseBancoDeMexico('<html></html>', collectedAt)).toThrow(/missing/);
+    expect(() => parseBcrp('{"periods":[]}', collectedAt)).toThrow(/no observations/);
+    expect(() => parseBankOfKorea({ BECBLA0302: '{"StatisticSearch":{"row":[]}}' }, collectedAt)).toThrow(/no observations|no current/);
+    expect(() => parseSouthAfricanReserveBank(Buffer.from('not-a-zip'), collectedAt)).toThrow(/Zip|central directory/);
   });
 });
 
 describe('mortgage-rate collection and snapshot', () => {
   it('collects from recorded fixtures and never needs a live source in tests', async () => {
-    const bodies: Record<string, string> = {
+    const bcb = JSON.parse(fixture('bcb-housing.json')) as Record<string, unknown>;
+    const bok = JSON.parse(fixture('bok-housing.json')) as Record<string, unknown>;
+    const bodies: Record<string, string | Buffer> = {
       'A2C.A.R.A.2250': fixture('ecb-mir-total.csv'),
       'A2C.F+I+O+P': fixture('ecb-mir-fixation.csv'),
       'freddiemac.com': fixture('freddie-pmms.csv'),
       'bankofengland.co.uk': fixture('boe-mortgage.csv'),
       'bankofcanada.ca': fixture('boc-mortgage.json'),
       'rba.gov.au': fixture('rba-f6.csv'),
-      'data.ssb.no': fixture('ssb-10748.json')
+      'data.ssb.no': fixture('ssb-10748.json'),
+      'bcdata.sgs.20774': JSON.stringify(bcb['20774']),
+      'bcdata.sgs.20772': JSON.stringify(bcb['20772']),
+      'bcdata.sgs.20773': JSON.stringify(bcb['20773']),
+      'banxico.org.mx': fixture('banxico-cf303.html'),
+      'bcrp.gob.pe': fixture('bcrp-mortgage.json'),
+      'BECBLA030201': JSON.stringify(bok.BECBLA030201),
+      'BECBLA030202': JSON.stringify(bok.BECBLA030202),
+      'BECBLA0302': JSON.stringify(bok.BECBLA0302),
+      'resbank.co.za': readFileSync(new URL('fixtures/mortgage/sarb-kbp1-mbd.zip', import.meta.url))
     };
     vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
       const url = String(input);
       const body = Object.entries(bodies).find(([key]) => url.includes(key))?.[1];
       if (!body) throw new Error(`unexpected live URL ${url}`);
-      return new Response(body, { status: 200 });
+      return new Response(typeof body === 'string' ? body : new Uint8Array(body), { status: 200 });
     }));
     const { snapshot, results } = await collectMortgageRates(collectedAt);
     expect(results.every((result) => result.status === 'success')).toBe(true);
     expect(snapshot.generated_at).toBe(collectedAt);
     expect(snapshot.quotes.length).toBeGreaterThan(80);
-    expect(new Set(mortgageQuotes(snapshot).map((quote) => quote.country)).size).toBeGreaterThan(25);
+    expect(new Set(mortgageQuotes(snapshot).map((quote) => quote.country)).size).toBeGreaterThan(30);
+    expect(mortgageQuotes(snapshot).some((quote) => quote.country === 'BR')).toBe(true);
+    expect(mortgageQuotes(snapshot).some((quote) => quote.country === 'MX')).toBe(true);
+    expect(mortgageQuotes(snapshot).some((quote) => quote.country === 'PE')).toBe(true);
+    expect(mortgageQuotes(snapshot).some((quote) => quote.country === 'KR')).toBe(true);
+    expect(mortgageQuotes(snapshot).some((quote) => quote.country === 'ZA')).toBe(true);
     expect(mortgageQuotes(snapshot).every((quote) => quote.country && quote.rate > 0 && quote.measure && quote.source && quote.source_url && quote.observed_at && quote.terms)).toBe(true);
     expect(mortgageQuotes(snapshot).some((quote) => /policy rate|Bank Rate|cash rate|federal funds/i.test(quote.product))).toBe(false);
   });

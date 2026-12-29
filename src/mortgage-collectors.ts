@@ -1,3 +1,4 @@
+import { inflateRawSync } from 'node:zlib';
 import { defaultMortgageSnapshotPath } from './mortgage-snapshot.js';
 import { writeValidatedRatesSnapshot } from './rates-refresh.js';
 import type { MortgageFigureKind, MortgageRateQuote, MortgageRateType, RatesSnapshot } from './rates.js';
@@ -47,6 +48,41 @@ export const MORTGAGE_SOURCES = {
     source_url: 'https://www.ssb.no/en/statbank/table/10748',
     attribution: 'Source: Statistics Norway.',
     terms: 'Statistics Norway StatBank table 10748, licensed under CC BY 4.0. Credit Statistics Norway and indicate processing. https://www.ssb.no/en/diverse/lisens'
+  },
+  'banco-central-brasil': {
+    source: 'banco-central-brasil',
+    source_name: 'Banco Central do Brasil',
+    source_url: 'https://dadosabertos.bcb.gov.br/dataset/20774-taxa-media-de-juros-das-operacoes-de-credito-com-recursos-direcionados---pessoas-fisicas---fi',
+    attribution: 'Source: Banco Central do Brasil.',
+    terms: 'Banco Central do Brasil SGS housing-finance interest rates are published on the BCB open-data portal under the Open Data Commons Open Database License (ODbL) v1.0. Attribute Banco Central do Brasil and indicate any modification. https://opendatacommons.org/licenses/odbl/1-0/'
+  },
+  'banco-de-mexico': {
+    source: 'banco-de-mexico',
+    source_name: 'Banco de México',
+    source_url: 'https://www.banxico.org.mx/SieInternet/consultarDirectorioInternetAction.do?accion=consultarCuadro&idCuadro=CF303&locale=en',
+    attribution: 'Source: Banco de México.',
+    terms: 'Banco de México authorizes reproduction of information published on its site if the source and the Banco de México internet address are cited. https://www.banxico.org.mx/footer-es/salvedad-politicas-uso-banco-.html'
+  },
+  bcrp: {
+    source: 'bcrp',
+    source_name: 'Banco Central de Reserva del Perú',
+    source_url: 'https://estadisticas.bcrp.gob.pe/estadisticas/series/mensuales/resultados/PN07848NM/html',
+    attribution: 'Source: Banco Central de Reserva del Perú.',
+    terms: 'BCRPData series may be reproduced in whole or in part without express authorization if the source is cited. https://estadisticas.bcrp.gob.pe/estadisticas/series/ayuda/condiciones-de-uso'
+  },
+  'bank-of-korea': {
+    source: 'bank-of-korea',
+    source_name: 'Bank of Korea',
+    source_url: 'https://ecos.bok.or.kr/',
+    attribution: 'Source: Bank of Korea, ECOS.',
+    terms: 'Bank of Korea ECOS statistics compiled by the Bank of Korea may be used, processed, and redistributed free of charge, including for commercial use, if the source is cited. Do not alter or distort the published figures. https://ecos.bok.or.kr/'
+  },
+  'south-african-reserve-bank': {
+    source: 'south-african-reserve-bank',
+    source_name: 'South African Reserve Bank',
+    source_url: 'https://www.resbank.co.za/en/home/publications/quarterly-bulletin1/download-information-from-xlsx-data-files',
+    attribution: 'Source: South African Reserve Bank, Quarterly Bulletin.',
+    terms: 'South African Reserve Bank Quarterly Bulletin statistics may be reproduced if the Quarterly Bulletin of the South African Reserve Bank is fully acknowledged as the source. These are weighted-average mortgage rates, not the SARB policy rate or the prime lending rate. https://www.resbank.co.za/'
   }
 } as const;
 
@@ -57,7 +93,14 @@ export const MORTGAGE_FETCH_URLS = {
   boe: 'https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom=01/Jan/2025&Dateto=now&SeriesCodes=CFMZ6JM,CFMZ6JV,CFMZ6JO,CFMZ6K6,CFMZ6KA,CFMZ6K8,IUMBV34,IUMBV42,IUMB482,IUMZICQ,IUMTLMV&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N',
   boc: 'https://www.bankofcanada.ca/valet/observations/V80691333,V80691334,V80691335/json?recent=8',
   rba: MORTGAGE_SOURCES.rba.source_url,
-  ssb: 'https://data.ssb.no/api/v0/en/table/10748'
+  ssb: 'https://data.ssb.no/api/v0/en/table/10748',
+  bcb20774: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.20774/dados/ultimos/8?formato=json',
+  bcb20772: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.20772/dados/ultimos/8?formato=json',
+  bcb20773: 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.20773/dados/ultimos/8?formato=json',
+  banxico: MORTGAGE_SOURCES['banco-de-mexico'].source_url,
+  bcrp: 'https://estadisticas.bcrp.gob.pe/estadisticas/series/api/PN07848NM/json',
+  bok: 'https://ecos.bok.or.kr/api/StatisticSearch/sample/json/en/1/10/121Y006/M',
+  sarbIndex: MORTGAGE_SOURCES['south-african-reserve-bank'].source_url
 } as const;
 
 export const SSB_MORTGAGE_QUERY = {
@@ -85,7 +128,8 @@ export const COUNTRY_NAMES: Record<string, string> = {
   EE: 'Estonia', ES: 'Spain', FI: 'Finland', FR: 'France', GR: 'Greece', HR: 'Croatia', HU: 'Hungary',
   IE: 'Ireland', IT: 'Italy', LT: 'Lithuania', LU: 'Luxembourg', LV: 'Latvia', MT: 'Malta', NL: 'Netherlands',
   PL: 'Poland', PT: 'Portugal', RO: 'Romania', SE: 'Sweden', SI: 'Slovenia', SK: 'Slovakia', EA: 'Euro area',
-  US: 'United States', GB: 'United Kingdom', CA: 'Canada', AU: 'Australia', NO: 'Norway'
+  US: 'United States', GB: 'United Kingdom', CA: 'Canada', AU: 'Australia', NO: 'Norway',
+  BR: 'Brazil', MX: 'Mexico', PE: 'Peru', KR: 'South Korea', ZA: 'South Africa'
 };
 
 export const PREFERRED_CURRENCY: Record<string, string[]> = {
@@ -617,12 +661,380 @@ export function parseStatisticsNorway(payload: string, collectedAt: string): Mor
   return quotes;
 }
 
+export const BCB_SERIES: Record<string, { product: string; loan_type: string; measure: string }> = {
+  '20774': {
+    product: 'New household real-estate financing, all directed credit',
+    loan_type: 'Household real-estate financing, new operations, directed credit',
+    measure: 'Banco Central do Brasil average annual interest rate on new household real-estate financing with directed credit, weighted by the value of new loans. This is a bank housing-loan rate, not the Selic policy rate.'
+  },
+  '20772': {
+    product: 'New household real-estate financing, market rates',
+    loan_type: 'Household real-estate financing, new operations, market rates',
+    measure: 'Banco Central do Brasil average annual interest rate on new household real-estate financing at market rates, weighted by the value of new loans. This is a bank housing-loan rate, not the Selic policy rate.'
+  },
+  '20773': {
+    product: 'New household real-estate financing, regulated rates',
+    loan_type: 'Household real-estate financing, new operations, regulated rates',
+    measure: 'Banco Central do Brasil average annual interest rate on new household real-estate financing at regulated rates, weighted by the value of new loans. This is a bank housing-loan rate, not the Selic policy rate.'
+  }
+};
+
+export const BOK_SERIES: Record<string, { product: string; rate_type: MortgageRateType; measure: string }> = {
+  BECBLA0302: {
+    product: 'New household housing loans, all types',
+    rate_type: 'mixed',
+    measure: 'Bank of Korea weighted average interest rate on new household housing loans from deposit banks, based on newly extended amounts. This is a bank lending rate, not the Bank of Korea base rate.'
+  },
+  BECBLA030201: {
+    product: 'New household housing loans, fixed rate',
+    rate_type: 'fixed',
+    measure: 'Bank of Korea weighted average interest rate on new fixed-rate household housing loans from deposit banks, based on newly extended amounts. This is a bank lending rate, not the Bank of Korea base rate.'
+  },
+  BECBLA030202: {
+    product: 'New household housing loans, variable rate',
+    rate_type: 'variable',
+    measure: 'Bank of Korea weighted average interest rate on new variable-rate household housing loans from deposit banks, based on newly extended amounts. This is a bank lending rate, not the Bank of Korea base rate.'
+  }
+};
+
+export const SARB_SERIES: Record<string, { product: string; rate_type: MortgageRateType; measure: string }> = {
+  KBP1637M: {
+    product: 'Household mortgage advances, flexible rate',
+    rate_type: 'variable',
+    measure: 'South African Reserve Bank weighted average interest rate on outstanding household mortgage advances at a flexible rate. This is a bank mortgage rate, not the SARB policy rate and not the prime lending rate.'
+  },
+  KBP1638M: {
+    product: 'Household mortgage advances, fixed rate',
+    rate_type: 'fixed',
+    measure: 'South African Reserve Bank weighted average interest rate on outstanding household mortgage advances at a fixed rate. This is a bank mortgage rate, not the SARB policy rate and not the prime lending rate.'
+  }
+};
+
+function bcbDate(value: string): string {
+  const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) throw new Error(`Unparseable Banco Central do Brasil date: ${value}`);
+  return monthEnd(`${match[3]}-${match[2]}`);
+}
+
+function banxicoMonth(value: string): string {
+  const months: Record<string, string> = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+  const match = value.trim().match(/^([A-Za-z]{3}) (\d{4})$/);
+  if (!match || !months[match[1]!]) throw new Error(`Unparseable Banco de México month: ${value}`);
+  return monthEnd(`${match[2]}-${months[match[1]!]}`);
+}
+
+function bcrpMonth(value: string): string {
+  const months: Record<string, string> = {
+    Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12',
+    Ene: '01', Abr: '04', Ago: '08', Dic: '12'
+  };
+  const match = value.trim().match(/^([A-Za-z]{3})\.?(\d{4})$/);
+  if (!match || !months[match[1]!]) throw new Error(`Unparseable BCRP month: ${value}`);
+  return monthEnd(`${match[2]}-${months[match[1]!]}`);
+}
+
+function bokMonth(value: string): string {
+  const match = value.trim().match(/^(\d{4})(\d{2})$/);
+  if (!match) throw new Error(`Unparseable Bank of Korea month: ${value}`);
+  return monthEnd(`${match[1]}-${match[2]}`);
+}
+
+function sarbMonth(value: string): string {
+  const match = value.trim().match(/^(\d{4})(\d{2})00$/);
+  if (!match) throw new Error(`Unparseable South African Reserve Bank month: ${value}`);
+  return monthEnd(`${match[1]}-${match[2]}`);
+}
+
+function latestByDate<T extends { observed_on: string }>(rows: T[]): T | undefined {
+  return [...rows].sort((a, b) => a.observed_on.localeCompare(b.observed_on)).at(-1);
+}
+
+export function parseBancoCentralBrasil(payloads: Record<string, string>, collectedAt: string): MortgageRateQuote[] {
+  const quotes: MortgageRateQuote[] = [];
+  for (const [series, spec] of Object.entries(BCB_SERIES)) {
+    const payload = payloads[series];
+    if (!payload) continue;
+    const rows = JSON.parse(payload) as Array<{ data?: string; valor?: string }>;
+    if (!Array.isArray(rows) || !rows.length) throw new Error(`Banco Central do Brasil series ${series} contained no observations`);
+    const parsed = rows.flatMap((row) => {
+      const rate = Number(row.valor);
+      if (!row.data || !Number.isFinite(rate) || rate <= 0) return [];
+      return [{ observed_on: bcbDate(row.data), rate }];
+    });
+    const latest = latestByDate(parsed);
+    if (!latest) continue;
+    quotes.push(quote(MORTGAGE_SOURCES['banco-central-brasil'], collectedAt, {
+      country: 'BR',
+      product: spec.product,
+      loan_type: spec.loan_type,
+      rate: latest.rate,
+      rate_type: 'mixed',
+      measure: spec.measure,
+      figure_kind: 'national_average',
+      observed_on: latest.observed_on,
+      source_url: `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${series}/dados?formato=json`
+    }));
+  }
+  if (!quotes.length) throw new Error('Banco Central do Brasil payload contained no current housing-finance rates');
+  return quotes;
+}
+
+export function parseBancoDeMexico(html: string, collectedAt: string): MortgageRateQuote[] {
+  const table = html.match(/id="tablaObservaciones_[^"]*SF43426"[\s\S]*?<\/table>/);
+  if (!table) throw new Error('Banco de México payload missing the average nominal mortgage series');
+  const months = [...table[0].matchAll(/<th[^>]*>\s*([A-Za-z]{3} \d{4})\s*<\/th>/g)].map((match) => match[1]!);
+  const values = [...table[0].matchAll(/tdObservacion[^>]*>\s*([0-9]+(?:\.[0-9]+)?)\s*</g)].map((match) => Number(match[1]));
+  if (!months.length || months.length !== values.length) throw new Error('Banco de México mortgage table was malformed');
+  const latestIndex = months.length - 1;
+  const rate = values[latestIndex]!;
+  if (!Number.isFinite(rate) || rate <= 0) throw new Error('Banco de México payload contained no current mortgage rate');
+  return [quote(MORTGAGE_SOURCES['banco-de-mexico'], collectedAt, {
+    country: 'MX',
+    product: 'Standard 15-year fixed-rate peso mortgage, average nominal rate',
+    loan_type: 'Fixed-rate peso mortgage from banks, sofoles, and regulated sofomes, standard 15-year example',
+    rate,
+    rate_type: 'fixed',
+    measure: 'Banco de México simple average nominal interest rate on a standard 15-year fixed-rate peso mortgage. This is a published mortgage-cost indicator for that standard loan, not a national average of every new mortgage and not the Banco de México policy rate.',
+    figure_kind: 'quoted_average',
+    observed_on: banxicoMonth(months[latestIndex]!),
+    term_months: 180,
+    source_url: 'https://www.banxico.org.mx/SieInternet/consultarDirectorioInternetAction.do?accion=consultarCuadro&idCuadro=CF303&locale=en'
+  })];
+}
+
+export function parseBcrp(payload: string, collectedAt: string): MortgageRateQuote[] {
+  const data = JSON.parse(payload) as { periods?: Array<{ name?: string; values?: string[] }> };
+  if (!Array.isArray(data.periods) || !data.periods.length) throw new Error('BCRP payload contained no observations');
+  const parsed = data.periods.flatMap((period) => {
+    const rate = Number(period.values?.[0]);
+    if (!period.name || !Number.isFinite(rate) || rate <= 0) return [];
+    return [{ observed_on: bcrpMonth(period.name), rate }];
+  });
+  const latest = latestByDate(parsed);
+  if (!latest) throw new Error('BCRP payload contained no current mortgage rates');
+  return [quote(MORTGAGE_SOURCES.bcrp, collectedAt, {
+    country: 'PE',
+    product: 'Bank mortgage loans in soles, average rate',
+    loan_type: 'Average mortgage interest rate of banking companies, domestic currency, effective annual terms',
+    rate: latest.rate,
+    rate_type: 'mixed',
+    measure: 'Banco Central de Reserva del Perú average mortgage interest rate of banking companies in soles, in effective annual terms. This is a bank mortgage rate, not the BCRP policy rate.',
+    figure_kind: 'national_average',
+    observed_on: latest.observed_on,
+    source_url: 'https://estadisticas.bcrp.gob.pe/estadisticas/series/mensuales/resultados/PN07848NM/html'
+  })];
+}
+
+export function parseBankOfKorea(payloads: Record<string, string>, collectedAt: string): MortgageRateQuote[] {
+  const quotes: MortgageRateQuote[] = [];
+  for (const [series, spec] of Object.entries(BOK_SERIES)) {
+    const payload = payloads[series];
+    if (!payload) continue;
+    const data = JSON.parse(payload) as { StatisticSearch?: { row?: Array<{ TIME?: string; DATA_VALUE?: string; ITEM_CODE1?: string }> } };
+    const rows = data.StatisticSearch?.row;
+    if (!Array.isArray(rows) || !rows.length) throw new Error(`Bank of Korea series ${series} contained no observations`);
+    const parsed = rows.flatMap((row) => {
+      const rate = Number(row.DATA_VALUE);
+      if (!row.TIME || (row.ITEM_CODE1 && row.ITEM_CODE1 !== series) || !Number.isFinite(rate) || rate <= 0) return [];
+      return [{ observed_on: bokMonth(row.TIME), rate }];
+    });
+    const latest = latestByDate(parsed);
+    if (!latest) continue;
+    quotes.push(quote(MORTGAGE_SOURCES['bank-of-korea'], collectedAt, {
+      country: 'KR',
+      product: spec.product,
+      loan_type: 'Household housing loans from deposit banks, newly extended amounts',
+      rate: latest.rate,
+      rate_type: spec.rate_type,
+      measure: spec.measure,
+      figure_kind: 'national_average',
+      observed_on: latest.observed_on,
+      source_url: `https://ecos.bok.or.kr/api/StatisticSearch/sample/json/en/1/10/121Y006/M/${series}`
+    }));
+  }
+  if (!quotes.length) throw new Error('Bank of Korea payload contained no current housing-loan rates');
+  return quotes;
+}
+
+function unzipEntries(buffer: Buffer): Map<string, Buffer> {
+  const entries = new Map<string, Buffer>();
+  let eocd = -1;
+  for (let i = buffer.length - 22; i >= 0; i--) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Zip archive missing central directory');
+  const count = buffer.readUInt16LE(eocd + 10);
+  let offset = buffer.readUInt32LE(eocd + 16);
+  for (let i = 0; i < count; i++) {
+    if (buffer.readUInt32LE(offset) !== 0x02014b50) throw new Error('Zip central directory entry malformed');
+    const method = buffer.readUInt16LE(offset + 10);
+    const compSize = buffer.readUInt32LE(offset + 20);
+    const nameLen = buffer.readUInt16LE(offset + 28);
+    const extraLen = buffer.readUInt16LE(offset + 30);
+    const commentLen = buffer.readUInt16LE(offset + 32);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    const name = buffer.subarray(offset + 46, offset + 46 + nameLen).toString('utf8');
+    const localNameLen = buffer.readUInt16LE(localOffset + 26);
+    const localExtraLen = buffer.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const data = buffer.subarray(dataStart, dataStart + compSize);
+    const raw = method === 0 ? Buffer.from(data) : method === 8 ? inflateRawSync(data) : null;
+    if (!raw) throw new Error(`Unsupported zip compression ${method}`);
+    entries.set(name, raw);
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  if (!entries.size) throw new Error('Zip archive contained no files');
+  return entries;
+}
+
+function xmlText(xml: string): string[] {
+  return [...xml.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map((match) => match[1] ?? '');
+}
+
+function columnIndex(ref: string): number {
+  const letters = ref.match(/^[A-Z]+/)?.[0] ?? '';
+  let index = 0;
+  for (const letter of letters) index = index * 26 + (letter.charCodeAt(0) - 64);
+  return index;
+}
+
+function parseXlsxSheet(xlsx: Buffer, sheetName: string): string[][] {
+  const files = unzipEntries(xlsx);
+  const workbook = files.get('xl/workbook.xml')?.toString('utf8');
+  const rels = files.get('xl/_rels/workbook.xml.rels')?.toString('utf8');
+  if (!workbook || !rels) throw new Error('Spreadsheet missing workbook metadata');
+  const sheetTag = [...workbook.matchAll(/<sheet\b[^>]*>/g)].map((match) => match[0]).find((tag) => tag.includes(`name="${sheetName}"`));
+  const relId = sheetTag?.match(/r:id="([^"]+)"/)?.[1];
+  const target = relId ? rels.match(new RegExp(`Id="${relId}"[^>]*Target="([^"]+)"`))?.[1] ?? rels.match(new RegExp(`Target="([^"]+)"[^>]*Id="${relId}"`))?.[1] : undefined;
+  if (!target) throw new Error(`Spreadsheet missing sheet ${sheetName}`);
+  const sheetPath = target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`;
+  const sheet = files.get(sheetPath)?.toString('utf8') ?? files.get(`xl/${target}`)?.toString('utf8');
+  if (!sheet) throw new Error(`Spreadsheet missing sheet data for ${sheetName}`);
+  const shared = xmlText(files.get('xl/sharedStrings.xml')?.toString('utf8') ?? '');
+  const rows: string[][] = [];
+  for (const rowXml of sheet.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+    const values: string[] = [];
+    for (const cell of rowXml[1]!.matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
+      const attrs = cell[1] ?? '';
+      const ref = attrs.match(/\br="([^"]+)"/)?.[1];
+      const raw = cell[2]!.match(/<v>([^<]*)<\/v>/)?.[1] ?? '';
+      const value = /\bt="s"/.test(attrs) ? (shared[Number(raw)] ?? '') : raw;
+      if (!ref) continue;
+      values[columnIndex(ref) - 1] = value;
+    }
+    rows.push(values);
+  }
+  return rows;
+}
+
+export function southAfricanReserveBankObservations(zipBytes: Buffer): Record<string, Array<{ observed_on: string; rate: number }>> {
+  const files = unzipEntries(zipBytes);
+  const workbookName = [...files.keys()].find((name) => name.toLowerCase().endsWith('.xlsx'));
+  if (!workbookName) throw new Error('South African Reserve Bank archive contained no spreadsheet');
+  const rows = parseXlsxSheet(files.get(workbookName)!, 'M1');
+  const header = rows[0] ?? [];
+  if (header[0] !== 'date') throw new Error('South African Reserve Bank spreadsheet missing date header');
+  const observations: Record<string, Array<{ observed_on: string; rate: number }>> = {};
+  for (const series of Object.keys(SARB_SERIES)) {
+    const column = header.indexOf(series);
+    if (column < 0) continue;
+    observations[series] = rows.slice(1).flatMap((row) => {
+      const rate = Number(row[column]);
+      if (!row[0] || !Number.isFinite(rate) || rate <= 0) return [];
+      return [{ observed_on: sarbMonth(row[0]), rate: Math.round(rate * 100) / 100 }];
+    });
+  }
+  return observations;
+}
+
+export function parseSouthAfricanReserveBank(zipBytes: Buffer, collectedAt: string): MortgageRateQuote[] {
+  const observations = southAfricanReserveBankObservations(zipBytes);
+  const quotes: MortgageRateQuote[] = [];
+  for (const [series, spec] of Object.entries(SARB_SERIES)) {
+    const parsed = observations[series] ?? [];
+    const latest = latestByDate(parsed.filter((row) => daysBetween(collectedDay(collectedAt), row.observed_on) <= STALE_AFTER_DAYS));
+    if (!latest) continue;
+    quotes.push(quote(MORTGAGE_SOURCES['south-african-reserve-bank'], collectedAt, {
+      country: 'ZA',
+      product: spec.product,
+      loan_type: 'Household sector mortgage advances, weighted average on outstanding balances',
+      rate: latest.rate,
+      rate_type: spec.rate_type,
+      measure: spec.measure,
+      figure_kind: 'national_average',
+      observed_on: latest.observed_on,
+      source_url: 'https://www.resbank.co.za/en/home/publications/quarterly-bulletin1/download-information-from-xlsx-data-files'
+    }));
+  }
+  if (!quotes.length) throw new Error('South African Reserve Bank spreadsheet contained no current household mortgage rates');
+  return quotes;
+}
+
+export function sarbMoneyBankingZipUrls(collectedAt: string): string[] {
+  const date = new Date(collectedAt);
+  let year = date.getUTCFullYear();
+  let month = date.getUTCMonth();
+  const publications = [
+    { month: 11, slug: 'december', label: 'December' },
+    { month: 8, slug: 'september', label: 'September' },
+    { month: 5, slug: 'june', label: 'June' },
+    { month: 2, slug: 'march', label: 'March' }
+  ];
+  const urls: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const publication = publications.find((item) => month >= item.month) ?? { month: 11, slug: 'december', label: 'December' };
+    const publicationYear = month >= 2 ? year : year - 1;
+    urls.push(`https://www.resbank.co.za/content/dam/sarb/publications/quarterly-bulletins/download-information-from-xlsx-data-files/${publicationYear}/${publication.slug}/01Kbp1%20Money%20and%20Banking%20${publication.label}%20${publicationYear}.zip`);
+    year = publicationYear;
+    month = publication.month - 3;
+    if (month < 0) { month += 12; year -= 1; }
+  }
+  return urls;
+}
+
+export function bokMortgageUrl(series: string, collectedAt: string): string {
+  const end = collectedAt.slice(0, 7).replace('-', '');
+  const startDate = new Date(Date.UTC(Number(collectedAt.slice(0, 4)), Number(collectedAt.slice(5, 7)) - 10, 1));
+  const start = `${startDate.getUTCFullYear()}${String(startDate.getUTCMonth() + 1).padStart(2, '0')}`;
+  return `${MORTGAGE_FETCH_URLS.bok}/${start}/${end}/${series}`;
+}
+
+export function bokHistoryUrls(series: string, collectedAt: string, years = 5): string[] {
+  const end = new Date(Date.UTC(Number(collectedAt.slice(0, 4)), Number(collectedAt.slice(5, 7)) - 1, 1));
+  const start = new Date(Date.UTC(end.getUTCFullYear() - years, end.getUTCMonth(), 1));
+  const urls: string[] = [];
+  let cursor = new Date(start);
+  while (cursor <= end) {
+    const windowStart = `${cursor.getUTCFullYear()}${String(cursor.getUTCMonth() + 1).padStart(2, '0')}`;
+    const windowEndDate = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 9, 1));
+    const capped = windowEndDate > end ? end : windowEndDate;
+    const windowEnd = `${capped.getUTCFullYear()}${String(capped.getUTCMonth() + 1).padStart(2, '0')}`;
+    urls.push(`${MORTGAGE_FETCH_URLS.bok}/${windowStart}/${windowEnd}/${series}`);
+    cursor = new Date(Date.UTC(capped.getUTCFullYear(), capped.getUTCMonth() + 1, 1));
+  }
+  return urls;
+}
+
+export function bcbHistoryUrl(series: string, collectedAt: string, years = 5): string {
+  const end = collectedAt.slice(0, 10).split('-');
+  const startYear = Number(collectedAt.slice(0, 4)) - years;
+  return `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${series}/dados?formato=json&dataInicial=01/01/${startYear}&dataFinal=${end[2]}/${end[1]}/${end[0]}`;
+}
+
 async function fetchText(url: string, init: RequestInit = {}): Promise<string> {
   const response = await fetch(url, { ...init, headers: { 'user-agent': UA, accept: '*/*', ...(init.headers ?? {}) }, signal: AbortSignal.timeout(25_000) });
   if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
   const text = await response.text();
   if (text.length < 40) throw new Error(`Malformed short response (${text.length} bytes)`);
   return text;
+}
+
+async function fetchBuffer(url: string): Promise<Buffer> {
+  const response = await fetch(url, { headers: { 'user-agent': UA, accept: '*/*' }, signal: AbortSignal.timeout(40_000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (buffer.length < 40) throw new Error(`Malformed short response (${buffer.length} bytes)`);
+  return buffer;
 }
 
 async function collectOne(source: string, run: () => Promise<MortgageRateQuote[]>): Promise<MortgageCollectorResult> {
@@ -640,7 +1052,30 @@ export async function collectMortgageRates(collectedAt = new Date().toISOString(
     collectOne('bank-of-england', async () => parseBankOfEngland(await fetchText(MORTGAGE_FETCH_URLS.boe), collectedAt)),
     collectOne('bank-of-canada', async () => parseBankOfCanada(await fetchText(MORTGAGE_FETCH_URLS.boc), collectedAt)),
     collectOne('rba', async () => parseRba(await fetchText(MORTGAGE_FETCH_URLS.rba), collectedAt)),
-    collectOne('statistics-norway', async () => parseStatisticsNorway(await fetchText(MORTGAGE_FETCH_URLS.ssb, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(SSB_MORTGAGE_QUERY) }), collectedAt))
+    collectOne('statistics-norway', async () => parseStatisticsNorway(await fetchText(MORTGAGE_FETCH_URLS.ssb, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(SSB_MORTGAGE_QUERY) }), collectedAt)),
+    collectOne('banco-central-brasil', async () => parseBancoCentralBrasil({
+      '20774': await fetchText(MORTGAGE_FETCH_URLS.bcb20774),
+      '20772': await fetchText(MORTGAGE_FETCH_URLS.bcb20772),
+      '20773': await fetchText(MORTGAGE_FETCH_URLS.bcb20773)
+    }, collectedAt)),
+    collectOne('banco-de-mexico', async () => parseBancoDeMexico(await fetchText(MORTGAGE_FETCH_URLS.banxico), collectedAt)),
+    collectOne('bcrp', async () => parseBcrp(await fetchText(MORTGAGE_FETCH_URLS.bcrp), collectedAt)),
+    collectOne('bank-of-korea', async () => parseBankOfKorea({
+      BECBLA0302: await fetchText(bokMortgageUrl('BECBLA0302', collectedAt)),
+      BECBLA030201: await fetchText(bokMortgageUrl('BECBLA030201', collectedAt)),
+      BECBLA030202: await fetchText(bokMortgageUrl('BECBLA030202', collectedAt))
+    }, collectedAt)),
+    collectOne('south-african-reserve-bank', async () => {
+      const errors: string[] = [];
+      for (const url of sarbMoneyBankingZipUrls(collectedAt)) {
+        try {
+          return parseSouthAfricanReserveBank(await fetchBuffer(url), collectedAt);
+        } catch (error) {
+          errors.push(`${url}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+      throw new Error(errors.join('; ') || 'South African Reserve Bank mortgage archive unavailable');
+    })
   ]);
   const quotes = results.flatMap((result) => result.quotes)
     .sort((a, b) => a.country.localeCompare(b.country) || a.source.localeCompare(b.source) || a.product.localeCompare(b.product));
@@ -651,4 +1086,4 @@ export async function writeMortgageSnapshot(path = defaultMortgageSnapshotPath()
   return writeValidatedRatesSnapshot('mortgage_rate', collectMortgageRates, path);
 }
 
-export const mortgageCollectorInternals = { parseEcbMir, parseFreddieMac, parseBankOfEngland, parseBankOfCanada, parseRba, parseStatisticsNorway };
+export const mortgageCollectorInternals = { parseEcbMir, parseFreddieMac, parseBankOfEngland, parseBankOfCanada, parseRba, parseStatisticsNorway, parseBancoCentralBrasil, parseBancoDeMexico, parseBcrp, parseBankOfKorea, parseSouthAfricanReserveBank };

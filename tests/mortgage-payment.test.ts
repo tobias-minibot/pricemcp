@@ -93,7 +93,7 @@ describe('mortgage payment helpers', () => {
     const estimate = estimateMortgagePayment(300000, 30, selected!);
     expect(estimate?.monthly).toBeCloseTo(2038.395, 2);
     expect(estimate?.currency).toBe('USD');
-    expect(storedMortgageQuotesForCountry(snapshot, 'JP')).toEqual([]);
+    expect(storedMortgageQuotesForCountry(snapshot, 'NG')).toEqual([]);
   });
 });
 
@@ -155,10 +155,10 @@ describe('mortgage payment consumer view', () => {
     expect(fromRateField.body).toContain('2-year fixed mortgage, 75% LTV');
     expect(fromRateField.body).toContain('quoted average');
 
-    const missing = await app.inject({ url: '/payment?country=JP&amount=300000&years=30' });
-    expect(missing.body).toContain('No stored official mortgage rate is available for Japan');
+    const missing = await app.inject({ url: '/payment?country=NG&amount=300000&years=30' });
+    expect(missing.body).toContain('No stored official mortgage rate is available for Nigeria');
     expect(missing.body).toContain('PriceMCP does not invent missing rates');
-    expect(missing.body).toContain('<option value="JP" selected>Japan</option>');
+    expect(missing.body).toContain('<option value="NG" selected>Nigeria</option>');
     expect(missing.body).toContain('No stored official mortgage rate for this country');
     expect(missing.body).not.toContain('Estimated monthly payment');
 

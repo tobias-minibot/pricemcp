@@ -22,15 +22,22 @@ import {
 } from './inflation-collectors.js';
 import { loadInflationSnapshot } from './inflation-snapshot.js';
 import {
+  BCB_SERIES,
   BOC_SERIES,
   BOE_SERIES,
+  BOK_SERIES,
   COUNTRY_NAMES,
   ECB_FIXATION,
   MORTGAGE_FETCH_URLS,
   MORTGAGE_SOURCES,
   PREFERRED_CURRENCY,
   RBA_SERIES,
-  SSB_PRODUCTS
+  SARB_SERIES,
+  SSB_PRODUCTS,
+  bcbHistoryUrl,
+  bokHistoryUrls,
+  sarbMoneyBankingZipUrls,
+  southAfricanReserveBankObservations
 } from './mortgage-collectors.js';
 import { loadMortgageSnapshot } from './mortgage-snapshot.js';
 import { defaultRateHistorySnapshotPath } from './rate-history-snapshot.js';
@@ -73,6 +80,8 @@ export const RATE_HISTORY_FETCH_URLS = {
   bocMortgage: 'https://www.bankofcanada.ca/valet/observations/V80691333,V80691334,V80691335/json?start_date=',
   rbaMortgage: MORTGAGE_FETCH_URLS.rba,
   ssb: MORTGAGE_FETCH_URLS.ssb,
+  banxico: MORTGAGE_FETCH_URLS.banxico,
+  bcrp: MORTGAGE_FETCH_URLS.bcrp,
   eurostatHicp: 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?format=JSON&lang=EN&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=120',
   oecdC2018: INFLATION_FETCH_URLS.oecdC2018,
   oecdLegacy: INFLATION_FETCH_URLS.oecdLegacy,
@@ -542,6 +551,117 @@ export function parseStatisticsNorwayHistory(payload: string, collectedAt: strin
   return map;
 }
 
+const mortgageSlug = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+function bcbHistoryDate(value: string): string {
+  const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) throw new Error(`Unparseable Banco Central do Brasil date: ${value}`);
+  return monthEnd(`${match[3]}-${match[2]}`);
+}
+
+function namedMonthEnd(value: string): string {
+  const months: Record<string, string> = {
+    Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12',
+    Ene: '01', Abr: '04', Ago: '08', Dic: '12'
+  };
+  const match = value.trim().match(/^([A-Za-z]{3})\.? ?(\d{4})$/);
+  if (!match || !months[match[1]!]) throw new Error(`Unparseable month: ${value}`);
+  return monthEnd(`${match[2]}-${months[match[1]!]}`);
+}
+
+export function parseBancoCentralBrasilHistory(payloads: Record<string, string>, collectedAt: string): PointMap {
+  const map: PointMap = new Map();
+  for (const [series, spec] of Object.entries(BCB_SERIES)) {
+    const payload = payloads[series];
+    if (!payload) continue;
+    const rows = JSON.parse(payload) as Array<{ data?: string; valor?: string }>;
+    if (!Array.isArray(rows)) throw new Error(`Banco Central do Brasil series ${series} history malformed`);
+    const id = `mortgage:banco-central-brasil:BR:${mortgageSlug(spec.product)}`;
+    for (const row of rows) {
+      const rate = Number(row.valor);
+      if (!row.data || !Number.isFinite(rate) || rate <= 0) continue;
+      const observed = bcbHistoryDate(row.data);
+      if (!withinYears(Number(observed.slice(0, 4)), collectedAt, MORTGAGE_HISTORY_YEARS)) continue;
+      addPoint(map, id, observed, rate);
+    }
+  }
+  if (![...map.values()].some((points) => points.length)) throw new Error('Banco Central do Brasil history contained no housing-finance rates');
+  return map;
+}
+
+export function parseBancoDeMexicoHistory(html: string, collectedAt: string): PointMap {
+  const table = html.match(/id="tablaObservaciones_[^"]*SF43426"[\s\S]*?<\/table>/);
+  if (!table) throw new Error('Banco de México history missing the average nominal mortgage series');
+  const months = [...table[0].matchAll(/<th[^>]*>\s*([A-Za-z]{3} \d{4})\s*<\/th>/g)].map((match) => match[1]!);
+  const values = [...table[0].matchAll(/tdObservacion[^>]*>\s*([0-9]+(?:\.[0-9]+)?)\s*</g)].map((match) => Number(match[1]));
+  if (!months.length || months.length !== values.length) throw new Error('Banco de México mortgage history table was malformed');
+  const map: PointMap = new Map();
+  const id = 'mortgage:banco-de-mexico:MX:standard-15-year-fixed-rate-peso-mortgage-average-nominal-rate';
+  for (let i = 0; i < months.length; i++) {
+    const rate = values[i]!;
+    if (!Number.isFinite(rate) || rate <= 0) continue;
+    const observed = namedMonthEnd(months[i]!);
+    if (!withinYears(Number(observed.slice(0, 4)), collectedAt, MORTGAGE_HISTORY_YEARS)) continue;
+    addPoint(map, id, observed, rate);
+  }
+  if (![...map.values()].some((points) => points.length)) throw new Error('Banco de México history contained no mortgage rates');
+  return map;
+}
+
+export function parseBcrpHistory(payload: string, collectedAt: string): PointMap {
+  const data = JSON.parse(payload) as { periods?: Array<{ name?: string; values?: string[] }> };
+  if (!Array.isArray(data.periods) || !data.periods.length) throw new Error('BCRP history contained no observations');
+  const map: PointMap = new Map();
+  const id = 'mortgage:bcrp:PE:bank-mortgage-loans-in-soles-average-rate';
+  for (const period of data.periods) {
+    const rate = Number(period.values?.[0]);
+    if (!period.name || !Number.isFinite(rate) || rate <= 0) continue;
+    const observed = namedMonthEnd(period.name);
+    if (!withinYears(Number(observed.slice(0, 4)), collectedAt, MORTGAGE_HISTORY_YEARS)) continue;
+    addPoint(map, id, observed, rate);
+  }
+  if (![...map.values()].some((points) => points.length)) throw new Error('BCRP history contained no mortgage rates');
+  return map;
+}
+
+export function parseBankOfKoreaHistory(payloads: Record<string, string>, collectedAt: string): PointMap {
+  const map: PointMap = new Map();
+  for (const [series, spec] of Object.entries(BOK_SERIES)) {
+    const payload = payloads[series];
+    if (!payload) continue;
+    const data = JSON.parse(payload) as { StatisticSearch?: { row?: Array<{ TIME?: string; DATA_VALUE?: string }> } };
+    const rows = data.StatisticSearch?.row;
+    if (!Array.isArray(rows)) throw new Error(`Bank of Korea series ${series} history malformed`);
+    const id = `mortgage:bank-of-korea:KR:${mortgageSlug(spec.product)}`;
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const rate = Number(row.DATA_VALUE);
+      const match = row.TIME?.match(/^(\d{4})(\d{2})$/);
+      if (!match || !Number.isFinite(rate) || rate <= 0) continue;
+      const observed = monthEnd(`${match[1]}-${match[2]}`);
+      if (!withinYears(Number(observed.slice(0, 4)), collectedAt, MORTGAGE_HISTORY_YEARS) || seen.has(observed)) continue;
+      seen.add(observed);
+      addPoint(map, id, observed, rate);
+    }
+  }
+  if (![...map.values()].some((points) => points.length)) throw new Error('Bank of Korea history contained no housing-loan rates');
+  return map;
+}
+
+export function parseSouthAfricanReserveBankHistory(zipBytes: Buffer, collectedAt: string): PointMap {
+  const observations = southAfricanReserveBankObservations(zipBytes);
+  const map: PointMap = new Map();
+  for (const [series, spec] of Object.entries(SARB_SERIES)) {
+    const id = `mortgage:south-african-reserve-bank:ZA:${mortgageSlug(spec.product)}`;
+    for (const row of observations[series] ?? []) {
+      if (!withinYears(Number(row.observed_on.slice(0, 4)), collectedAt, MORTGAGE_HISTORY_YEARS)) continue;
+      addPoint(map, id, row.observed_on, row.rate);
+    }
+  }
+  if (![...map.values()].some((points) => points.length)) throw new Error('South African Reserve Bank history contained no household mortgage rates');
+  return map;
+}
+
 export function parseEurostatHicpHistory(payload: string, collectedAt: string): PointMap {
   const data = JSON.parse(payload) as {
     id?: string[];
@@ -742,6 +862,14 @@ export function parseEurostatPriceLevelHistory(payload: string, collectedAt: str
   return map;
 }
 
+async function fetchBuffer(url: string): Promise<Buffer> {
+  const response = await fetch(url, { headers: { 'user-agent': UA, accept: '*/*' }, signal: AbortSignal.timeout(60_000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (buffer.length < 40) throw new Error(`Malformed short response (${buffer.length} bytes)`);
+  return buffer;
+}
+
 async function fetchText(url: string, init: RequestInit = {}): Promise<string> {
   let lastError: Error | undefined;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -880,7 +1008,37 @@ export async function collectRateHistory(collectedAt = new Date().toISOString())
     collectOne('bank-of-england', async () => parseBankOfEnglandHistory(await fetchText(`${RATE_HISTORY_FETCH_URLS.boe}${boeFrom(collectedAt)}&Dateto=now&SeriesCodes=CFMZ6JM,CFMZ6JV,CFMZ6JO,CFMZ6K6,CFMZ6KA,CFMZ6K8,IUMBV34,IUMBV42,IUMB482,IUMZICQ,IUMTLMV&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N`), collectedAt)),
     collectOne('bank-of-canada-mortgage', async () => parseBankOfCanadaMortgageHistory(await fetchText(`${RATE_HISTORY_FETCH_URLS.bocMortgage}${yearsAgoDate(collectedAt, MORTGAGE_HISTORY_YEARS)}`), collectedAt)),
     collectOne('rba-mortgage', async () => parseRbaMortgageHistory(await fetchText(RATE_HISTORY_FETCH_URLS.rbaMortgage), collectedAt)),
-    collectOne('statistics-norway', async () => parseStatisticsNorwayHistory(await fetchText(RATE_HISTORY_FETCH_URLS.ssb, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(SSB_MORTGAGE_HISTORY_QUERY) }), collectedAt))
+    collectOne('statistics-norway', async () => parseStatisticsNorwayHistory(await fetchText(RATE_HISTORY_FETCH_URLS.ssb, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(SSB_MORTGAGE_HISTORY_QUERY) }), collectedAt)),
+    collectOne('banco-central-brasil', async () => parseBancoCentralBrasilHistory({
+      '20774': await fetchText(bcbHistoryUrl('20774', collectedAt, MORTGAGE_HISTORY_YEARS)),
+      '20772': await fetchText(bcbHistoryUrl('20772', collectedAt, MORTGAGE_HISTORY_YEARS)),
+      '20773': await fetchText(bcbHistoryUrl('20773', collectedAt, MORTGAGE_HISTORY_YEARS))
+    }, collectedAt)),
+    collectOne('banco-de-mexico', async () => parseBancoDeMexicoHistory(await fetchText(RATE_HISTORY_FETCH_URLS.banxico), collectedAt)),
+    collectOne('bcrp', async () => parseBcrpHistory(await fetchText(RATE_HISTORY_FETCH_URLS.bcrp), collectedAt)),
+    collectOne('bank-of-korea', async () => {
+      const payloads: Record<string, string> = {};
+      for (const series of Object.keys(BOK_SERIES)) {
+        const rows: Array<{ TIME?: string; DATA_VALUE?: string }> = [];
+        for (const url of bokHistoryUrls(series, collectedAt, MORTGAGE_HISTORY_YEARS)) {
+          const data = JSON.parse(await fetchText(url)) as { StatisticSearch?: { row?: Array<{ TIME?: string; DATA_VALUE?: string }> } };
+          rows.push(...(data.StatisticSearch?.row ?? []));
+        }
+        payloads[series] = JSON.stringify({ StatisticSearch: { row: rows } });
+      }
+      return parseBankOfKoreaHistory(payloads, collectedAt);
+    }),
+    collectOne('south-african-reserve-bank', async () => {
+      const errors: string[] = [];
+      for (const url of sarbMoneyBankingZipUrls(collectedAt)) {
+        try {
+          return parseSouthAfricanReserveBankHistory(await fetchBuffer(url), collectedAt);
+        } catch (error) {
+          errors.push(`${url}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+      throw new Error(errors.join('; ') || 'South African Reserve Bank mortgage archive unavailable');
+    })
   ]);
 
   const inflationResults = await Promise.all([
@@ -950,6 +1108,13 @@ export const rateHistoryCollectorInternals = {
   parseBankOfCanadaMortgageHistory,
   parseRbaMortgageHistory,
   parseStatisticsNorwayHistory,
+  parseBancoCentralBrasilHistory,
+  parseBancoDeMexicoHistory,
+  parseBcrpHistory,
+  parseBankOfKoreaHistory,
+  parseSouthAfricanReserveBankHistory,
+  bcbHistoryUrl,
+  bokHistoryUrls,
   parseEurostatHicpHistory,
   parseOecdCpiHistory,
   parseOnsHistory,
