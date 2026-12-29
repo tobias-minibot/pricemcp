@@ -75,3 +75,7 @@ Anyone can now open one country page and see that country’s official mortgage 
 ## p19 — Let people find a country by its currency
 
 Anyone can now type a currency name or code, such as yen or EUR, on the rates home screen and the dollar-worth screen and reach the countries that use that currency. Matching countries stay listed without ranking one above another, each figure still shows its source and date, and PriceMCP does not invent a missing rate.
+
+## p20 — Explain rate labels in plain language
+
+Anyone can now open a short guide that explains the labels already shown on rates, such as fixed or variable, national average versus a lender offer, headline CPI year over year, and a purchasing-power price level. The guide is written in everyday language, keeps the same source-and-date approach as the rest of the rates app, and does not give personalized financial advice.

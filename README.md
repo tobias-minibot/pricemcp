@@ -14,6 +14,7 @@ The same stored figures are available to AI agents over MCP. PriceMCP does not i
 - Estimate a monthly mortgage payment from a selected country’s stored official rate. The result is labeled as an estimate, not a lender offer.
 - Enter a US dollar amount and see what it is worth in purchasing power in each country. That figure is a national comparison, not a precise personal budget.
 - Follow favorite countries and currencies in the browser. Favorites stay on that device. No account is needed.
+- Open a short plain-language guide that explains the labels already shown on rates, such as fixed or variable, national average versus a lender offer, headline CPI year over year, and a purchasing-power price level.
 
 Each mortgage rate is labeled by term or product, whether it is fixed or variable, and whether it is a national average, lender survey, posted rate, or quoted average. A central-bank policy rate is never shown as a mortgage rate.
 
@@ -61,6 +62,7 @@ npm run collect:history
 - `/payment` mortgage payment estimate
 - `/convert` currency converter
 - `/dollar` what a US dollar is worth in purchasing power
+- `/guide` plain-language guide to the labels shown on rates
 - `/rates/...` shareable page for one official figure, with history
 - `/developer` MCP onboarding, examples, and source attribution
 

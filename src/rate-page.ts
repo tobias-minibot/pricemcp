@@ -144,6 +144,13 @@ function pageDescription(quote: RateQuote, details: { figure: string; labels: st
   return `${details.figure}. ${details.measure} ${quote.source_name}, ${date}.`;
 }
 
+function guideHref(quote: RateQuote): string {
+  if (quote.kind === 'mortgage_rate') return '/guide#mortgages';
+  if (quote.kind === 'exchange_rate') return '/guide#exchange';
+  if (quote.kind === 'inflation') return '/guide#inflation';
+  return '/guide#cost-of-living';
+}
+
 function quoteDetails(quote: RateQuote): { kicker: string; title: string; figure: string; labels: string; measure: string } {
   if (quote.kind === 'exchange_rate') {
     const item = quote as ExchangeRateQuote;
@@ -219,7 +226,7 @@ ${consumerNavCss}
 function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}): string {
   return `<!doctype html><html lang="en"><head>${consumerHead({ title, description, path: context.path || path, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 ${body}
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. Charts use only observations the source published. This is general information, not personal financial advice.</footer>
 ${favoritesClientScript}
@@ -250,6 +257,7 @@ export function ratePage(quote: RateQuote, history: RateHistorySnapshot, snapsho
 <p class="figure">${esc(details.figure)}</p>
 <p class="label">${esc(details.labels)}</p>
 <p class="measure">${esc(details.measure)}</p>
+<p class="history-link"><a href="${esc(guideHref(quote))}">What these labels mean</a></p>
 ${sourceBlock(quote)}
 ${freshness}
 ${followControls(quote)}

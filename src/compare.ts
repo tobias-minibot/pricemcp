@@ -645,7 +645,7 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
   const sharePath = context.path || `/compare?kind=${kind}`;
   return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Compare countries and currencies — PriceMCP', description: 'Compare official mortgage rates, inflation, cost of living, or currencies side by side. Every figure keeps its source, date, and terms.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Side-by-side official figures</p>

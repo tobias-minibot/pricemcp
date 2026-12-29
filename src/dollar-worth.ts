@@ -226,7 +226,7 @@ export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery
 
   return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'What a dollar is worth — PriceMCP', description: 'Enter a US dollar amount and see what it is worth in purchasing power in each country. Every figure keeps its source, year, and measure.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#cost-of-living">Cost of living</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#cost-of-living">Cost of living</a></nav></div></header>
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Purchasing power by country</p>
@@ -253,7 +253,7 @@ ${snapshotFreshnessHtml(snapshot)}
 </form>
 <div class="explain">
 <h2>What this number means</h2>
-<p>If one US dollar is worth $1.45 of purchasing power in a country, then ${esc(formatUsd(exampleAmount))} is worth ${esc(formatUsd(exampleWorth))} there compared with the United States. This is not a currency conversion. Each figure uses a purchasing-power parity price level for the year on that card${yearText ? `, from official data for ${esc(yearText)}` : ''}. It is a national comparison, not a precise personal budget, and not financial advice.</p>
+<p>If one US dollar is worth $1.45 of purchasing power in a country, then ${esc(formatUsd(exampleAmount))} is worth ${esc(formatUsd(exampleWorth))} there compared with the United States. This is not a currency conversion. Each figure uses a purchasing-power parity price level for the year on that card${yearText ? `, from official data for ${esc(yearText)}` : ''}. It is a national comparison, not a precise personal budget, and not financial advice. Read <a href="/guide#cost-of-living">what these labels mean</a>.</p>
 </div>
 ${resultNote}
 ${sharePanel(sharePath, 'Share this page', 'Anyone with this link can open the same purchasing-power figures, with source, year, and measure.', context.origin)}

@@ -12,6 +12,7 @@ import { consumerHomePage } from './consumer-home.js';
 import { countryPage, missingCountryPage } from './country-page.js';
 import { developerPage as ratesDeveloperPage } from './developer.js';
 import { comparePage } from './compare.js';
+import { rateGuidePage } from './rate-guide.js';
 import { dollarWorthPage } from './dollar-worth.js';
 import { currencyConvertPage } from './currency-convert.js';
 import { mortgagePaymentPage } from './mortgage-payment.js';
@@ -126,6 +127,9 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   app.get('/compare',async(req,reply)=>{
     const query=req.query as {kind?:string;c1?:string;c2?:string;c3?:string;c4?:string;countries?:string;currencies?:string;base?:string};
     reply.type('text/html').send(comparePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},query,pageContext(req)));
+  });
+  app.get('/guide',async(req,reply)=>{
+    reply.type('text/html').send(rateGuidePage(pageContext(req)));
   });
   const rateSnapshots=()=>({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()});
   app.get('/country/:code',async(req,reply)=>{

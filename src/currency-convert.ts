@@ -301,7 +301,7 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
   const sharePath = context.path || '/convert';
   return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Currency converter — PriceMCP', description: 'Convert an amount with the latest stored official exchange rate. Every conversion shows the source and date of that rate.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Official exchange rates</p>

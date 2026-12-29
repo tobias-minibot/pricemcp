@@ -34,6 +34,8 @@ describe('consumer rates home screen', () => {
     expect(page.body).toContain('href="/convert"');
     expect(page.body).toContain('href="/payment"');
     expect(page.body).toContain('href="/compare"');
+    expect(page.body).toContain('href="/guide"');
+    expect(page.body).toContain('What the labels mean');
     expect(page.body).toContain('Compare countries');
     expect(page.body).toContain('Your favorites');
     expect(page.body).toContain('Follow a country or currency to see it first when you come back');

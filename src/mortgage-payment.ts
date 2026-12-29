@@ -421,7 +421,7 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
   const sharePath = context.path || '/payment';
   return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Mortgage payment calculator — PriceMCP', description: "Estimate a monthly mortgage payment with a selected country's stored official rate. The result is labeled as an estimate and explains what the rate represents.", path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#mortgages">Mortgage rates</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#mortgages">Mortgage rates</a></nav></div></header>
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Official mortgage rates</p>
@@ -440,7 +440,7 @@ ${errors.length ? `<p class="error" id="payment-error" role="alert">${esc(errors
 ${snapshotFreshnessHtml(snapshot)}
 <div class="explain">
 <h2>What this estimate uses</h2>
-<p>The calculator uses a stored official mortgage rate for the country you chose. Each rate keeps its source, date, and terms, and is labeled by term or product, whether it is fixed or variable, and whether it is a national average, survey, posted rate, or quoted average. A central-bank policy rate is never used as a mortgage rate. PriceMCP does not invent a missing rate.</p>
+<p>The calculator uses a stored official mortgage rate for the country you chose. Each rate keeps its source, date, and terms, and is labeled by term or product, whether it is fixed or variable, and whether it is a national average, survey, posted rate, or quoted average. A central-bank policy rate is never used as a mortgage rate. PriceMCP does not invent a missing rate. Read <a href="/guide#mortgages">what these labels mean</a>.</p>
 <p>The monthly figure is a standard principal-and-interest estimate. It is not a personal mortgage offer, not a complete housing cost, and not financial advice. Confirm details with the original source and a lender before making a decision.</p>
 </div>
 ${resultNote}
