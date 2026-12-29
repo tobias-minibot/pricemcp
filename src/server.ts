@@ -9,6 +9,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { openDatabase, seed, searchProducts, getProduct, getOffers, bestPrice, bestPrices, history, health, recordCollection, listFeaturedProducts, listCatalog } from './db.js';
 import { createMcpServer } from './mcp.js';
 import { consumerHomePage } from './consumer-home.js';
+import { countryPage, missingCountryPage } from './country-page.js';
 import { developerPage as ratesDeveloperPage } from './developer.js';
 import { comparePage } from './compare.js';
 import { dollarWorthPage } from './dollar-worth.js';
@@ -127,6 +128,12 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
     reply.type('text/html').send(comparePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},query,pageContext(req)));
   });
   const rateSnapshots=()=>({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()});
+  app.get('/country/:code',async(req,reply)=>{
+    const code=String((req.params as {code?:string}).code||'');
+    const page=countryPage(rateSnapshots(),code,pageContext(req));
+    if(!page)return reply.code(404).type('text/html').send(missingCountryPage(code,pageContext(req)));
+    reply.type('text/html').send(page);
+  });
   app.get('/rates/fx/:source/:base/:quote',async(req,reply)=>{
     const quote=findQuoteForPath(rateSnapshots(),'fx',req.params as Record<string,string>);
     if(!quote)return reply.code(404).type('text/html').send(missingRatePage(pageContext(req)));

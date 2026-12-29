@@ -45,6 +45,8 @@ describe('consumer rates home screen', () => {
     expect(page.body).toContain('Convert currency');
     expect(page.body).toContain('Mortgage payment');
     expect(page.body).toContain('What a dollar is worth');
+    expect(page.body).toContain('href="/country/US"');
+    expect(page.body).toContain('See rates for United States together');
     expect(page.body).toContain('not a precise personal budget');
     expect(page.body).toContain('not personal financial advice');
     expect(page.body).not.toContain('What do you need?');
@@ -58,6 +60,8 @@ describe('consumer rates home screen', () => {
     const japan = await app.inject({ url: '/?q=Japan' });
     expect(japan.statusCode).toBe(200);
     expect(japan.body).toContain('Japan');
+    expect(japan.body).toContain('href="/country/JP"');
+    expect(japan.body).toContain('Open one country to see its rates together');
     expect(japan.body).toContain('USD → JPY');
     expect(japan.body).toContain('What 1 US dollar is worth here');
     expect(japan.body).toContain('What this measures');

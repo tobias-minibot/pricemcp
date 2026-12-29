@@ -74,7 +74,7 @@ describe('sharing and accessibility', () => {
 
   it('adds skip links, live status, and shareable tool pages without inventing rates', async () => {
     const app = buildApp(setup(), { readOnly: true });
-    const pages = ['/', '/dollar', '/convert', '/payment', '/compare', '/developer'];
+    const pages = ['/', '/country/JP', '/dollar', '/convert', '/payment', '/compare', '/developer'];
     for (const url of pages) {
       const page = await app.inject({ url, headers: { host: 'pricemcp.test' } });
       expect(page.statusCode).toBe(200);

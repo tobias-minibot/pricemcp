@@ -7,6 +7,7 @@ The same stored figures are available to AI agents over MCP. PriceMCP does not i
 ## What you can do
 
 - Search a country or currency on the home screen and see published mortgage rates, exchange rates, inflation, and cost of living.
+- Open a country page to see that country’s official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power.
 - Open any figure to see what it measures, the official source, the observation date, and how that published number has changed.
 - Compare several countries or currencies side by side. Mortgage comparisons flag when the underlying figures are not the same kind of rate.
 - Convert an amount with a stored official exchange rate. If no stored quote covers the pair, PriceMCP says so instead of inventing a cross rate.
@@ -55,6 +56,7 @@ npm run collect:history
 ## Pages
 
 - `/` worldwide rates home screen
+- `/country/JP` one country’s official rates together, with missing figures labeled instead of invented
 - `/compare` side-by-side country and currency comparison
 - `/payment` mortgage payment estimate
 - `/convert` currency converter

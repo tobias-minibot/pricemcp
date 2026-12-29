@@ -296,7 +296,7 @@ export const favoritesClientScript = `<script>
       if(!addFigure(card,'Inflation',entry.inflation))addText(card,'p','No stored official inflation figure is available for this country. PriceMCP does not invent missing rates.','favorite-missing');
       if(!addFigure(card,'What 1 US dollar is worth here',entry.cost))addText(card,'p','No stored official cost-of-living figure is available for this country. PriceMCP does not invent missing figures.','favorite-missing');
       const search=document.createElement('a');
-      search.href='/?q='+encodeURIComponent(entry.name||code);
+      search.href='/country/'+encodeURIComponent(code);
       search.textContent='See all rates for '+(entry.name||code);
       const searchWrap=document.createElement('p');
       searchWrap.className='history-link';

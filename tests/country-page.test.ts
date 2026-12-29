@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { openDatabase, seed } from '../src/db.js';
+import { buildApp } from '../src/server.js';
+import { loadCostOfLivingSnapshot } from '../src/cost-of-living-snapshot.js';
+import { loadFxSnapshot } from '../src/fx-snapshot.js';
+import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
+import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
+import { countryPage, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
+import { costOfLivingQuotes, inflationQuotes, mortgageQuotes } from '../src/rates.js';
+
+const setup = () => {
+  const db = openDatabase(':memory:');
+  seed(db);
+  return db;
+};
+
+const snapshots = () => ({
+  fx: loadFxSnapshot(),
+  mortgages: loadMortgageSnapshot(),
+  inflation: loadInflationSnapshot(),
+  costOfLiving: loadCostOfLivingSnapshot()
+});
+
+describe('country rates page', () => {
+  it('shows one country’s official mortgage, dollar exchange rate, inflation, cost of living, and dollar worth together', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const usMortgage = mortgageQuotes(data.mortgages).find((quote) => quote.country === 'US' && quote.term_months === 360)!;
+    const usInflation = inflationQuotes(data.inflation).find((quote) => quote.country === 'US' && quote.source === 'oecd')!;
+    const usCost = costOfLivingQuotes(data.costOfLiving).find((quote) => quote.country === 'US' && quote.source === 'world-bank')!;
+    const page = await app.inject({ url: '/country/US', headers: { host: 'pricemcp.test' } });
+
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('United States');
+    expect(page.body).toContain('Mortgage rates');
+    expect(page.body).toContain('Exchange rate against the US dollar');
+    expect(page.body).toContain('Inflation');
+    expect(page.body).toContain('Cost of living');
+    expect(page.body).toContain('What one US dollar is worth here');
+    expect(page.body).toContain(usMortgage.product);
+    expect(page.body).toContain('lender survey');
+    expect(page.body).toContain('fixed');
+    expect(page.body).toContain('not central-bank policy rates');
+    expect(page.body).toContain(usMortgage.source_name);
+    expect(page.body).toContain(usInflation.measure);
+    expect(page.body).toContain('year over year');
+    expect(page.body).toContain(usInflation.source_name);
+    expect(page.body).toContain(usCost.measure);
+    expect(page.body).toContain(`year ${usCost.period}`);
+    expect(page.body).toContain(usCost.source_name);
+    expect(page.body).toContain('What 1 US dollar is worth here');
+    expect(page.body).toContain('$1.00');
+    expect(page.body).toContain('not a precise personal budget');
+    expect(page.body).toContain('uses the US dollar');
+    expect(page.body).toContain('PriceMCP does not invent one');
+    expect(page.body).toContain('not personal financial advice');
+    expect(page.body).toContain('Skip to content');
+    expect(page.body).toContain('Share this country page');
+    expect(page.body).toContain('/rates/mortgage/freddie-mac/US/30-year-fixed-rate-mortgage');
+    expect(page.body).not.toContain('Bloomberg');
+    await app.close();
+  });
+
+  it('keeps source, date, and labels on Japan’s figures and says when a mortgage rate is missing', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const japanInflation = inflationQuotes(data.inflation).find((quote) => quote.country === 'JP' && quote.source === 'oecd')!;
+    const japanCost = costOfLivingQuotes(data.costOfLiving).find((quote) => quote.country === 'JP' && quote.source === 'world-bank')!;
+    const japanFx = usdExchangeQuotesForCurrency(data.fx, 'JPY');
+    expect(japanFx.length).toBeGreaterThan(0);
+    const page = await app.inject({ url: '/country/JP' });
+
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Japan');
+    expect(page.body).toContain('No stored official mortgage rate is available for Japan');
+    expect(page.body).toContain('PriceMCP does not invent a missing figure');
+    expect(page.body).toContain('USD → JPY');
+    expect(page.body).toContain(japanFx[0]!.source_name);
+    expect(page.body).toContain('quoted conversion, not a bank’s customer price');
+    expect(page.body).toContain(japanInflation.measure);
+    expect(page.body).toContain('year over year');
+    expect(page.body).toContain(japanInflation.source_name);
+    expect(page.body).toContain(japanCost.measure);
+    expect(page.body).toContain(`year ${japanCost.period}`);
+    expect(page.body).toContain(japanCost.source_name);
+    const worth = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(japanCost.usd_purchasing_power);
+    expect(page.body).toContain(worth);
+    expect(page.body).toContain('not a currency conversion');
+    expect(page.body).not.toContain('Freddie Mac');
+    await app.close();
+  });
+
+  it('labels German mortgage figures and lists stored euro quotes against the US dollar without inventing a cross rate', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const german = mortgageQuotes(data.mortgages).filter((quote) => quote.country === 'DE');
+    expect(german.length).toBeGreaterThan(0);
+    const euroQuotes = usdExchangeQuotesForCurrency(data.fx, 'EUR');
+    expect(euroQuotes.length).toBeGreaterThan(0);
+    const page = await app.inject({ url: '/country/DE' });
+
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Germany');
+    expect(page.body).toContain('national average');
+    expect(page.body).toContain(german[0]!.product);
+    expect(page.body).toContain(german[0]!.source_name);
+    expect(page.body).toMatch(/fixed|variable|mixed fixed and variable/);
+    for (const quote of euroQuotes) {
+      expect(page.body).toContain(`${quote.base} → ${quote.quote}`);
+      expect(page.body).toContain(quote.source_name);
+    }
+    expect(page.body).toContain('without ranking one above another');
+    await app.close();
+  });
+
+  it('says when a stored US dollar exchange rate is missing instead of inventing a cross rate', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    expect(usdExchangeQuotesForCurrency(data.fx, 'ARS')).toEqual([]);
+    const page = await app.inject({ url: '/country/AR' });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Argentina');
+    expect(page.body).toContain('No stored official exchange-rate quote against the US dollar is available for Argentina');
+    expect(page.body).toContain('does not invent a missing rate or a cross rate');
+    expect(page.body).toContain('No stored official mortgage rate is available for Argentina');
+    await app.close();
+  });
+
+  it('opens a country by name and returns a clear missing page for an unknown country', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    expect(resolveCountry(data, 'Japan')?.code).toBe('JP');
+    expect(resolveCountry(data, 'UK')?.code).toBe('GB');
+    expect(countryPage(data, 'Narnia')).toBeNull();
+
+    const named = await app.inject({ url: '/country/Japan' });
+    expect(named.statusCode).toBe(200);
+    expect(named.body).toContain('Japan');
+    expect(named.body).toContain('rel="canonical"');
+    expect(named.body).toContain('/country/JP');
+
+    const missing = await app.inject({ url: '/country/Narnia' });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).toContain('That country is not in the current snapshots');
+    expect(missing.body).toContain('does not invent a missing rate');
+    expect(missing.body).not.toContain('USD → JPY');
+    await app.close();
+  });
+});

@@ -11,6 +11,7 @@ import {
   type RatesSnapshot
 } from './rates.js';
 import { ratePath } from './rate-history.js';
+import { countryPath, knownCountries, type CountryIdentity } from './country-page.js';
 import {
   favoritesCatalogJson,
   favoritesClientScript,
@@ -186,8 +187,9 @@ function mortgageCard(quotes: MortgageRateQuote[], snapshot: RatesSnapshot) {
   const first = quotes[0]!;
   const search = quotes.map((quote) => [countrySearchText(quote.country, quote.country_name), quote.product, quote.loan_type, quote.rate_type, quote.figure_kind, quote.measure, quote.source_name].join(' ')).join(' ');
   return `<article class="rate-card" data-kind="mortgage" data-country="${esc(first.country)}" data-follow-kind="country" data-name="${esc(first.country_name)}" data-search="${esc(search)}">
-    <h3 class="place">${esc(first.country_name)}</h3>
+    <h3 class="place"><a href="${esc(countryPath(first.country))}">${esc(first.country_name)}</a></h3>
     ${quotes.map((quote) => mortgageQuote(quote, snapshot)).join('')}
+    <p class="history-link"><a href="${esc(countryPath(first.country))}">See rates for ${esc(first.country_name)} together</a></p>
     ${followRow(followButton('country', first.country, first.country_name))}
   </article>`;
 }
@@ -224,8 +226,9 @@ function inflationCard(quotes: InflationQuote[], snapshot: RatesSnapshot) {
   const first = quotes[0]!;
   const search = quotes.map((quote) => [countrySearchText(quote.country, quote.country_name), quote.index, quote.measure, quote.period, quote.source_name].join(' ')).join(' ');
   return `<article class="rate-card" data-kind="inflation" data-country="${esc(first.country)}" data-follow-kind="country" data-name="${esc(first.country_name)}" data-search="${esc(search)}">
-    <h3 class="place">${esc(first.country_name)}</h3>
+    <h3 class="place"><a href="${esc(countryPath(first.country))}">${esc(first.country_name)}</a></h3>
     ${quotes.map((quote) => inflationQuote(quote, snapshot)).join('')}
+    <p class="history-link"><a href="${esc(countryPath(first.country))}">See rates for ${esc(first.country_name)} together</a></p>
     ${followRow(followButton('country', first.country, first.country_name))}
   </article>`;
 }
@@ -245,8 +248,9 @@ function costCard(quotes: CostOfLivingQuote[], snapshot: RatesSnapshot) {
   const first = quotes[0]!;
   const search = quotes.map((quote) => [countrySearchText(quote.country, quote.country_name), quote.measure, quote.period, quote.source_name, 'purchasing power', 'cost of living'].join(' ')).join(' ');
   return `<article class="rate-card" data-kind="cost" data-country="${esc(first.country)}" data-follow-kind="country" data-name="${esc(first.country_name)}" data-search="${esc(search)}">
-    <h3 class="place">${esc(first.country_name)}</h3>
+    <h3 class="place"><a href="${esc(countryPath(first.country))}">${esc(first.country_name)}</a></h3>
     ${quotes.map((quote) => costQuote(quote, snapshot)).join('')}
+    <p class="history-link"><a href="${esc(countryPath(first.country))}">See rates for ${esc(first.country_name)} together</a></p>
     ${followRow(followButton('country', first.country, first.country_name))}
   </article>`;
 }
@@ -428,6 +432,12 @@ export function consumerHomePage(snapshots: ConsumerHomeSnapshots, query = '', c
   const inflationHits = inflation.filter((quote) => matchesQuery([countrySearchText(quote.country, quote.country_name), quote.index, quote.measure, quote.period, quote.source_name].join(' '), q));
   const costHits = cost.filter((quote) => matchesQuery([countrySearchText(quote.country, quote.country_name), quote.measure, quote.period, quote.source_name, 'purchasing power', 'cost of living'].join(' '), q));
   const matchCount = mortgageHits.length + fxHits.length + inflationHits.length + costHits.length;
+  const countryHits = q
+    ? knownCountries(snapshots).filter((country) => matchesQuery(countrySearchText(country.code, country.name), q))
+    : [];
+  const countryLinks = countryHits.length
+    ? `<p class="note" id="country-pages">Open one country to see its rates together: ${countryHits.slice(0, 8).map((country: CountryIdentity) => `<a href="${esc(countryPath(country.code))}">${esc(country.name)}</a>`).join(', ')}${countryHits.length > 8 ? ', and more on the country cards below' : ''}.</p>`
+    : '';
 
   const mortgageCards = groupByCountry(mortgageHits).map((quotes) => mortgageCard(quotes, snapshots.mortgages)).join('');
   const fxCards = fxHits.map((quote) => fxCard(quote, snapshots.fx, !q && quote.base !== 'USD' && quote.quote !== 'USD')).join('');
@@ -464,7 +474,7 @@ ${skipLink()}
 <section class="hero"><p class="kicker">Worldwide official rates</p><h1>Look up the rates that shape everyday money.</h1><p class="lead">Search a country or currency to compare mortgage rates, exchange rates, inflation, and what one US dollar is worth in purchasing power. Every figure shows its date and source.</p>
 <form class="search" action="/" method="get" role="search"><label class="visually-hidden" for="rate-search">Search a country or currency</label><input id="rate-search" name="q" value="${esc(q)}" placeholder="Country or currency, like Japan" autocomplete="off"><button type="submit">Search</button></form>
 <nav class="chips" aria-label="Jump to a rate type"><a class="chip" href="#favorites">Favorites</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="/compare">Compare countries</a><a class="chip" href="/payment">Mortgage payment</a><a class="chip" href="#currencies">Exchange rates</a><a class="chip" href="/convert">Convert currency</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="/dollar">What a dollar is worth</a></nav>
-${resultNote}${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}${glance}${favoritesHomeSection()}${sharePanel(sharePath, 'Share these rates', 'Anyone with this link can open the same official figures, with source and date.', context.origin)}</section>
+${resultNote}${countryLinks}${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}${glance}${favoritesHomeSection()}${sharePanel(sharePath, 'Share these rates', 'Anyone with this link can open the same official figures, with source and date.', context.origin)}</section>
 <div id="results">
 ${section('mortgages', 'Mortgage rates', 'These are published housing-loan figures, labeled by term, whether they are fixed or variable, and whether they are a national average, survey, or posted rate. They are not central-bank policy rates and not a personal mortgage offer. To estimate a monthly payment with a selected country’s stored rate, open <a href="/payment">the mortgage payment calculator</a>.', mortgageCards, mortgageEmpty, 'Browse all mortgage rates by country', Boolean(q))}
 ${section('currencies', 'Exchange rates', q ? 'Published currency quotes from official sources. Pairs are listed without ranking one source above another. To convert an amount, open <a href="/convert">the currency converter</a>.' : 'US dollar quotes are shown here so you can see common conversions quickly. Search a currency to see other published pairs. Sources are listed without ranking one above another. To convert an amount with a stored rate, open <a href="/convert">the currency converter</a>.', fxCards, fxEmpty, 'Browse US dollar exchange rates', Boolean(q))}

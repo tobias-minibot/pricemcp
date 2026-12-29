@@ -67,3 +67,7 @@ Anyone can now search, compare, convert, and estimate mortgage payments on the c
 ## p17 — Expand mortgage rate coverage beyond Europe
 
 Anyone can now look up official mortgage rates for Brazil, Mexico, Peru, South Korea, and South Africa, in addition to the earlier coverage in Europe, the United States, Canada, and Australia. Each figure keeps its source, date, and a plain-language label of what it measures, such as a national average housing-loan rate or a standard 15-year fixed mortgage indicator, and none of these figures is a central-bank policy rate. People can also open those rates to see how the published official numbers have changed over time.
+
+## p18 — Give each country one page with its rates together
+
+Anyone can now open one country page and see that country’s official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. Each figure keeps its source, date, and a label of what it measures, and a missing figure is stated clearly instead of being invented.

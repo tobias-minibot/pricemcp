@@ -115,6 +115,7 @@ describe('favorite countries and currencies', () => {
     expect(home.body).not.toContain('Bloomberg');
     expect(home.body).not.toContain('create an account');
     expect(favoritesClientScript).toContain('localStorage');
+    expect(favoritesClientScript).toContain("/country/'+encodeURIComponent(code)");
     expect(favoritesClientScript).not.toContain('fetch(');
 
     const japan = await app.inject({ url: '/?q=Japan' });
