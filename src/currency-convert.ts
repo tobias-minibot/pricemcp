@@ -2,6 +2,17 @@ import { webMcpClientScript } from './webmcp.js';
 import { exchangeQuotes, isIsoCurrency, type ExchangeRateQuote, type RatesSnapshot } from './rates.js';
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
+import { ratePath } from './rate-history.js';
+import {
+  brandMark,
+  consumerA11yCss,
+  consumerHead,
+  shareClientScript,
+  sharePanel,
+  skipLink,
+  sourceAnchor,
+  type ConsumerPageContext
+} from './consumer-chrome.js';
 
 export const DEFAULT_CONVERT_AMOUNT = 100;
 export const DEFAULT_FROM_CURRENCY = 'USD';
@@ -164,9 +175,7 @@ export function snapshotCurrencies(snapshot: RatesSnapshot): string[] {
 
 const sourceLine = (quote: ExchangeRateQuote) => {
   const safe = safeSourceUrl(quote.source_url);
-  const source = safe
-    ? `<a href="${esc(safe)}" target="_blank" rel="nofollow noopener">${esc(quote.source_name)}</a>`
-    : esc(quote.source_name);
+  const source = sourceAnchor(quote.source_name, safe);
   return `<p class="meta">${source} · ${esc(formatDate(quote.observed_at))}</p>`;
 };
 
@@ -195,6 +204,7 @@ function conversionCard(result: ConversionResult, snapshot: RatesSnapshot) {
     ${sourceLine(result.quote)}
     ${quoteFreshnessHtml(snapshot, result.quote)}
     <p class="meta">${esc(result.quote.terms)}</p>
+    <p class="history-link"><a href="${esc(ratePath(result.quote))}">Open a shareable link for this rate</a></p>
   </article>`;
 }
 
@@ -230,16 +240,18 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .figure{margin:0;font-size:28px;font-weight:850;letter-spacing:-.04em;white-space:nowrap}
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark)}
 .measure,.meta{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a{font-weight:750}
+.history-link{margin:10px 0 0;font-size:14px;font-weight:750}
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
 @media(max-width:800px){.convert-form{grid-template-columns:1fr 1fr}.convert-form button{grid-column:1/-1;width:100%}}
 ${favoritesCss}
 ${freshnessCss}
+${consumerA11yCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.convert-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
-export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery = {}) {
+export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery = {}, context: ConsumerPageContext = {}) {
   const amount = parseConvertAmount(query.amount);
   const from = parseCurrencyCode(query.from, DEFAULT_FROM_CURRENCY, 'from');
   const to = parseCurrencyCode(query.to, DEFAULT_TO_CURRENCY, 'to');
@@ -269,12 +281,12 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
   } else if (!inputsValid || !fromKnown || !toKnown) {
     cards = `<div class="empty">Enter a valid amount and two currencies to convert with a stored official rate.</div>`;
   } else if (sameCurrency) {
-    resultNote = `<p class="note" id="result-status">${esc(formatMoney(amount.amount, from.code))} is already in ${esc(currencyName(from.code))}. No exchange rate is needed.</p>`;
+    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">${esc(formatMoney(amount.amount, from.code))} is already in ${esc(currencyName(from.code))}. No exchange rate is needed.</p>`;
     cards = `<article class="rate-card"><div class="rate-top"><div><p class="place">${esc(formatMoney(amount.amount, from.code))}</p><p class="product">Same currency</p></div><p class="figure">${esc(formatMoney(amount.amount, to.code))}</p></div><p class="measure">PriceMCP does not apply an exchange rate when both sides use the same currency.</p></article>`;
   } else if (!results.length) {
     cards = `<div class="empty">No stored official exchange rate covers ${esc(from.code)} to ${esc(to.code)}. PriceMCP does not invent a cross rate or a missing quote.</div>`;
   } else {
-    resultNote = `<p class="note" id="result-status">${esc(formatMoney(amount.amount, from.code))} converted with the latest stored official rate for ${esc(from.code)} to ${esc(to.code)}. Sources are listed without ranking one above another.</p>`;
+    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">${esc(formatMoney(amount.amount, from.code))} converted with the latest stored official rate for ${esc(from.code)} to ${esc(to.code)}. Sources are listed without ranking one above another.</p>`;
     cards = results.map((result) => conversionCard(result, snapshot)).join('');
   }
 
@@ -283,9 +295,11 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
   if (to.valid && !selectCurrencies.includes(to.code)) selectCurrencies.push(to.code);
   selectCurrencies.sort((a, b) => a.localeCompare(b));
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Convert an amount with the latest stored official exchange rate. Every conversion shows the source and date of that rate."><title>Currency converter — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
-<main class="wrap">
+  const sharePath = context.path || '/convert';
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Currency converter — PriceMCP', description: 'Convert an amount with the latest stored official exchange rate. Every conversion shows the source and date of that rate.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+${skipLink()}
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
+<main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Official exchange rates</p>
 <h1>Convert money with a stored official rate.</h1>
@@ -305,11 +319,13 @@ ${snapshotFreshnessHtml(snapshot)}
 </div>
 ${resultNote}
 ${inputsValid && fromKnown && toKnown ? followRow([from.code, to.code].filter((code, index, all) => all.indexOf(code) === index).map((code) => followButton('currency', code, currencyName(code))).join('')) : ''}
+${sharePanel(sharePath, 'Share this conversion', 'Anyone with this link can open the same stored official conversion, with source and date.', context.origin)}
 </section>
 <div class="rate-list" id="results">${cards}</div>
 </main>
 <footer class="footer">PriceMCP shows official published exchange rates with source, date, and terms. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
 ${favoritesClientScript}
+${shareClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }

@@ -160,7 +160,7 @@ export function favoritesCatalogJson(catalog: FavoritesCatalog): string {
 export function favoritesHomeSection(): string {
   return `<section class="favorites" id="favorites" aria-labelledby="favorites-title">
 <h2 id="favorites-title">Your favorites</h2>
-<p class="note" id="favorites-status">Follow a country or currency to see it first when you come back. Favorites stay in this browser. No account is needed.</p>
+<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Favorites stay in this browser. No account is needed.</p>
 <div class="favorites-list" id="favorites-list"></div>
 </section>`;
 }

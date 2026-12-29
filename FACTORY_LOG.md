@@ -55,3 +55,7 @@ Anyone looking up mortgage rates, exchange rates, inflation, or cost of living c
 ## p14 — Rework the developer page around rates
 
 Agent builders can now open the developer page, connect to PriceMCP over MCP, and copy examples that query exchange rates, mortgage rates, inflation, and cost of living. The page lists the official sources behind those figures with the attribution and terms each source requires. Every example uses stored published rates and keeps source, date, and what the figure measures.
+
+## p15 — Polish sharing and accessibility
+
+Anyone can now open a dedicated link for a mortgage rate, exchange rate, inflation figure, or cost-of-living figure and copy or share that page, with the source, date, and terms still attached. The rates home screen and related tools have a skip link, clearer keyboard focus, and live status updates for search and sharing. Shared links show a PriceMCP title, description, and preview image for the consumer rates product.

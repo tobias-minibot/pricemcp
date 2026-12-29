@@ -7,6 +7,14 @@ import {
   type RateQuote,
   type RatesSnapshot
 } from './rates.js';
+import {
+  brandMark,
+  consumerA11yCss,
+  consumerHead,
+  skipLink,
+  sourceAnchor,
+  type ConsumerPageContext
+} from './consumer-chrome.js';
 
 export interface DeveloperSnapshots {
   fx: RatesSnapshot;
@@ -47,9 +55,7 @@ const exampleBlock = (id: string, title: string, code: string) =>
 
 const sourceCard = (record: SourceRecord) => {
   const url = safeSourceUrl(record.source_url);
-  const link = url
-    ? `<p class="meta"><a href="${esc(url)}" target="_blank" rel="nofollow noopener">${esc(record.source_name)}</a></p>`
-    : `<p class="meta">${esc(record.source_name)}</p>`;
+  const link = `<p class="meta">${sourceAnchor(record.source_name, url)}</p>`;
   return `<article class="source-card"><p class="place">${esc(record.source_name)}</p>${link}<p class="measure">${esc(record.attribution)}</p><p class="terms">${esc(record.terms)}</p></article>`;
 };
 
@@ -99,6 +105,7 @@ pre{margin:12px 0 0;padding:14px;overflow:auto;background:#123c3b;color:#f7f1e8;
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
+${consumerA11yCss}
 @media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.top nav{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}.top nav a{flex:0 0 auto}.example-head{align-items:flex-start;flex-direction:column}.copy,.try{width:100%}}
 `;
 
@@ -172,20 +179,21 @@ const EXAMPLES = {
 }`
 };
 
-export function developerPage(snapshots: DeveloperSnapshots) {
+export function developerPage(snapshots: DeveloperSnapshots, context: ConsumerPageContext = {}) {
   const fxSources = uniqueSources(exchangeQuotes(snapshots.fx));
   const mortgageSources = uniqueSources(mortgageQuotes(snapshots.mortgages));
   const inflationSources = uniqueSources(inflationQuotes(snapshots.inflation));
   const costSources = uniqueSources(costOfLivingQuotes(snapshots.costOfLiving));
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Connect an AI agent to PriceMCP over MCP and query official exchange rates, mortgage rates, inflation, and cost of living, with sources and attribution."><title>Developer onboarding — PriceMCP rates over MCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Developer sections"><a href="/">Rates</a><a href="#connect">Connect</a><a href="#tools">Tools</a><a href="#examples">Examples</a><a href="#sources">Sources</a></nav></div></header>
-<main class="wrap">
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Developer onboarding — PriceMCP rates over MCP', description: 'Connect an AI agent to PriceMCP over MCP and query official exchange rates, mortgage rates, inflation, and cost of living, with sources and attribution.', path: context.path || '/developer', origin: context.origin })}<style>${css}</style></head><body>
+${skipLink()}
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Developer sections"><a href="/">Rates</a><a href="#connect">Connect</a><a href="#tools">Tools</a><a href="#examples">Examples</a><a href="#sources">Sources</a></nav></div></header>
+<main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">For agent builders</p>
 <h1>Connect an agent to official rates.</h1>
 <p class="lead">PriceMCP keeps mortgage rates, exchange rates, inflation, and cost of living behind the consumer site, and the same stored figures are available over the Model Context Protocol. Every quote keeps its source, date, and terms. PriceMCP does not invent a missing rate.</p>
-<div class="chips" aria-label="Jump to a developer section"><a class="chip" href="#connect">Connect over MCP</a><a class="chip" href="#tools">Rates tools</a><a class="chip" href="#examples">Copyable examples</a><a class="chip" href="#try">Try a query</a><a class="chip" href="#sources">Sources and attribution</a></div>
+<nav class="chips" aria-label="Jump to a developer section"><a class="chip" href="#connect">Connect over MCP</a><a class="chip" href="#tools">Rates tools</a><a class="chip" href="#examples">Copyable examples</a><a class="chip" href="#try">Try a query</a><a class="chip" href="#sources">Sources and attribution</a></nav>
 <p class="note">These figures are general information, not personal financial advice. Quotes are listed without ranking one country, currency, or source above another.</p>
 </section>
 
@@ -233,7 +241,7 @@ ${exampleBlock('example-cost', 'Look up Japan cost of living', EXAMPLES.cost)}
 <button type="button" class="try" data-tool="get_inflation_rates" data-args='{"country":"US"}'>US inflation</button>
 <button type="button" class="try" data-tool="get_cost_of_living" data-args='{"country":"JP"}'>Japan cost of living</button>
 </div>
-<p class="try-status" id="try-status">Choose a query to see the MCP response.</p>
+<p class="try-status" id="try-status" role="status" aria-live="polite">Choose a query to see the MCP response.</p>
 <div class="quote-summary" id="try-summary" hidden></div>
 <details class="full-response"><summary>Full MCP response</summary><pre id="try-response"><code>Waiting…</code></pre></details>
 </article>
@@ -259,7 +267,7 @@ ${sourceSection('sources-cost', 'Cost-of-living sources', 'Each cost-of-living f
       try{
         if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('clipboard unavailable');
         await navigator.clipboard.writeText(text);
-        button.textContent='Copied';button.classList.add('copied');setTimeout(()=>{button.textContent='Copy';button.classList.remove('copied')},1600)
+        button.textContent='Copied';button.classList.add('copied');button.setAttribute('aria-live','polite');setTimeout(()=>{button.textContent='Copy';button.classList.remove('copied')},1600)
       }catch{button.textContent='Copy failed'}
     });
   });

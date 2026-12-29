@@ -2,6 +2,17 @@ import { webMcpClientScript } from './webmcp.js';
 import { mortgageQuotes, normalizeCountry, type MortgageRateQuote, type RatesSnapshot } from './rates.js';
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
+import { ratePath } from './rate-history.js';
+import {
+  brandMark,
+  consumerA11yCss,
+  consumerHead,
+  shareClientScript,
+  sharePanel,
+  skipLink,
+  sourceAnchor,
+  type ConsumerPageContext
+} from './consumer-chrome.js';
 
 export const DEFAULT_PAYMENT_COUNTRY = 'US';
 export const DEFAULT_LOAN_AMOUNT = 300_000;
@@ -233,10 +244,7 @@ export function estimateMortgagePayment(amount: number, years: number, quote: Mo
 
 const sourceLine = (quote: MortgageRateQuote) => {
   const safe = safeSourceUrl(quote.source_url);
-  const source = safe
-    ? `<a href="${esc(safe)}" target="_blank" rel="nofollow noopener">${esc(quote.source_name)}</a>`
-    : esc(quote.source_name);
-  return `<p class="meta">${source} · ${esc(formatDate(quote.observed_at))}</p>`;
+  return `<p class="meta">${sourceAnchor(quote.source_name, safe)} · ${esc(formatDate(quote.observed_at))}</p>`;
 };
 
 const countryOptions = (countries: { country: string; country_name: string }[], selected: string) =>
@@ -304,6 +312,7 @@ function estimateCard(estimate: MortgagePaymentEstimate, snapshot: RatesSnapshot
     ${sourceLine(quote)}
     ${quoteFreshnessHtml(snapshot, quote)}
     <p class="meta">${esc(quote.terms)}</p>
+    <p class="history-link"><a href="${esc(ratePath(quote))}">Open a shareable link for this rate</a></p>
     ${followRow(followButton('country', quote.country, quote.country_name))}
   </article>`;
 }
@@ -340,15 +349,17 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .figure{margin:0;font-size:28px;font-weight:850;letter-spacing:-.04em;white-space:nowrap}
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark)}
 .measure,.meta{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a{font-weight:750}
+.history-link{margin:10px 0 0;font-size:14px;font-weight:750}
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
 ${favoritesCss}
 ${freshnessCss}
+${consumerA11yCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.pay-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
-export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaymentQuery = {}) {
+export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaymentQuery = {}, context: ConsumerPageContext = {}) {
   const countries = snapshotMortgageCountries(snapshot);
   const fallbackCountry = countries.some((item) => item.country === DEFAULT_PAYMENT_COUNTRY)
     ? DEFAULT_PAYMENT_COUNTRY
@@ -383,7 +394,7 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
   } else if (!inputsValid || !countryQuotes.length || (requestedRate && !selected) || !estimate) {
     cards = `<div class="empty">Choose a country with a stored official mortgage rate, then enter a loan amount and term to see an estimated monthly payment.</div>`;
   } else {
-    resultNote = `<p class="note" id="result-status">Estimated monthly payment for ${esc(estimate.quote.country_name)}, using the stored ${esc(estimate.quote.product)} rate. This is an estimate, not a lender offer.</p>`;
+    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">Estimated monthly payment for ${esc(estimate.quote.country_name)}, using the stored ${esc(estimate.quote.product)} rate. This is an estimate, not a lender offer.</p>`;
     cards = estimateCard(estimate, snapshot);
   }
 
@@ -396,9 +407,11 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
     ? rateOptions(countryQuotes, selectedRate)
     : `<option value="">No stored official mortgage rate for this country</option>`;
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Estimate a monthly mortgage payment with a selected country's stored official rate. The result is labeled as an estimate and explains what the rate represents."><title>Mortgage payment calculator — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#mortgages">Mortgage rates</a></nav></div></header>
-<main class="wrap">
+  const sharePath = context.path || '/payment';
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Mortgage payment calculator — PriceMCP', description: "Estimate a monthly mortgage payment with a selected country's stored official rate. The result is labeled as an estimate and explains what the rate represents.", path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+${skipLink()}
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#mortgages">Mortgage rates</a></nav></div></header>
+<main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Official mortgage rates</p>
 <h1>Estimate a monthly mortgage payment.</h1>
@@ -420,6 +433,7 @@ ${snapshotFreshnessHtml(snapshot)}
 <p>The monthly figure is a standard principal-and-interest estimate. It is not a personal mortgage offer, not a complete housing cost, and not financial advice. Confirm details with the original source and a lender before making a decision.</p>
 </div>
 ${resultNote}
+${sharePanel(sharePath, 'Share this estimate', 'Anyone with this link can open the same estimate, using the stored official rate with its source and date.', context.origin)}
 </section>
 <div class="rate-list" id="results">${cards}</div>
 </main>
@@ -445,6 +459,7 @@ ${resultNote}
 })();
 </script>
 ${favoritesClientScript}
+${shareClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }

@@ -1,5 +1,7 @@
 import Fastify from 'fastify';
 import { timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Cron } from 'croner';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -26,6 +28,7 @@ import { loadRateHistorySnapshot } from './rate-history-snapshot.js';
 import { findQuoteForPath, queryRateHistory } from './rate-history.js';
 import { missingRatePage, ratePage } from './rate-page.js';
 import { costOfLivingSummary, exchangeRateSummary, inflationRateSummary, mortgageRateSummary } from './rates.js';
+import { requestOrigin, type ConsumerPageContext } from './consumer-chrome.js';
 
 async function withDiagnosticMcp<T>(db:ReturnType<typeof openDatabase>,options:{allowDemoFlights:boolean;forceDemoFlights?:boolean},run:(client:Client)=>Promise<T>):Promise<T>{
   const [clientTransport,serverTransport]=InMemoryTransport.createLinkedPair();
@@ -100,46 +103,49 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   app.options('/api/intent',async(_req,reply)=>reply.code(204).header('access-control-allow-origin','*').header('access-control-allow-headers','content-type').send());
   app.get('/favicon.svg',async(_req,reply)=>reply.type('image/svg+xml').header('cache-control','public, max-age=86400').send(faviconSvg));
   app.get('/favicon.ico',async(_req,reply)=>reply.type('image/svg+xml').header('cache-control','public, max-age=86400').send(faviconSvg));
+  const ogImage=readFileSync(join(process.cwd(),'data/og.png'));
+  app.get('/og.png',async(_req,reply)=>reply.type('image/png').header('cache-control','public, max-age=86400').send(ogImage));
+  const pageContext=(req:{headers:Record<string,unknown>;protocol?:string;url:string}):ConsumerPageContext=>({origin:requestOrigin(req.headers,req.protocol||'http'),path:req.url.split('#')[0]||'/'});
   app.get('/',async(req,reply)=>{
     const q=String((req.query as any).q||'');
-    reply.type('text/html').send(consumerHomePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},q));
+    reply.type('text/html').send(consumerHomePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},q,pageContext(req)));
   });
   app.get('/dollar',async(req,reply)=>{
     const query=req.query as {amount?:string;q?:string;sort?:string};
-    reply.type('text/html').send(dollarWorthPage(loadCostOfLivingSnapshot(),{amount:query.amount,q:query.q,sort:query.sort}));
+    reply.type('text/html').send(dollarWorthPage(loadCostOfLivingSnapshot(),{amount:query.amount,q:query.q,sort:query.sort},pageContext(req)));
   });
   app.get('/convert',async(req,reply)=>{
     const query=req.query as {amount?:string;from?:string;to?:string};
-    reply.type('text/html').send(currencyConvertPage(loadFxSnapshot(),{amount:query.amount,from:query.from,to:query.to}));
+    reply.type('text/html').send(currencyConvertPage(loadFxSnapshot(),{amount:query.amount,from:query.from,to:query.to},pageContext(req)));
   });
   app.get('/payment',async(req,reply)=>{
     const query=req.query as {country?:string;source?:string;product?:string;rate?:string;amount?:string;years?:string};
-    reply.type('text/html').send(mortgagePaymentPage(loadMortgageSnapshot(),{country:query.country,source:query.source,product:query.product,rate:query.rate,amount:query.amount,years:query.years}));
+    reply.type('text/html').send(mortgagePaymentPage(loadMortgageSnapshot(),{country:query.country,source:query.source,product:query.product,rate:query.rate,amount:query.amount,years:query.years},pageContext(req)));
   });
   app.get('/compare',async(req,reply)=>{
     const query=req.query as {kind?:string;c1?:string;c2?:string;c3?:string;c4?:string;countries?:string;currencies?:string;base?:string};
-    reply.type('text/html').send(comparePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},query));
+    reply.type('text/html').send(comparePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},query,pageContext(req)));
   });
   const rateSnapshots=()=>({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()});
   app.get('/rates/fx/:source/:base/:quote',async(req,reply)=>{
     const quote=findQuoteForPath(rateSnapshots(),'fx',req.params as Record<string,string>);
-    if(!quote)return reply.code(404).type('text/html').send(missingRatePage());
-    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot(),loadFxSnapshot()));
+    if(!quote)return reply.code(404).type('text/html').send(missingRatePage(pageContext(req)));
+    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot(),loadFxSnapshot(),pageContext(req)));
   });
   app.get('/rates/mortgage/:source/:country/:product',async(req,reply)=>{
     const quote=findQuoteForPath(rateSnapshots(),'mortgage',req.params as Record<string,string>);
-    if(!quote)return reply.code(404).type('text/html').send(missingRatePage());
-    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot(),loadMortgageSnapshot()));
+    if(!quote)return reply.code(404).type('text/html').send(missingRatePage(pageContext(req)));
+    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot(),loadMortgageSnapshot(),pageContext(req)));
   });
   app.get('/rates/inflation/:source/:country/:index',async(req,reply)=>{
     const quote=findQuoteForPath(rateSnapshots(),'inflation',req.params as Record<string,string>);
-    if(!quote)return reply.code(404).type('text/html').send(missingRatePage());
-    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot(),loadInflationSnapshot()));
+    if(!quote)return reply.code(404).type('text/html').send(missingRatePage(pageContext(req)));
+    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot(),loadInflationSnapshot(),pageContext(req)));
   });
   app.get('/rates/cost-of-living/:source/:country',async(req,reply)=>{
     const quote=findQuoteForPath(rateSnapshots(),'cost-of-living',req.params as Record<string,string>);
-    if(!quote)return reply.code(404).type('text/html').send(missingRatePage());
-    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot(),loadCostOfLivingSnapshot()));
+    if(!quote)return reply.code(404).type('text/html').send(missingRatePage(pageContext(req)));
+    reply.type('text/html').send(ratePage(quote,loadRateHistorySnapshot(),loadCostOfLivingSnapshot(),pageContext(req)));
   });
   app.get('/apple',async(req,reply)=>{const q=String((req.query as any).q||'');const subject=q?parseNaturalPriceQuery(q):null;const result=subject?await searchPrice(db,subject,{allowDemoFlights:isDemo}):null;const products=subject?.type==='product'?searchProducts(db,subject.query):isDemo&&!q?listFeaturedProducts(db):[];reply.type('text/html').send(homePage(products,q,result))});
   app.get('/companion',(req,reply)=>reply.type('text/html').send(companionPage(String((req.query as any).q||''))));
@@ -161,7 +167,7 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   });
   app.get('/companion/flights',(_req,reply)=>reply.type('text/html').send(flightCompanionPage({flightProviderConfigured:Boolean(process.env.DUFFEL_ACCESS_TOKEN||process.env.AMADEUS_API_KEY&&process.env.AMADEUS_API_SECRET)})));
   app.get('/decisions',(_req,reply)=>reply.type('text/html').send(decisionsPage()));
-  app.get('/developer',(_req,reply)=>reply.type('text/html').send(ratesDeveloperPage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()})));
+  app.get('/developer',(req,reply)=>reply.type('text/html').send(ratesDeveloperPage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()},pageContext(req))));
   app.get('/products/:id',(req,reply)=>{const id=(req.params as any).id,p=getProduct(db,id);if(!p)return reply.code(404).type('text/html').send(homePage([],id));reply.type('text/html').send(productPage(p,getOffers(db,id),bestPrice(db,id),history(db,id)))});
   app.get('/status',(_req,reply)=>reply.type('text/html').send(statusPage(health(db))));
   app.get('/internal/health',()=>health(db));

@@ -13,6 +13,16 @@ import { favoritesClientScript, favoritesCss, followButton, followRow } from './
 import { currencyName } from './currency-convert.js';
 import { freshnessCss, quoteFreshnessHtml } from './rates-freshness-html.js';
 import type { RatesSnapshot } from './rates.js';
+import {
+  brandMark,
+  consumerA11yCss,
+  consumerHead,
+  shareClientScript,
+  sharePanel,
+  skipLink,
+  sourceAnchor,
+  type ConsumerPageContext
+} from './consumer-chrome.js';
 
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 const safeSourceUrl = (value: unknown) => {
@@ -96,14 +106,35 @@ function historyTable(quote: RateQuote, points: RateHistoryPoint[]): string {
     ? `<tr><td>${esc(point.period || formatDate(point.observed_at))}</td><td>${esc(formatValue(quote, point.value))}</td></tr>`
     : `<tr><td>${esc(formatDate(point.observed_at))}</td><td>${esc(formatValue(quote, point.value))}</td></tr>`
   ).join('');
-  const heading = hasPeriod ? '<th>Period</th>' : '<th>Date</th>';
-  return `<section class="history-table"><h2>Recent official observations</h2><table><thead><tr>${heading}<th>Published figure</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+  const heading = hasPeriod ? '<th scope="col">Period</th>' : '<th scope="col">Date</th>';
+  return `<section class="history-table" aria-labelledby="history-table-title"><h2 id="history-table-title">Recent official observations</h2><table><caption class="visually-hidden">Recent official observations for this figure</caption><thead><tr>${heading}<th scope="col">Published figure</th></tr></thead><tbody>${rows}</tbody></table></section>`;
 }
 
 function sourceBlock(quote: RateQuote): string {
   const safe = safeSourceUrl(quote.source_url);
-  const source = safe ? `<a href="${esc(safe)}" target="_blank" rel="nofollow noopener">${esc(quote.source_name)}</a>` : esc(quote.source_name);
-  return `<p class="meta">${source} · ${esc(formatDate(quote.observed_at))}</p><p class="terms">${esc(quote.attribution)} ${esc(quote.terms)}</p>`;
+  return `<p class="meta">${sourceAnchor(quote.source_name, safe)} · ${esc(formatDate(quote.observed_at))}</p><p class="terms">${esc(quote.attribution)} ${esc(quote.terms)}</p>`;
+}
+
+function pageTitle(quote: RateQuote, details: { title: string; figure: string; kicker: string }): string {
+  if (quote.kind === 'exchange_rate') return `${details.title} ${details.figure} — PriceMCP`;
+  if (quote.kind === 'mortgage_rate') return `${(quote as MortgageRateQuote).country_name} ${details.title} ${details.figure} — PriceMCP`;
+  if (quote.kind === 'inflation') return `${(quote as InflationQuote).country_name} inflation ${details.figure} — PriceMCP`;
+  return `${(quote as CostOfLivingQuote).country_name} cost of living ${details.figure} — PriceMCP`;
+}
+
+function pageDescription(quote: RateQuote, details: { figure: string; labels: string; measure: string }): string {
+  const date = formatDate(quote.observed_at);
+  if (quote.kind === 'exchange_rate') {
+    return `${details.figure}. ${details.labels}. ${quote.source_name}, ${date}. Official published exchange rate, not a bank’s customer price.`;
+  }
+  if (quote.kind === 'mortgage_rate') {
+    const item = quote as MortgageRateQuote;
+    return `${details.figure} · ${details.labels}. ${item.source_name}, ${date}. Published housing-loan figure, not a central-bank policy rate and not a personal mortgage offer.`;
+  }
+  if (quote.kind === 'inflation') {
+    return `${details.figure}. ${details.measure} ${quote.source_name}, ${date}.`;
+  }
+  return `${details.figure}. ${details.measure} ${quote.source_name}, ${date}.`;
 }
 
 function quoteDetails(quote: RateQuote): { kicker: string; title: string; figure: string; labels: string; measure: string } {
@@ -151,7 +182,7 @@ function quoteDetails(quote: RateQuote): { kicker: string; title: string; figure
 const css = `
 :root{--ink:#1d2433;--muted:#5d6778;--line:#e4ddd2;--paper:#fffaf3;--bg:#f3eee6;--teal:#0f6e6b;--teal-dark:#0b4f4d;--coral:#c45c26;--card:#fffdf9}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI",ui-sans-serif,system-ui,sans-serif}
-a{color:var(--teal-dark)}
+a{color:var(--teal-dark)}button,input{font:inherit}
 .top{position:sticky;top:0;z-index:8;background:#123c3b;color:#f7f1e8}
 .top-inner{max-width:1080px;margin:auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;letter-spacing:-.04em;font-size:22px}
@@ -173,15 +204,18 @@ th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font
 .footer{max-width:800px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 ${favoritesCss}
 ${freshnessCss}
+${consumerA11yCss}
 @media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column}.figure{font-size:34px}}
 `;
 
-function shell(title: string, body: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="See how an official mortgage rate, exchange rate, inflation figure, or cost-of-living measure has changed, with source and date."><title>${esc(title)} — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}): string {
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title, description, path: context.path || path, origin: context.origin })}<style>${css}</style></head><body>
+${skipLink()}
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 ${body}
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. Charts use only observations the source published. This is general information, not personal financial advice.</footer>
 ${favoritesClientScript}
+${shareClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }
@@ -195,13 +229,14 @@ function followControls(quote: RateQuote): string {
   return followRow(followButton('country', item.country, item.country_name));
 }
 
-export function ratePage(quote: RateQuote, history: RateHistorySnapshot, snapshot?: RatesSnapshot): string {
+export function ratePage(quote: RateQuote, history: RateHistorySnapshot, snapshot?: RatesSnapshot, context: ConsumerPageContext = {}): string {
   const details = quoteDetails(quote);
   const series = findHistorySeries(history, quote);
   const points = series?.points ?? [];
   const chart = chartSvg(quote, points);
   const freshness = snapshot ? quoteFreshnessHtml(snapshot, quote) : '';
-  return shell(details.title, `<main class="wrap">
+  const path = context.path || ratePath(quote);
+  return shell(pageTitle(quote, details), pageDescription(quote, details), path, `<main class="wrap" id="content" tabindex="-1">
 <p class="kicker">${esc(details.kicker)}</p>
 <h1>${esc(details.title)}</h1>
 <p class="figure">${esc(details.figure)}</p>
@@ -210,6 +245,7 @@ export function ratePage(quote: RateQuote, history: RateHistorySnapshot, snapsho
 ${sourceBlock(quote)}
 ${freshness}
 ${followControls(quote)}
+${sharePanel(path, 'Share this rate', 'Anyone with this link can open the same official figure, with its source, date, and terms.', context.origin)}
 <section class="card" aria-labelledby="history-title">
 <h2 id="history-title">How this has changed</h2>
 <p class="note">${esc(changeText(quote, series))}</p>
@@ -217,11 +253,11 @@ ${chart || '<p class="note">PriceMCP does not invent missing history. When the o
 </section>
 ${historyTable(quote, points)}
 <a class="back" href="/">Back to worldwide rates</a>
-</main>`);
+</main>`, context);
 }
 
-export function missingRatePage(): string {
-  return shell('Rate not found', `<main class="wrap"><p class="kicker">Official rates</p><h1>That rate is not in the current snapshot.</h1><p class="note">PriceMCP does not invent a missing rate. Search the worldwide rates list for a published figure.</p><a class="back" href="/">Back to worldwide rates</a></main>`);
+export function missingRatePage(context: ConsumerPageContext = {}): string {
+  return shell('Rate not found — PriceMCP', 'That rate is not in the current snapshot. PriceMCP does not invent a missing rate.', context.path || '/', `<main class="wrap" id="content" tabindex="-1"><p class="kicker">Official rates</p><h1>That rate is not in the current snapshot.</h1><p class="note">PriceMCP does not invent a missing rate. Search the worldwide rates list for a published figure.</p><a class="back" href="/">Back to worldwide rates</a></main>`, context);
 }
 
 export { ratePath };

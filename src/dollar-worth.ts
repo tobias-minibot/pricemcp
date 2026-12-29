@@ -2,6 +2,17 @@ import { webMcpClientScript } from './webmcp.js';
 import { costOfLivingQuotes, type CostOfLivingQuote, type RatesSnapshot } from './rates.js';
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
+import { ratePath } from './rate-history.js';
+import {
+  brandMark,
+  consumerA11yCss,
+  consumerHead,
+  shareClientScript,
+  sharePanel,
+  skipLink,
+  sourceAnchor,
+  type ConsumerPageContext
+} from './consumer-chrome.js';
 
 export const DEFAULT_USD_AMOUNT = 1;
 export const MAX_USD_AMOUNT = 1_000_000_000;
@@ -123,10 +134,7 @@ const compareQuotes = (sort: DollarSort, amount: number) => (a: CostOfLivingQuot
 
 const sourceLine = (quote: CostOfLivingQuote) => {
   const safe = safeSourceUrl(quote.source_url);
-  const source = safe
-    ? `<a href="${esc(safe)}" target="_blank" rel="nofollow noopener">${esc(quote.source_name)}</a>`
-    : esc(quote.source_name);
-  return `<p class="meta">${source} · ${esc(formatDate(quote.observed_at))} · year ${esc(quote.period)}</p>`;
+  return `<p class="meta">${sourceAnchor(quote.source_name, safe)} · ${esc(formatDate(quote.observed_at))} · year ${esc(quote.period)}</p>`;
 };
 
 const sortLabel: Record<DollarSort, string> = {
@@ -151,13 +159,14 @@ function quoteBody(quote: CostOfLivingQuote, amount: number, showWorth: boolean,
     <p class="measure">${esc(shortMeasure(quote.measure))}</p>
     ${sourceLine(quote)}
     ${quoteFreshnessHtml(snapshot, quote)}
+    <p class="history-link"><a href="${esc(ratePath(quote))}">Open a shareable link for this figure</a></p>
   </div>`;
 }
 
 function quoteCard(quote: CostOfLivingQuote, amount: number, showWorth: boolean, snapshot: RatesSnapshot) {
   const search = countrySearchText(quote);
   return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(quote.country_name)}" data-code="${esc(quote.country)}" data-source="${esc(quote.source)}" data-follow-kind="country" data-name="${esc(quote.country_name)}">
-    <p class="place">${esc(quote.country_name)}</p>
+    <h2 class="place">${esc(quote.country_name)}</h2>
     ${quoteBody(quote, amount, showWorth, snapshot)}
     ${followRow(followButton('country', quote.country, quote.country_name))}
   </article>`;
@@ -167,7 +176,7 @@ function countryCard(quotes: CostOfLivingQuote[], amount: number, showWorth: boo
   const first = quotes[0]!;
   const search = quotes.map((quote) => countrySearchText(quote)).join(' ');
   return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(first.country_name)}" data-code="${esc(first.country)}" data-source="${esc(quotes.map((quote) => quote.source).join(' '))}" data-follow-kind="country" data-name="${esc(first.country_name)}">
-    <p class="place">${esc(first.country_name)}</p>
+    <h2 class="place">${esc(first.country_name)}</h2>
     ${quotes.map((quote) => quoteBody(quote, amount, showWorth, snapshot)).join('')}
     ${followRow(followButton('country', first.country, first.country_name))}
   </article>`;
@@ -212,7 +221,8 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .rate-list{display:grid;gap:10px;margin-top:12px;scroll-margin-top:84px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .rate-card[hidden]{display:none} .quote-row{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)} .quote-row:first-of-type{border-top:0;margin-top:8px;padding-top:0}
 .rate-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.place{margin:0;font-weight:800;font-size:18px} .product{margin:4px 0 0;color:var(--muted);font-size:14px}
+.place{margin:0;font-weight:800;font-size:18px} h2.place{font-size:18px} .product{margin:4px 0 0;color:var(--muted);font-size:14px}
+.history-link{margin:10px 0 0;font-size:14px;font-weight:750}
 .figure{margin:0;font-size:28px;font-weight:850;letter-spacing:-.04em;white-space:nowrap}
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark)}
 .measure,.meta{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a{font-weight:750}
@@ -221,10 +231,11 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .footer a{color:var(--teal-dark)}
 ${favoritesCss}
 ${freshnessCss}
+${consumerA11yCss}
 @media(max-width:640px){.top-inner{padding:10px 14px}.wrap{padding-top:10px}h1{font-size:26px}.kicker,.lead{display:none}.amount-form{flex-wrap:nowrap}.tools{flex-direction:column}.amount-form label,.tools label{flex:1 1 auto}.amount-form button{width:auto;min-width:108px}.tools button{width:100%}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
-export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery = {}) {
+export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery = {}, context: ConsumerPageContext = {}) {
   const parsed = parseUsdAmount(query.amount);
   const q = String(query.q ?? '').trim();
   const sort = parseDollarSort(query.sort);
@@ -246,14 +257,16 @@ export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery
     ? 'Countries are listed by name. Figures from different sources stay together for each country. No country or source is ranked above another.'
     : `You chose to sort by ${sortLabel[sort].toLowerCase()}. This is a browse order, not a ranking of countries or sources.`;
   const resultNote = parsed.valid
-    ? `<p class="note" id="result-status">${esc(formatUsd(parsed.amount))} in each country, using official purchasing-power figures${yearText ? ` from ${esc(yearText)}` : ''}. ${esc(browseNote)}</p>`
-    : `<p class="note" id="result-status">${esc(browseNote)}</p>`;
+    ? `<p class="note" id="result-status" role="status" aria-live="polite">${esc(formatUsd(parsed.amount))} in each country, using official purchasing-power figures${yearText ? ` from ${esc(yearText)}` : ''}. ${esc(browseNote)}</p>`
+    : `<p class="note" id="result-status" role="status" aria-live="polite">${esc(browseNote)}</p>`;
+  const sharePath = context.path || '/dollar';
   const exampleAmount = parsed.valid ? parsed.amount : DEFAULT_USD_AMOUNT;
   const exampleWorth = exampleAmount * 1.45;
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><meta name="description" content="Enter a US dollar amount and see what it is worth in purchasing power in each country. Every figure keeps its source, year, and measure."><title>What a dollar is worth — PriceMCP</title><style>${css}</style></head><body>
-<header class="top"><div class="top-inner"><a class="brand" href="/"><span class="mark">$</span>PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#cost-of-living">Cost of living</a></nav></div></header>
-<main class="wrap">
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'What a dollar is worth — PriceMCP', description: 'Enter a US dollar amount and see what it is worth in purchasing power in each country. Every figure keeps its source, year, and measure.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+${skipLink()}
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#cost-of-living">Cost of living</a></nav></div></header>
+<main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Purchasing power by country</p>
 <h1>See what your dollars are worth around the world.</h1>
@@ -282,6 +295,7 @@ ${snapshotFreshnessHtml(snapshot)}
 <p>If one US dollar is worth $1.45 of purchasing power in a country, then ${esc(formatUsd(exampleAmount))} is worth ${esc(formatUsd(exampleWorth))} there compared with the United States. This is not a currency conversion. Each figure uses a purchasing-power parity price level for the year on that card${yearText ? `, from official data for ${esc(yearText)}` : ''}. It is a national comparison, not a precise personal budget, and not financial advice.</p>
 </div>
 ${resultNote}
+${sharePanel(sharePath, 'Share this page', 'Anyone with this link can open the same purchasing-power figures, with source, year, and measure.', context.origin)}
 </section>
 <div class="rate-list" id="results">${cards || empty}<div class="empty live-empty" hidden>No countries match that search.</div></div>
 </main>
@@ -330,6 +344,7 @@ ${resultNote}
 })();
 </script>
 ${favoritesClientScript}
+${shareClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }
