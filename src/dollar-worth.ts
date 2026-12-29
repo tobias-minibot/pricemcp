@@ -15,6 +15,7 @@ import {
   sourceAnchor,
   type ConsumerPageContext
 } from './consumer-chrome.js';
+import { countrySearchText, matchesRatesQuery, ratesSearchClientHelpers } from './rates-search.js';
 
 export const DEFAULT_USD_AMOUNT = 1;
 export const MAX_USD_AMOUNT = 1_000_000_000;
@@ -43,36 +44,6 @@ const safeSourceUrl = (value: unknown) => {
     return null;
   }
 };
-
-const COUNTRY_CURRENCY: Record<string, string> = {
-  AD: 'EUR', AE: 'AED', AF: 'AFN', AG: 'XCD', AL: 'ALL', AM: 'AMD', AO: 'AOA', AR: 'ARS', AT: 'EUR', AU: 'AUD',
-  AZ: 'AZN', BA: 'BAM', BB: 'BBD', BD: 'BDT', BE: 'EUR', BF: 'XOF', BG: 'BGN', BH: 'BHD', BI: 'BIF', BJ: 'XOF',
-  BN: 'BND', BO: 'BOB', BR: 'BRL', BS: 'BSD', BT: 'BTN', BW: 'BWP', BY: 'BYN', BZ: 'BZD', CA: 'CAD', CD: 'CDF',
-  CF: 'XAF', CG: 'XAF', CH: 'CHF', CI: 'XOF', CL: 'CLP', CM: 'XAF', CN: 'CNY', CO: 'COP', CR: 'CRC', CU: 'CUP',
-  CV: 'CVE', CY: 'EUR', CZ: 'CZK', DE: 'EUR', DJ: 'DJF', DK: 'DKK', DM: 'XCD', DO: 'DOP', DZ: 'DZD', EC: 'USD',
-  EE: 'EUR', EG: 'EGP', ER: 'ERN', ES: 'EUR', ET: 'ETB', FI: 'EUR', FJ: 'FJD', FM: 'USD', FR: 'EUR', GA: 'XAF',
-  GB: 'GBP', GD: 'XCD', GE: 'GEL', GH: 'GHS', GM: 'GMD', GN: 'GNF', GQ: 'XAF', GR: 'EUR', GT: 'GTQ', GW: 'XOF',
-  GY: 'GYD', HK: 'HKD', HN: 'HNL', HR: 'EUR', HT: 'HTG', HU: 'HUF', ID: 'IDR', IE: 'EUR', IL: 'ILS', IN: 'INR',
-  IQ: 'IQD', IR: 'IRR', IS: 'ISK', IT: 'EUR', JM: 'JMD', JO: 'JOD', JP: 'JPY', KE: 'KES', KG: 'KGS', KH: 'KHR',
-  KM: 'KMF', KN: 'XCD', KR: 'KRW', KW: 'KWD', KZ: 'KZT', LA: 'LAK', LB: 'LBP', LC: 'XCD', LK: 'LKR', LR: 'LRD',
-  LS: 'LSL', LT: 'EUR', LU: 'EUR', LV: 'EUR', LY: 'LYD', MA: 'MAD', MD: 'MDL', ME: 'EUR', MG: 'MGA', MK: 'MKD',
-  ML: 'XOF', MM: 'MMK', MN: 'MNT', MO: 'MOP', MR: 'MRU', MT: 'EUR', MU: 'MUR', MV: 'MVR', MW: 'MWK', MX: 'MXN',
-  MY: 'MYR', MZ: 'MZN', NA: 'NAD', NE: 'XOF', NG: 'NGN', NI: 'NIO', NL: 'EUR', NO: 'NOK', NP: 'NPR', NZ: 'NZD',
-  OM: 'OMR', PA: 'PAB', PE: 'PEN', PG: 'PGK', PH: 'PHP', PK: 'PKR', PL: 'PLN', PT: 'EUR', PY: 'PYG', QA: 'QAR',
-  RO: 'RON', RS: 'RSD', RU: 'RUB', RW: 'RWF', SA: 'SAR', SB: 'SBD', SC: 'SCR', SD: 'SDG', SE: 'SEK', SG: 'SGD',
-  SI: 'EUR', SK: 'EUR', SL: 'SLE', SN: 'XOF', SO: 'SOS', SR: 'SRD', SS: 'SSP', ST: 'STN', SV: 'USD', SY: 'SYP',
-  SZ: 'SZL', TD: 'XAF', TG: 'XOF', TH: 'THB', TJ: 'TJS', TL: 'USD', TM: 'TMT', TN: 'TND', TO: 'TOP', TR: 'TRY',
-  TT: 'TTD', TW: 'TWD', TZ: 'TZS', UA: 'UAH', UG: 'UGX', US: 'USD', UY: 'UYU', UZ: 'UZS', VC: 'XCD', VE: 'VES',
-  VN: 'VND', VU: 'VUV', WS: 'WST', YE: 'YER', ZA: 'ZAR', ZM: 'ZMW', ZW: 'ZWG', EA: 'EUR', EU: 'EUR'
-};
-
-const CURRENCY_NAMES: Record<string, string> = {
-  AED: 'UAE dirham', AUD: 'Australian dollar', BRL: 'Brazilian real', CAD: 'Canadian dollar', CHF: 'Swiss franc',
-  CNY: 'Chinese yuan', EUR: 'euro', GBP: 'British pound', INR: 'Indian rupee', JPY: 'Japanese yen', KRW: 'South Korean won',
-  MXN: 'Mexican peso', USD: 'US dollar', ZAR: 'South African rand'
-};
-
-const normalize = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 const formatDate = (value: string) => {
   const date = new Date(value);
@@ -109,21 +80,8 @@ export function purchasingPowerWorth(amount: number, usdPurchasingPower: number)
   return amount * usdPurchasingPower;
 }
 
-const matchesQuery = (haystack: string, query: string) => {
-  const q = normalize(query);
-  if (!q) return true;
-  const text = normalize(haystack);
-  if (q.length <= 3) {
-    const tokens = text.split(/[^a-z0-9]+/).filter(Boolean);
-    return tokens.includes(q);
-  }
-  return text.includes(q);
-};
-
-const countrySearchText = (quote: CostOfLivingQuote) => {
-  const currency = COUNTRY_CURRENCY[quote.country] || '';
-  return [quote.country, quote.country_name, currency, CURRENCY_NAMES[currency] || '', quote.measure, quote.period, quote.source_name, 'purchasing power', 'cost of living'].join(' ');
-};
+const quoteSearchText = (quote: CostOfLivingQuote) =>
+  [countrySearchText(quote.country, quote.country_name), quote.measure, quote.period, quote.source_name, 'purchasing power', 'cost of living'].join(' ');
 
 const compareQuotes = (sort: DollarSort, amount: number) => (a: CostOfLivingQuote, b: CostOfLivingQuote) => {
   const worthA = purchasingPowerWorth(amount, a.usd_purchasing_power);
@@ -166,7 +124,7 @@ function quoteBody(quote: CostOfLivingQuote, amount: number, showWorth: boolean,
 }
 
 function quoteCard(quote: CostOfLivingQuote, amount: number, showWorth: boolean, snapshot: RatesSnapshot) {
-  const search = countrySearchText(quote);
+  const search = quoteSearchText(quote);
   return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(quote.country_name)}" data-code="${esc(quote.country)}" data-source="${esc(quote.source)}" data-follow-kind="country" data-name="${esc(quote.country_name)}">
     <h2 class="place">${esc(quote.country_name)}</h2>
     ${quoteBody(quote, amount, showWorth, snapshot)}
@@ -176,7 +134,7 @@ function quoteCard(quote: CostOfLivingQuote, amount: number, showWorth: boolean,
 
 function countryCard(quotes: CostOfLivingQuote[], amount: number, showWorth: boolean, snapshot: RatesSnapshot) {
   const first = quotes[0]!;
-  const search = quotes.map((quote) => countrySearchText(quote)).join(' ');
+  const search = quotes.map((quote) => quoteSearchText(quote)).join(' ');
   return `<article class="rate-card" data-search="${esc(search)}" data-country="${esc(first.country_name)}" data-code="${esc(first.country)}" data-source="${esc(quotes.map((quote) => quote.source).join(' '))}" data-follow-kind="country" data-name="${esc(first.country_name)}">
     <h2 class="place">${esc(first.country_name)}</h2>
     ${quotes.map((quote) => quoteBody(quote, amount, showWorth, snapshot)).join('')}
@@ -245,7 +203,7 @@ export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery
   const quotes = costOfLivingQuotes(snapshot)
     .slice()
     .sort(compareQuotes(sort, parsed.valid ? parsed.amount : DEFAULT_USD_AMOUNT));
-  const hits = quotes.filter((quote) => matchesQuery(countrySearchText(quote), q));
+  const hits = quotes.filter((quote) => matchesRatesQuery(quoteSearchText(quote), q, quote.country));
   const years = [...new Set(quotes.map((quote) => quote.period))].sort();
   const yearText = years.length === 1 ? years[0]! : years.length ? `${years[0]} to ${years.at(-1)}` : '';
   const amountValue = parsed.valid ? String(parsed.amount) : parsed.raw;
@@ -254,7 +212,7 @@ export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery
     ? groupByCountry(hits).map((quotes) => countryCard(quotes, parsed.amount, parsed.valid, snapshot)).join('')
     : hits.map((quote) => quoteCard(quote, parsed.amount, parsed.valid, snapshot)).join('');
   const empty = quotes.length
-    ? `<div class="empty">No countries matched “${esc(q)}”.</div>`
+    ? `<div class="empty">No countries matched “${esc(q)}”. PriceMCP does not invent missing figures.</div>`
     : `<div class="empty">No official cost-of-living snapshot is available right now. PriceMCP does not invent missing figures.</div>`;
   const browseNote = sort === 'name' || sort === 'name-desc'
     ? 'Countries are listed by name. Figures from different sources stay together for each country. No country or source is ranked above another.'
@@ -273,7 +231,7 @@ ${skipLink()}
 <section class="hero">
 <p class="kicker">Purchasing power by country</p>
 <h1>See what your dollars are worth around the world.</h1>
-<p class="lead">Enter an amount in US dollars. For each country, this shows what that amount is worth in purchasing power, using official price levels.</p>
+<p class="lead">Enter an amount in US dollars. For each country, this shows what that amount is worth in purchasing power, using official price levels. Search a country name or a currency to find the places that use it.</p>
 <form class="amount-form" action="/dollar" method="get">
 <label>Amount in US dollars<input name="amount" inputmode="decimal" value="${esc(amountValue || String(DEFAULT_USD_AMOUNT))}" aria-label="Amount in US dollars" autocomplete="off"></label>
 <input type="hidden" name="q" value="${esc(q)}">
@@ -283,7 +241,7 @@ ${skipLink()}
 ${parsed.valid ? '' : `<p class="error" id="amount-error" role="alert">${esc(parsed.error)}</p>`}
 ${snapshotFreshnessHtml(snapshot)}
 <form class="tools" action="/dollar" method="get">
-<label>Find a country<input name="q" value="${esc(q)}" placeholder="Search a country, like Japan" aria-label="Search a country" autocomplete="off"></label>
+<label>Find a country or currency<input name="q" value="${esc(q)}" placeholder="Search a country or currency, like yen" aria-label="Search a country or currency" autocomplete="off"></label>
 <label>Sort countries<select name="sort" aria-label="Sort countries">
 <option value="name"${sort === 'name' ? ' selected' : ''}>Country name, A to Z</option>
 <option value="name-desc"${sort === 'name-desc' ? ' selected' : ''}>Country name, Z to A</option>
@@ -314,8 +272,7 @@ ${sharePanel(sharePath, 'Share this page', 'Anyone with this link can open the s
   const status=document.getElementById('result-status');
   const format=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(value);
   const parseAmount=raw=>{const cleaned=String(raw||'').trim().replace(/[$,\\s]/g,'');if(!cleaned)return 1;if(!/^\\d+(\\.\\d+)?$/.test(cleaned))return null;const amount=Number(cleaned);return Number.isFinite(amount)&&amount>0&&amount<=1e9?amount:null};
-  const normalize=value=>String(value||'').normalize('NFKD').replace(/\\p{M}/gu,'').toLowerCase().trim();
-  const matches=(haystack,query)=>{const q=normalize(query);if(!q)return true;const text=normalize(haystack);if(q.length<=3)return text.split(/[^a-z0-9]+/).filter(Boolean).includes(q);return text.includes(q)};
+  ${ratesSearchClientHelpers}
   const apply=()=>{
     const amount=parseAmount(amountInput&&amountInput.value);
     if(hiddenAmount&&amountInput)hiddenAmount.value=amountInput.value;

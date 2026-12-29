@@ -38,6 +38,12 @@ import {
   sourceAnchor,
   type ConsumerPageContext
 } from './consumer-chrome.js';
+import {
+  countrySearchText,
+  currencyDisplayName,
+  matchesRatesQuery,
+  ratesSearchClientHelpers
+} from './rates-search.js';
 
 export interface ConsumerHomeSnapshots {
   fx: RatesSnapshot;
@@ -56,61 +62,6 @@ const safeSourceUrl = (value: unknown) => {
   }
 };
 
-const COUNTRY_CURRENCY: Record<string, string> = {
-  AD: 'EUR', AE: 'AED', AF: 'AFN', AG: 'XCD', AL: 'ALL', AM: 'AMD', AO: 'AOA', AR: 'ARS', AT: 'EUR', AU: 'AUD',
-  AZ: 'AZN', BA: 'BAM', BB: 'BBD', BD: 'BDT', BE: 'EUR', BF: 'XOF', BG: 'BGN', BH: 'BHD', BI: 'BIF', BJ: 'XOF',
-  BN: 'BND', BO: 'BOB', BR: 'BRL', BS: 'BSD', BT: 'BTN', BW: 'BWP', BY: 'BYN', BZ: 'BZD', CA: 'CAD', CD: 'CDF',
-  CF: 'XAF', CG: 'XAF', CH: 'CHF', CI: 'XOF', CL: 'CLP', CM: 'XAF', CN: 'CNY', CO: 'COP', CR: 'CRC', CU: 'CUP',
-  CV: 'CVE', CY: 'EUR', CZ: 'CZK', DE: 'EUR', DJ: 'DJF', DK: 'DKK', DM: 'XCD', DO: 'DOP', DZ: 'DZD', EC: 'USD',
-  EE: 'EUR', EG: 'EGP', ER: 'ERN', ES: 'EUR', ET: 'ETB', FI: 'EUR', FJ: 'FJD', FM: 'USD', FR: 'EUR', GA: 'XAF',
-  GB: 'GBP', GD: 'XCD', GE: 'GEL', GH: 'GHS', GM: 'GMD', GN: 'GNF', GQ: 'XAF', GR: 'EUR', GT: 'GTQ', GW: 'XOF',
-  GY: 'GYD', HK: 'HKD', HN: 'HNL', HR: 'EUR', HT: 'HTG', HU: 'HUF', ID: 'IDR', IE: 'EUR', IL: 'ILS', IN: 'INR',
-  IQ: 'IQD', IR: 'IRR', IS: 'ISK', IT: 'EUR', JM: 'JMD', JO: 'JOD', JP: 'JPY', KE: 'KES', KG: 'KGS', KH: 'KHR',
-  KM: 'KMF', KN: 'XCD', KR: 'KRW', KW: 'KWD', KZ: 'KZT', LA: 'LAK', LB: 'LBP', LC: 'XCD', LK: 'LKR', LR: 'LRD',
-  LS: 'LSL', LT: 'EUR', LU: 'EUR', LV: 'EUR', LY: 'LYD', MA: 'MAD', MD: 'MDL', ME: 'EUR', MG: 'MGA', MK: 'MKD',
-  ML: 'XOF', MM: 'MMK', MN: 'MNT', MO: 'MOP', MR: 'MRU', MT: 'EUR', MU: 'MUR', MV: 'MVR', MW: 'MWK', MX: 'MXN',
-  MY: 'MYR', MZ: 'MZN', NA: 'NAD', NE: 'XOF', NG: 'NGN', NI: 'NIO', NL: 'EUR', NO: 'NOK', NP: 'NPR', NZ: 'NZD',
-  OM: 'OMR', PA: 'PAB', PE: 'PEN', PG: 'PGK', PH: 'PHP', PK: 'PKR', PL: 'PLN', PT: 'EUR', PY: 'PYG', QA: 'QAR',
-  RO: 'RON', RS: 'RSD', RU: 'RUB', RW: 'RWF', SA: 'SAR', SB: 'SBD', SC: 'SCR', SD: 'SDG', SE: 'SEK', SG: 'SGD',
-  SI: 'EUR', SK: 'EUR', SL: 'SLE', SN: 'XOF', SO: 'SOS', SR: 'SRD', SS: 'SSP', ST: 'STN', SV: 'USD', SY: 'SYP',
-  SZ: 'SZL', TD: 'XAF', TG: 'XOF', TH: 'THB', TJ: 'TJS', TL: 'USD', TM: 'TMT', TN: 'TND', TO: 'TOP', TR: 'TRY',
-  TT: 'TTD', TW: 'TWD', TZ: 'TZS', UA: 'UAH', UG: 'UGX', US: 'USD', UY: 'UYU', UZ: 'UZS', VC: 'XCD', VE: 'VES',
-  VN: 'VND', VU: 'VUV', WS: 'WST', YE: 'YER', ZA: 'ZAR', ZM: 'ZMW', ZW: 'ZWG', EA: 'EUR', EU: 'EUR'
-};
-
-const CURRENCY_NAMES: Record<string, string> = {
-  AED: 'UAE dirham', AFN: 'Afghan afghani', ALL: 'Albanian lek', AMD: 'Armenian dram', AOA: 'Angolan kwanza',
-  ARS: 'Argentine peso', AUD: 'Australian dollar', AZN: 'Azerbaijani manat', BAM: 'Bosnia and Herzegovina convertible mark',
-  BBD: 'Barbadian dollar', BDT: 'Bangladeshi taka', BGN: 'Bulgarian lev', BHD: 'Bahraini dinar', BIF: 'Burundian franc',
-  BND: 'Brunei dollar', BOB: 'Bolivian boliviano', BRL: 'Brazilian real', BSD: 'Bahamian dollar', BTN: 'Bhutanese ngultrum',
-  BWP: 'Botswana pula', BYN: 'Belarusian ruble', BZD: 'Belize dollar', CAD: 'Canadian dollar', CDF: 'Congolese franc',
-  CHF: 'Swiss franc', CLP: 'Chilean peso', CNY: 'Chinese yuan', COP: 'Colombian peso', CRC: 'Costa Rican colon',
-  CUP: 'Cuban peso', CVE: 'Cape Verdean escudo', CZK: 'Czech koruna', DJF: 'Djiboutian franc', DKK: 'Danish krone',
-  DOP: 'Dominican peso', DZD: 'Algerian dinar', EGP: 'Egyptian pound', ERN: 'Eritrean nakfa', ETB: 'Ethiopian birr',
-  EUR: 'euro', FJD: 'Fijian dollar', GBP: 'British pound', GEL: 'Georgian lari', GHS: 'Ghanaian cedi', GMD: 'Gambian dalasi',
-  GNF: 'Guinean franc', GTQ: 'Guatemalan quetzal', GYD: 'Guyanese dollar', HKD: 'Hong Kong dollar', HNL: 'Honduran lempira',
-  HTG: 'Haitian gourde', HUF: 'Hungarian forint', IDR: 'Indonesian rupiah', ILS: 'Israeli shekel', INR: 'Indian rupee',
-  IQD: 'Iraqi dinar', IRR: 'Iranian rial', ISK: 'Icelandic krona', JMD: 'Jamaican dollar', JOD: 'Jordanian dinar',
-  JPY: 'Japanese yen', KES: 'Kenyan shilling', KGS: 'Kyrgyzstani som', KHR: 'Cambodian riel', KMF: 'Comorian franc',
-  KRW: 'South Korean won', KWD: 'Kuwaiti dinar', KZT: 'Kazakhstani tenge', LAK: 'Lao kip', LBP: 'Lebanese pound',
-  LKR: 'Sri Lankan rupee', LRD: 'Liberian dollar', LSL: 'Lesotho loti', LYD: 'Libyan dinar', MAD: 'Moroccan dirham',
-  MDL: 'Moldovan leu', MGA: 'Malagasy ariary', MKD: 'Macedonian denar', MMK: 'Myanmar kyat', MNT: 'Mongolian tugrik',
-  MOP: 'Macanese pataca', MRU: 'Mauritanian ouguiya', MUR: 'Mauritian rupee', MVR: 'Maldivian rufiyaa', MWK: 'Malawian kwacha',
-  MXN: 'Mexican peso', MYR: 'Malaysian ringgit', MZN: 'Mozambican metical', NAD: 'Namibian dollar', NGN: 'Nigerian naira',
-  NIO: 'Nicaraguan cordoba', NOK: 'Norwegian krone', NPR: 'Nepalese rupee', NZD: 'New Zealand dollar', OMR: 'Omani rial',
-  PAB: 'Panamanian balboa', PEN: 'Peruvian sol', PGK: 'Papua New Guinean kina', PHP: 'Philippine peso', PKR: 'Pakistani rupee',
-  PLN: 'Polish zloty', PYG: 'Paraguayan guarani', QAR: 'Qatari riyal', RON: 'Romanian leu', RSD: 'Serbian dinar',
-  RUB: 'Russian ruble', RWF: 'Rwandan franc', SAR: 'Saudi riyal', SBD: 'Solomon Islands dollar', SCR: 'Seychellois rupee',
-  SDG: 'Sudanese pound', SEK: 'Swedish krona', SGD: 'Singapore dollar', SLE: 'Sierra Leonean leone', SOS: 'Somali shilling',
-  SRD: 'Surinamese dollar', SSP: 'South Sudanese pound', STN: 'Sao Tome and Principe dobra', SYP: 'Syrian pound',
-  SZL: 'Swazi lilangeni', THB: 'Thai baht', TJS: 'Tajikistani somoni', TMT: 'Turkmenistani manat', TND: 'Tunisian dinar',
-  TOP: 'Tongan paanga', TRY: 'Turkish lira', TTD: 'Trinidad and Tobago dollar', TWD: 'New Taiwan dollar', TZS: 'Tanzanian shilling',
-  UAH: 'Ukrainian hryvnia', UGX: 'Ugandan shilling', USD: 'US dollar', UYU: 'Uruguayan peso', UZS: 'Uzbekistani som',
-  VES: 'Venezuelan bolivar', VND: 'Vietnamese dong', VUV: 'Vanuatu vatu', WST: 'Samoan tala', XAF: 'Central African CFA franc',
-  XCD: 'East Caribbean dollar', XOF: 'West African CFA franc', YER: 'Yemeni rial', ZAR: 'South African rand',
-  ZMW: 'Zambian kwacha', ZWG: 'Zimbabwe gold'
-};
-
 const FIGURE_KIND_LABEL: Record<string, string> = {
   national_average: 'national average',
   lender_survey: 'lender survey',
@@ -118,8 +69,6 @@ const FIGURE_KIND_LABEL: Record<string, string> = {
   quoted_average: 'quoted average',
   effective_average: 'effective average'
 };
-
-const normalize = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 const formatDate = (value: string) => {
   const date = new Date(value);
@@ -131,25 +80,8 @@ const formatPercent = (value: number) => `${new Intl.NumberFormat('en-US', { max
 const formatRate = (value: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }).format(value);
 const formatPurchasingPower = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value);
 
-const CURRENCY_CODES = new Set(Object.keys(CURRENCY_NAMES).map((code) => code.toLowerCase()));
-
-const matchesQuery = (haystack: string, query: string) => {
-  const q = normalize(query);
-  if (!q) return true;
-  const text = normalize(haystack);
-  const tokens = text.split(/[^a-z0-9]+/).filter(Boolean);
-  if (q.length <= 2 || CURRENCY_CODES.has(q)) return tokens.includes(q);
-  if (q.length === 3) return tokens.some((token) => token === q || token.startsWith(q));
-  return text.includes(q);
-};
-
-const countrySearchText = (country: string, countryName: string) => {
-  const currency = COUNTRY_CURRENCY[country] || '';
-  return [country, countryName, currency, CURRENCY_NAMES[currency] || ''].join(' ');
-};
-
 const fxSearchText = (quote: ExchangeRateQuote) =>
-  [quote.base, quote.quote, CURRENCY_NAMES[quote.base] || '', CURRENCY_NAMES[quote.quote] || '', quote.source_name, quote.source].join(' ');
+  [quote.base, quote.quote, currencyDisplayName(quote.base), currencyDisplayName(quote.quote), quote.source_name, quote.source].join(' ');
 
 const sourceLine = (name: string, url: string, observedAt: string, extra = '') => {
   const safe = safeSourceUrl(url);
@@ -197,10 +129,10 @@ function mortgageCard(quotes: MortgageRateQuote[], snapshot: RatesSnapshot) {
 function fxCard(quote: ExchangeRateQuote, snapshot: RatesSnapshot, hidden = false) {
   const search = fxSearchText(quote);
   const unit = quote.published_unit && quote.published_unit !== 1 ? `${quote.published_unit} ` : '1 ';
-  const follows = [...new Set([quote.base, quote.quote])].map((code) => followButton('currency', code, CURRENCY_NAMES[code] || code)).join('');
+  const follows = [...new Set([quote.base, quote.quote])].map((code) => followButton('currency', code, currencyDisplayName(code))).join('');
   const usdPair = quote.base === 'USD' || quote.quote === 'USD';
   return `<article class="rate-card" data-kind="fx" data-usd="${usdPair ? '1' : '0'}" data-base="${esc(quote.base)}" data-quote="${esc(quote.quote)}" data-follow-kind="currency" data-search="${esc(search)}"${hidden ? ' hidden' : ''}>
-    <div class="rate-top"><div><p class="place"><a href="${esc(ratePath(quote))}">${esc(quote.base)} → ${esc(quote.quote)}</a></p><p class="product">${esc(CURRENCY_NAMES[quote.base] || quote.base)} to ${esc(CURRENCY_NAMES[quote.quote] || quote.quote)}</p></div><p class="figure">${esc(formatRate(quote.rate))}</p></div>
+    <div class="rate-top"><div><p class="place"><a href="${esc(ratePath(quote))}">${esc(quote.base)} → ${esc(quote.quote)}</a></p><p class="product">${esc(currencyDisplayName(quote.base))} to ${esc(currencyDisplayName(quote.quote))}</p></div><p class="figure">${esc(formatRate(quote.rate))}</p></div>
     <p class="label">${esc(unit)}${esc(quote.base)} = ${esc(formatRate(quote.rate))} ${esc(quote.quote)}</p>
     <p class="measure">Official published exchange rate. This is a quoted conversion, not a bank’s customer price.</p>
     ${sourceLine(quote.source_name, quote.source_url, quote.observed_at)}
@@ -328,7 +260,7 @@ export function favoritesCatalog(snapshots: ConsumerHomeSnapshots): FavoritesCat
   const currencies = new Map<string, FavoritesCatalog['currencies'][number]>();
   for (const quote of fx) {
     for (const code of [quote.base, quote.quote]) {
-      if (!currencies.has(code)) currencies.set(code, { code, name: CURRENCY_NAMES[code] || code, usd: null });
+      if (!currencies.has(code)) currencies.set(code, { code, name: currencyDisplayName(code), usd: null });
     }
     const other = quote.base === 'USD' ? quote.quote : quote.quote === 'USD' ? quote.base : null;
     if (!other) continue;
@@ -427,13 +359,13 @@ export function consumerHomePage(snapshots: ConsumerHomeSnapshots, query = '', c
     .sort((a, b) => a.country_name.localeCompare(b.country_name) || a.source.localeCompare(b.source) || a.period.localeCompare(b.period));
   const usdFx = fx.filter((quote) => quote.base === 'USD' || quote.quote === 'USD');
 
-  const mortgageHits = mortgages.filter((quote) => matchesQuery([countrySearchText(quote.country, quote.country_name), quote.product, quote.loan_type, quote.rate_type, quote.figure_kind, quote.measure, quote.source_name].join(' '), q));
-  const fxHits = fx.filter((quote) => matchesQuery(fxSearchText(quote), q));
-  const inflationHits = inflation.filter((quote) => matchesQuery([countrySearchText(quote.country, quote.country_name), quote.index, quote.measure, quote.period, quote.source_name].join(' '), q));
-  const costHits = cost.filter((quote) => matchesQuery([countrySearchText(quote.country, quote.country_name), quote.measure, quote.period, quote.source_name, 'purchasing power', 'cost of living'].join(' '), q));
+  const mortgageHits = mortgages.filter((quote) => matchesRatesQuery([countrySearchText(quote.country, quote.country_name), quote.product, quote.loan_type, quote.rate_type, quote.figure_kind, quote.measure, quote.source_name].join(' '), q, quote.country));
+  const fxHits = fx.filter((quote) => matchesRatesQuery(fxSearchText(quote), q));
+  const inflationHits = inflation.filter((quote) => matchesRatesQuery([countrySearchText(quote.country, quote.country_name), quote.index, quote.measure, quote.period, quote.source_name].join(' '), q, quote.country));
+  const costHits = cost.filter((quote) => matchesRatesQuery([countrySearchText(quote.country, quote.country_name), quote.measure, quote.period, quote.source_name, 'purchasing power', 'cost of living'].join(' '), q, quote.country));
   const matchCount = mortgageHits.length + fxHits.length + inflationHits.length + costHits.length;
   const countryHits = q
-    ? knownCountries(snapshots).filter((country) => matchesQuery(countrySearchText(country.code, country.name), q))
+    ? knownCountries(snapshots).filter((country) => matchesRatesQuery(countrySearchText(country.code, country.name), q, country.code))
     : [];
   const countryLinks = countryHits.length
     ? `<p class="note" id="country-pages">Open one country to see its rates together: ${countryHits.slice(0, 8).map((country: CountryIdentity) => `<a href="${esc(countryPath(country.code))}">${esc(country.name)}</a>`).join(', ')}${countryHits.length > 8 ? ', and more on the country cards below' : ''}.</p>`
@@ -472,7 +404,7 @@ ${skipLink()}
 <header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="#favorites">Favorites</a><a href="#mortgages">Mortgages</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="#currencies">Currencies</a><a href="/convert">Convert</a><a href="#inflation">Inflation</a><a href="#cost-of-living">Cost of living</a><a href="/dollar">Dollar worth</a></nav></div></header>
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero"><p class="kicker">Worldwide official rates</p><h1>Look up the rates that shape everyday money.</h1><p class="lead">Search a country or currency to compare mortgage rates, exchange rates, inflation, and what one US dollar is worth in purchasing power. Every figure shows its date and source.</p>
-<form class="search" action="/" method="get" role="search"><label class="visually-hidden" for="rate-search">Search a country or currency</label><input id="rate-search" name="q" value="${esc(q)}" placeholder="Country or currency, like Japan" autocomplete="off"><button type="submit">Search</button></form>
+<form class="search" action="/" method="get" role="search"><label class="visually-hidden" for="rate-search">Search a country or currency</label><input id="rate-search" name="q" value="${esc(q)}" placeholder="Country or currency, like yen or Japan" autocomplete="off"><button type="submit">Search</button></form>
 <nav class="chips" aria-label="Jump to a rate type"><a class="chip" href="#favorites">Favorites</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="/compare">Compare countries</a><a class="chip" href="/payment">Mortgage payment</a><a class="chip" href="#currencies">Exchange rates</a><a class="chip" href="/convert">Convert currency</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="/dollar">What a dollar is worth</a></nav>
 ${resultNote}${countryLinks}${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}${glance}${favoritesHomeSection()}${sharePanel(sharePath, 'Share these rates', 'Anyone with this link can open the same official figures, with source and date.', context.origin)}</section>
 <div id="results">
@@ -487,9 +419,7 @@ ${section('cost-of-living', 'Cost of living', 'For each country, this shows what
 (()=>{
   const form=document.querySelector('.search'),input=form&&form.querySelector('input[name=q]'),cards=[...document.querySelectorAll('.rate-card')],status=document.getElementById('search-status');
   if(!form||!input)return;
-  const normalize=value=>String(value||'').normalize('NFKD').replace(/\\p{M}/gu,'').toLowerCase().trim();
-  const currencies=new Set(${JSON.stringify([...Object.keys(CURRENCY_NAMES)].map((code) => code.toLowerCase()))});
-  const matches=(haystack,query)=>{const q=normalize(query);if(!q)return true;const text=normalize(haystack);const tokens=text.split(/[^a-z0-9]+/).filter(Boolean);if(q.length<=2||currencies.has(q))return tokens.includes(q);if(q.length===3)return tokens.some(token=>token===q||token.startsWith(q));return text.includes(q)};
+  ${ratesSearchClientHelpers}
   const apply=()=>{const query=input.value.trim();let visible=0;cards.forEach(card=>{const usdOnly=!query&&card.dataset.kind==='fx'&&card.dataset.usd!=='1';const show=!usdOnly&&matches(card.dataset.search||'',query);card.hidden=!show;if(show)visible++});document.querySelectorAll('details.browse').forEach(details=>{details.open=Boolean(query)});const glance=document.querySelector('.glance');if(glance)glance.hidden=Boolean(query);document.querySelectorAll('.rates-section').forEach(section=>{const sectionCards=[...section.querySelectorAll('.rate-card')],empty=section.querySelector('.live-empty');if(empty)empty.hidden=!(query&&sectionCards.length&&sectionCards.every(card=>card.hidden));});if(status)status.textContent=query?(visible?('Showing '+visible+' official rate'+(visible===1?'':'s')+' that match “'+query+'”. Countries and currencies are listed without ranking one above another.'):('No official rates matched “'+query+'”. PriceMCP does not invent missing rates.')):'';};
   input.addEventListener('input',apply);
   const openTarget=()=>{const id=location.hash.slice(1);const section=id&&document.getElementById(id);const details=section&&section.querySelector('details.browse');if(details)details.open=true};

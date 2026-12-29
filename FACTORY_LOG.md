@@ -71,3 +71,7 @@ Anyone can now look up official mortgage rates for Brazil, Mexico, Peru, South K
 ## p18 — Give each country one page with its rates together
 
 Anyone can now open one country page and see that country’s official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. Each figure keeps its source, date, and a label of what it measures, and a missing figure is stated clearly instead of being invented.
+
+## p19 — Let people find a country by its currency
+
+Anyone can now type a currency name or code, such as yen or EUR, on the rates home screen and the dollar-worth screen and reach the countries that use that currency. Matching countries stay listed without ranking one above another, each figure still shows its source and date, and PriceMCP does not invent a missing rate.
