@@ -5,7 +5,8 @@ import { loadCostOfLivingSnapshot } from '../src/cost-of-living-snapshot.js';
 import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
-import { countryPage, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
+import { compareSharePath, storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
+import { countryComparePath, countryCurrencyComparePath, countryPage, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
 import { costOfLivingQuotes, inflationQuotes, mortgageQuotes } from '../src/rates.js';
 
 const setup = () => {
@@ -144,6 +145,113 @@ describe('country rates page', () => {
     expect(missing.body).toContain('That country is not in the current snapshots');
     expect(missing.body).toContain('does not invent a missing rate');
     expect(missing.body).not.toContain('USD → JPY');
+    await app.close();
+  });
+
+  it('lets people start a side-by-side comparison with that country already included', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    expect(countryComparePath('mortgages', 'us')).toBe('/compare?kind=mortgages&c1=US');
+    expect(countryComparePath('inflation', 'JP')).toBe(compareSharePath('inflation', ['JP']));
+    expect(countryCurrencyComparePath('jpy')).toBe('/compare?kind=currencies&base=USD&c1=JPY');
+
+    const usPage = await app.inject({ url: '/country/US' });
+    expect(usPage.statusCode).toBe(200);
+    expect(usPage.body).toContain('Compare the United States with other countries');
+    expect(usPage.body).toContain('already included');
+    expect(usPage.body).toContain('href="/compare?kind=mortgages&amp;c1=US"');
+    expect(usPage.body).toContain('<a href="/compare?kind=mortgages&amp;c1=US">Compare</a>');
+    expect(usPage.body).toContain('href="/compare?kind=inflation&amp;c1=US"');
+    expect(usPage.body).toContain('href="/compare?kind=cost&amp;c1=US"');
+    expect(usPage.body).toContain('Compare mortgage rates');
+    expect(usPage.body).toContain('Compare inflation');
+    expect(usPage.body).toContain('Compare cost of living');
+    expect(usPage.body).not.toContain('Compare US dollar against the US dollar');
+    const usMortgage = storedMortgageQuotesForCountry(data.mortgages, 'US')[0]!;
+    expect(usPage.body).toContain(usMortgage.source_name);
+    expect(usPage.body).toContain(usMortgage.measure);
+    expect(usPage.body).toContain(new Date(usMortgage.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    expect(usPage.body).toContain('lender survey');
+    expect(usPage.body).toContain('not central-bank policy rates');
+    const usInflation = storedInflationQuotesForCountry(data.inflation, 'US')[0]!;
+    expect(usPage.body).toContain(usInflation.measure);
+    expect(usPage.body).toContain('year over year');
+    const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
+    expect(usPage.body).toContain(usCost.measure);
+    expect(usPage.body).toContain(`year ${usCost.period}`);
+    expect(usPage.body).toContain('not a precise personal budget');
+
+    const startedMortgages = await app.inject({ url: countryComparePath('mortgages', 'US') });
+    expect(startedMortgages.statusCode).toBe(200);
+    expect(startedMortgages.body).toContain('Compare mortgage rates across countries.');
+    expect(startedMortgages.body).toContain('value="US" selected');
+    expect(startedMortgages.body).toContain('data-code="US"');
+    expect(startedMortgages.body).toContain('Choose at least two countries to compare side by side.');
+    expect(startedMortgages.body).toContain(usMortgage.source_name);
+    expect(startedMortgages.body).toContain(usMortgage.measure);
+    expect(startedMortgages.body).toContain('lender survey');
+    expect(startedMortgages.body).toContain('fixed');
+    expect(startedMortgages.body).toContain('href="/country/US"');
+
+    const japanPage = await app.inject({ url: '/country/JP' });
+    expect(japanPage.statusCode).toBe(200);
+    expect(japanPage.body).toContain('Compare Japan with other countries');
+    expect(japanPage.body).toContain('href="/compare?kind=mortgages&amp;c1=JP"');
+    expect(japanPage.body).toContain('<a href="/compare?kind=inflation&amp;c1=JP">Compare</a>');
+    expect(japanPage.body).toContain('href="/compare?kind=inflation&amp;c1=JP"');
+    expect(japanPage.body).toContain('href="/compare?kind=cost&amp;c1=JP"');
+    expect(japanPage.body).toContain('href="/compare?kind=currencies&amp;base=USD&amp;c1=JPY"');
+    expect(japanPage.body).toContain('Compare Japanese yen against the US dollar');
+    const japanInflation = storedInflationQuotesForCountry(data.inflation, 'JP')[0]!;
+    expect(japanPage.body).toContain(japanInflation.measure);
+    expect(japanPage.body).toContain(japanInflation.source_name);
+    expect(japanPage.body).toContain('year over year');
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    expect(japanPage.body).toContain(japanCost.measure);
+    expect(japanPage.body).toContain(`year ${japanCost.period}`);
+
+    const startedInflation = await app.inject({ url: countryComparePath('inflation', 'JP') });
+    expect(startedInflation.statusCode).toBe(200);
+    expect(startedInflation.body).toContain('Compare inflation across countries.');
+    expect(startedInflation.body).toContain('value="JP" selected');
+    expect(startedInflation.body).toContain('data-code="JP"');
+    expect(startedInflation.body).toContain(japanInflation.measure);
+    expect(startedInflation.body).toContain(japanInflation.source_name);
+    expect(startedInflation.body).toContain('year over year');
+    expect(startedInflation.body).toContain('Choose at least two countries to compare side by side.');
+
+    const startedCost = await app.inject({ url: countryComparePath('cost', 'JP') });
+    expect(startedCost.body).toContain('Compare cost of living across countries.');
+    expect(startedCost.body).toContain('value="JP" selected');
+    expect(startedCost.body).toContain(japanCost.measure);
+    expect(startedCost.body).toContain(japanCost.period);
+    expect(startedCost.body).toContain('not a precise personal budget');
+
+    const startedMortgageMissing = await app.inject({ url: countryComparePath('mortgages', 'JP') });
+    expect(startedMortgageMissing.body).toContain('No stored official mortgage rate is available for Japan');
+    expect(startedMortgageMissing.body).toContain('PriceMCP does not invent missing rates');
+    expect(startedMortgageMissing.body).toContain('data-code="JP"');
+    expect(startedMortgageMissing.body).toContain('Japan');
+    expect(startedMortgageMissing.body).toContain('Choose at least two countries to compare side by side.');
+
+    const startedFx = await app.inject({ url: countryCurrencyComparePath('JPY') });
+    expect(startedFx.body).toContain('Compare currencies side by side.');
+    expect(startedFx.body).toContain('value="JPY" selected');
+    expect(startedFx.body).toContain('1 USD =');
+    const japanFx = usdExchangeQuotesForCurrency(data.fx, 'JPY');
+    expect(japanFx.length).toBeGreaterThan(0);
+    expect(startedFx.body).toContain(japanFx[0]!.source_name);
+
+    const defaults = await app.inject({ url: '/compare' });
+    expect(defaults.body).toContain('United States');
+    expect(defaults.body).toContain('United Kingdom');
+    expect(defaults.body).toContain('Canada');
+    expect([...defaults.body.matchAll(/<article class="compare-card" data-code="([^"]+)"/g)].map((match) => match[1])).toEqual(['US', 'GB', 'CA']);
+
+    const existing = await app.inject({ url: '/compare?kind=mortgages&c1=US&c2=GB&c3=CA' });
+    expect([...existing.body.matchAll(/<article class="compare-card" data-code="([^"]+)"/g)].map((match) => match[1])).toEqual(['US', 'GB', 'CA']);
+    expect(existing.body).toContain('These mortgage rates are not the same kind of figure.');
+    expect(existing.body).toContain(usMortgage.source_name);
     await app.close();
   });
 });

@@ -1,5 +1,6 @@
 import { webMcpClientScript } from './webmcp.js';
 import {
+  compareSharePath,
   storedCostQuotesForCountry,
   storedInflationQuotesForCountry,
   storedMortgageQuotesForCountry
@@ -228,6 +229,31 @@ function section(id: string, title: string, lead: string, body: string) {
   return `<section class="rates-section" id="${id}" aria-labelledby="${id}-title"><div class="section-head"><h2 id="${id}-title">${title}</h2><p>${lead}</p></div><div class="rate-card">${body}</div></section>`;
 }
 
+export function countryComparePath(kind: 'mortgages' | 'inflation' | 'cost', code: string): string {
+  return compareSharePath(kind, [code.trim().toUpperCase()]);
+}
+
+export function countryCurrencyComparePath(currency: string): string {
+  return compareSharePath('currencies', [currency.trim().toUpperCase()], 'USD');
+}
+
+function compareStartPanel(country: CountryIdentity, currency: string | null) {
+  const place = country.name === 'United States' ? 'the United States' : country.name;
+  const currencyChip = currency && currency !== 'USD'
+    ? `<a class="chip" href="${esc(countryCurrencyComparePath(currency))}">Compare ${esc(currencyName(currency))} against the US dollar</a>`
+    : '';
+  return `<section class="compare-start" id="compare-start" aria-labelledby="compare-start-title">
+<h2 id="compare-start-title">Compare ${esc(place)} with other countries</h2>
+<p class="note">Start a side-by-side comparison with ${esc(place)} already included. Choose the other countries on the next page. Each figure keeps its source, date, and what it measures. If a stored figure is missing, PriceMCP says so instead of inventing one.</p>
+<nav class="chips" aria-label="Start a comparison with ${esc(country.name)}">
+<a class="chip" href="${esc(countryComparePath('mortgages', country.code))}">Compare mortgage rates</a>
+<a class="chip" href="${esc(countryComparePath('inflation', country.code))}">Compare inflation</a>
+<a class="chip" href="${esc(countryComparePath('cost', country.code))}">Compare cost of living</a>
+${currencyChip}
+</nav>
+</section>`;
+}
+
 const css = `
 :root{--ink:#1d2433;--muted:#5d6778;--line:#e4ddd2;--paper:#fffaf3;--bg:#f3eee6;--teal:#0f6e6b;--teal-dark:#0b4f4d;--coral:#c45c26;--card:#fffdf9}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI",ui-sans-serif,system-ui,sans-serif}
@@ -253,6 +279,10 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark);text-transform:capitalize}
 .measure,.meta,.terms{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a,.product a{font-weight:750;color:inherit;text-decoration:none} .product a:hover{text-decoration:underline}
 .history-link{margin:10px 0 0;font-size:14px;font-weight:750}
+.compare-start{margin:18px 0 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
+.compare-start h2{font-family:Georgia,"Iowan Old Style",serif;font-size:22px;margin:0 0 8px;letter-spacing:-.03em}
+.compare-start .note{margin:0}
+.compare-start .chips{padding:12px 0 0}
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
 .back{display:inline-block;margin-top:22px;font-weight:750}
 .footer{max-width:800px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
@@ -261,13 +291,13 @@ ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
 ${consumerNavCss}
-@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.rates-section{scroll-margin-top:108px}}
+@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.rates-section,.compare-start{scroll-margin-top:108px}.compare-start{padding:12px}.compare-start h2{font-size:20px}}
 `;
 
-function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}): string {
+function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}, compareHref = '/compare'): string {
   return `<!doctype html><html lang="en"><head>${consumerHead({ title, description, path: context.path || path, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="${esc(compareHref)}">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 ${body}
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. This is general information, not personal financial advice. AI agents can still use the same data through <a href="/mcp">MCP</a> and the <a href="/developer">developer console</a>.</footer>
 ${favoritesClientScript}
@@ -298,6 +328,13 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
   const fx = currency ? usdExchangeQuotesForCurrency(snapshots.fx, currency) : [];
   const path = countryPath(country.code);
   const sharePath = context.path && context.path.startsWith('/country/') ? path : (context.path || path);
+  const compareHref = mortgages.length
+    ? countryComparePath('mortgages', country.code)
+    : inflation.length
+      ? countryComparePath('inflation', country.code)
+      : cost.length
+        ? countryComparePath('cost', country.code)
+        : countryComparePath('mortgages', country.code);
 
   const mortgageBody = mortgages.length
     ? mortgages.map((quote) => mortgageQuote(quote, snapshots.mortgages)).join('')
@@ -335,8 +372,9 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
 <p class="kicker">Country rates</p>
 <h1>${esc(country.name)}</h1>
 <p class="lead">Official mortgage rates, the exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth here in purchasing power. Each figure keeps its source, date, and a label of what it measures. If a figure is missing, PriceMCP says so instead of inventing one.</p>
-<nav class="chips" aria-label="Jump to a figure"><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="#exchange">US dollar rate</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="#dollar-worth">Dollar worth</a></nav>
+<nav class="chips" aria-label="Jump to a figure"><a class="chip" href="#compare-start">Compare</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="#exchange">US dollar rate</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="#dollar-worth">Dollar worth</a></nav>
 <p class="note">This is general information, not personal financial advice. Cost of living is a national comparison, not a precise personal budget. Read <a href="/guide">what the rate labels mean</a>.</p>
+${compareStartPanel(country, currency)}
 ${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}
 ${followRow(followButton('country', country.code, country.name))}
 ${sharePanel(sharePath, 'Share this country page', 'Anyone with this link can open the same official figures for this country, with source, date, and terms.', context.origin)}
@@ -346,5 +384,5 @@ ${section('inflation', 'Inflation', 'Each figure is labeled by what it measures,
 ${section('cost-of-living', 'Cost of living', 'Each figure states the purchasing-power measure and year, such as a purchasing-power parity price level. It is a national comparison, not a precise personal budget.', costBody)}
 ${section('dollar-worth', 'What one US dollar is worth here', 'This uses the same official purchasing-power figures as cost of living. It shows what one US dollar is worth in this country compared with the United States. It is not a currency conversion and not a precise personal budget.', dollarBody)}
 <a class="back" href="/">Back to worldwide rates</a>
-</main>`, { ...context, path: sharePath });
+</main>`, { ...context, path: sharePath }, compareHref);
 }

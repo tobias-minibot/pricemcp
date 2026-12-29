@@ -91,3 +91,7 @@ Anyone can now copy or share a link to a side-by-side comparison of the countrie
 ## p23 — Link each compared country to its country page
 
 On a side-by-side country comparison, anyone can now open each country’s own page. That page shows the country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. Each figure still keeps its source, date, and what it measures.
+
+## p24 — Let people start a comparison from a country page
+
+On a country page, anyone can now start a side-by-side comparison with that country already included, then choose the other countries or the local currency. The comparison still shows each figure’s source, date, and what it measures, and PriceMCP still says when a stored figure is missing instead of inventing one.
