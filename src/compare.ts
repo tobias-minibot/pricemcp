@@ -142,6 +142,18 @@ const countryNameFromCode = (code: string, fallback = '') => {
   }
 };
 
+export function compareCountryPath(code: string): string {
+  return `/country/${encodeURIComponent(code.trim().toUpperCase())}`;
+}
+
+export function countriesWithStoredPages(snapshots: CompareSnapshots): Set<string> {
+  return new Set([
+    ...mortgageQuotes(snapshots.mortgages).map((quote) => quote.country),
+    ...inflationQuotes(snapshots.inflation).map((quote) => quote.country),
+    ...costOfLivingQuotes(snapshots.costOfLiving).map((quote) => quote.country)
+  ]);
+}
+
 const parseCountryToken = (raw: string): { code: string; valid: boolean; error: string | null } => {
   const text = raw.trim();
   if (!text) return { code: '', valid: true, error: null };
@@ -404,11 +416,18 @@ function currencyQuoteBlock(result: ConversionResult, snapshot: RatesSnapshot) {
   </div>`;
 }
 
-function countryColumn(code: string, name: string, body: string, missing: string, kind: 'country' | 'currency' = 'country') {
+function countryColumn(code: string, name: string, body: string, missing: string, kind: 'country' | 'currency' = 'country', countryPageHref: string | null = null) {
   const followName = kind === 'currency' ? (name.includes(' — ') ? name.split(' — ').slice(1).join(' — ') : name) : name;
+  const heading = countryPageHref
+    ? `<h2 class="place"><a href="${esc(countryPageHref)}">${esc(name)}</a></h2>`
+    : `<h2 class="place">${esc(name)}</h2>`;
+  const countryPageLink = countryPageHref
+    ? `<p class="history-link"><a href="${esc(countryPageHref)}">See rates for ${esc(name)} together</a></p>`
+    : '';
   return `<article class="compare-card" data-code="${esc(code)}" data-follow-kind="${kind}" data-name="${esc(followName)}">
-    <h2 class="place">${esc(name)}</h2>
+    ${heading}
     ${body || `<div class="empty">${esc(missing)}</div>`}
+    ${countryPageLink}
     ${followRow(followButton(kind, code, followName))}
   </article>`;
 }
@@ -462,7 +481,8 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .place{margin:0;font-weight:800;font-size:18px} h2.place{font-size:18px} .product{margin:4px 0 0;color:var(--muted);font-size:14px}
 .figure{margin:0;font-size:26px;font-weight:850;letter-spacing:-.04em;white-space:nowrap}
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark)}
-.measure,.meta{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a,.product a{font-weight:750;color:inherit;text-decoration:none} .product a:hover{text-decoration:underline}
+.measure,.meta{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a,.product a,.place a{font-weight:750;color:inherit;text-decoration:none} .product a:hover,.place a:hover{text-decoration:underline}
+.history-link{margin:10px 0 0;font-size:14px;font-weight:750}
 .terms{margin:8px 0 0} .terms summary{cursor:pointer;font-size:13px;font-weight:750;color:var(--teal-dark)}
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
@@ -472,7 +492,7 @@ ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
 ${consumerNavCss}
-@media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.compare-form,.compare-form.currencies{grid-template-columns:1fr}.figure{font-size:24px}.explain,.flag{padding:12px}.explain h2,.flag h2{font-size:18px}.compare-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.compare-form,.compare-form.currencies{grid-template-columns:1fr}.figure{font-size:24px}.explain,.flag{padding:12px}.explain h2,.flag h2{font-size:18px}.compare-grid{grid-template-columns:1fr}.place a,.history-link a{display:inline-flex;align-items:center;min-height:44px}}
 `;
 
 function resolveSelection(query: CompareQuery, kind: CompareKind, available: CompareChoice[]) {
@@ -532,6 +552,8 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
   const countryChoicesForKind = kind === 'mortgages' ? mortgageChoices : kind === 'inflation' ? inflationChoices : costChoices;
   const choices = kind === 'currencies' ? currencyChoices : countryChoicesForKind;
   const selection = resolveSelection(query, kind, choices);
+  const countryPages = countriesWithStoredPages(snapshots);
+  const countryPageHref = (code: string) => countryPages.has(code) ? compareCountryPath(code) : null;
 
   let base = DEFAULT_COMPARE_BASE;
   const baseErrors: string[] = [];
@@ -584,9 +606,11 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
       column.code,
       column.name,
       column.quotes.map((quote) => mortgageQuoteBlock(quote, snapshots.mortgages)).join(''),
-      `No stored official mortgage rate is available for ${column.name}. PriceMCP does not invent missing rates.`
+      `No stored official mortgage rate is available for ${column.name}. PriceMCP does not invent missing rates.`,
+      'country',
+      countryPageHref(column.code)
     )).join('');
-    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">Published mortgage figures for the selected countries, listed in the order you chose. No country or source is ranked above another.</p>`;
+    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">Published mortgage figures for the selected countries, listed in the order you chose. Open a country to see its mortgage rates, exchange rate, inflation, cost of living, and dollar purchasing power together. No country or source is ranked above another.</p>`;
   } else if (kind === 'inflation') {
     const columns = selectedChoices.map((choice) => ({
       ...choice,
@@ -597,9 +621,11 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
       column.code,
       column.name,
       column.quotes.map((quote) => inflationQuoteBlock(quote, snapshots.inflation)).join(''),
-      `No stored official inflation figure is available for ${column.name}. PriceMCP does not invent missing rates.`
+      `No stored official inflation figure is available for ${column.name}. PriceMCP does not invent missing rates.`,
+      'country',
+      countryPageHref(column.code)
     )).join('');
-    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">Published inflation figures for the selected countries, each labeled by what it measures and the period it covers. No country or source is ranked above another.</p>`;
+    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">Published inflation figures for the selected countries, each labeled by what it measures and the period it covers. Open a country to see its mortgage rates, exchange rate, inflation, cost of living, and dollar purchasing power together. No country or source is ranked above another.</p>`;
   } else {
     const columns = selectedChoices.map((choice) => ({
       ...choice,
@@ -610,9 +636,11 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
       column.code,
       column.name,
       column.quotes.map((quote) => costQuoteBlock(quote, snapshots.costOfLiving)).join(''),
-      `No stored official cost-of-living figure is available for ${column.name}. PriceMCP does not invent missing figures.`
+      `No stored official cost-of-living figure is available for ${column.name}. PriceMCP does not invent missing figures.`,
+      'country',
+      countryPageHref(column.code)
     )).join('');
-    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">What one US dollar is worth in purchasing power in each selected country, with the measure and year on every figure. This is a national comparison, not a precise personal budget.</p>`;
+    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">What one US dollar is worth in purchasing power in each selected country, with the measure and year on every figure. Open a country to see its mortgage rates, exchange rate, inflation, cost of living, and dollar purchasing power together. This is a national comparison, not a precise personal budget.</p>`;
   }
 
   if (!choices.length) {
@@ -653,10 +681,10 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
   const explain = kind === 'currencies'
     ? 'PriceMCP puts stored official exchange rates next to each other. It does not invent a missing pair or a cross rate. Currencies stay in the order you chose. This is general information, not personal financial advice.'
     : kind === 'mortgages'
-      ? 'PriceMCP puts stored official mortgage figures next to each other. It does not invent a missing rate, and it does not treat unlike mortgage products as if they were the same loan. Countries stay in the order you chose. This is general information, not personal financial advice.'
+      ? 'PriceMCP puts stored official mortgage figures next to each other. It does not invent a missing rate, and it does not treat unlike mortgage products as if they were the same loan. Open a country name to see that country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. Each figure keeps its source, date, and what it measures. Countries stay in the order you chose. This is general information, not personal financial advice.'
       : kind === 'inflation'
-        ? 'PriceMCP puts stored official inflation figures next to each other. Each number keeps the measure and period it covers. Countries stay in the order you chose. This is general information, not personal financial advice.'
-        : 'PriceMCP puts stored official purchasing-power figures next to each other. Each number states the measure and year, and shows what one US dollar is worth there. This is a national comparison, not a precise personal budget, and not personal financial advice.';
+        ? 'PriceMCP puts stored official inflation figures next to each other. Each number keeps the measure and period it covers. Open a country name to see that country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. Each figure keeps its source, date, and what it measures. Countries stay in the order you chose. This is general information, not personal financial advice.'
+        : 'PriceMCP puts stored official purchasing-power figures next to each other. Each number states the measure and year, and shows what one US dollar is worth there. Open a country name to see that country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. Each figure keeps its source, date, and what it measures. This is a national comparison, not a precise personal budget, and not personal financial advice.';
 
   const shareCodes = shareCodesFor(query, kind, selection.codes);
   const shareBase = kind === 'currencies' ? (String(query.base ?? '').trim() || base) : undefined;

@@ -4,6 +4,7 @@ import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import {
+  compareCountryPath,
   comparePage,
   compareSharePath,
   costDefinitionFlag,
@@ -375,6 +376,90 @@ describe('compare consumer view', () => {
     expect(withoutContext).toContain(`data-share-url="${compareSharePath('mortgages', ['US', 'JP']).replace(/&/g, '&amp;')}"`);
     expect(withoutContext).toContain('No stored official mortgage rate is available for Japan');
     expect(withoutContext).toContain('PriceMCP does not invent missing rates');
+    await app.close();
+  });
+
+  it('links each compared country to its own page with the figures shown together', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    expect(compareCountryPath('us')).toBe('/country/US');
+
+    const mortgages = await app.inject({ url: '/compare?kind=mortgages&c1=US&c2=GB&c3=CA' });
+    expect(mortgages.statusCode).toBe(200);
+    expect(mortgages.body).toContain('href="/country/US"');
+    expect(mortgages.body).toContain('href="/country/GB"');
+    expect(mortgages.body).toContain('href="/country/CA"');
+    expect(mortgages.body).toContain('See rates for United States together');
+    expect(mortgages.body).toContain('See rates for United Kingdom together');
+    expect(mortgages.body).toContain('See rates for Canada together');
+    expect(mortgages.body).toContain('Open a country name to see that country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power.');
+    const usMortgage = storedMortgageQuotesForCountry(loadMortgageSnapshot(), 'US')[0]!;
+    expect(mortgages.body).toContain(usMortgage.source_name);
+    expect(mortgages.body).toContain(usMortgage.measure);
+    expect(mortgages.body).toContain(new Date(usMortgage.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    expect(mortgages.body).toContain('lender survey');
+    expect(mortgages.body).toContain('not a central-bank policy rate');
+
+    const usPage = await app.inject({ url: '/country/US' });
+    expect(usPage.statusCode).toBe(200);
+    expect(usPage.body).toContain('Mortgage rates');
+    expect(usPage.body).toContain('Exchange rate against the US dollar');
+    expect(usPage.body).toContain('Inflation');
+    expect(usPage.body).toContain('Cost of living');
+    expect(usPage.body).toContain('What one US dollar is worth here');
+    expect(usPage.body).toContain(usMortgage.source_name);
+    expect(usPage.body).toContain(usMortgage.measure);
+    expect(usPage.body).toContain('year over year');
+    expect(usPage.body).toContain('not a precise personal budget');
+    const usInflation = storedInflationQuotesForCountry(loadInflationSnapshot(), 'US')[0]!;
+    expect(usPage.body).toContain(usInflation.measure);
+    expect(usPage.body).toContain(usInflation.source_name);
+    const usCost = storedCostQuotesForCountry(loadCostOfLivingSnapshot(), 'US')[0]!;
+    expect(usPage.body).toContain(usCost.measure);
+    expect(usPage.body).toContain(`year ${usCost.period}`);
+    expect(usPage.body).toContain(usCost.source_name);
+
+    const inflation = await app.inject({ url: '/compare?kind=inflation&c1=US&c2=JP&c3=DE' });
+    expect(inflation.body).toContain('href="/country/JP"');
+    expect(inflation.body).toContain('See rates for Japan together');
+    expect(inflation.body).toContain(usInflation.measure);
+    expect(inflation.body).toContain('year over year');
+    const japanPage = await app.inject({ url: '/country/JP' });
+    expect(japanPage.statusCode).toBe(200);
+    expect(japanPage.body).toContain('Japan');
+    expect(japanPage.body).toContain('USD → JPY');
+    expect(japanPage.body).toContain('What one US dollar is worth here');
+    const japanInflation = storedInflationQuotesForCountry(loadInflationSnapshot(), 'JP')[0]!;
+    expect(japanPage.body).toContain(japanInflation.measure);
+    expect(japanPage.body).toContain(japanInflation.source_name);
+    expect(japanPage.body).toContain(new Date(japanInflation.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+
+    const cost = await app.inject({ url: '/compare?kind=cost&c1=US&c2=JP' });
+    expect(cost.body).toContain('href="/country/US"');
+    expect(cost.body).toContain('href="/country/JP"');
+    expect(cost.body).toContain('See rates for Japan together');
+    expect(cost.body).toContain('not a precise personal budget');
+    const japanCost = storedCostQuotesForCountry(loadCostOfLivingSnapshot(), 'JP')[0]!;
+    expect(cost.body).toContain(japanCost.measure);
+    expect(cost.body).toContain(japanCost.period);
+    expect(cost.body).toContain(japanCost.source_name);
+
+    const missingMortgage = await app.inject({ url: '/compare?kind=mortgages&c1=US&c2=JP' });
+    expect(missingMortgage.body).toContain('No stored official mortgage rate is available for Japan');
+    expect(missingMortgage.body).toContain('PriceMCP does not invent missing rates');
+    expect(missingMortgage.body).toContain('href="/country/JP"');
+    expect(missingMortgage.body).toContain('See rates for Japan together');
+
+    const shared = await app.inject({ url: compareSharePath('mortgages', ['US', 'GB', 'CA']) });
+    expect(shared.body).toContain('href="/country/US"');
+    expect(shared.body).toContain('href="/country/GB"');
+    expect(shared.body).toContain('href="/country/CA"');
+    expect(shared.body).toContain(usMortgage.source_name);
+    expect(shared.body).toContain(usMortgage.measure);
+
+    const currencies = await app.inject({ url: '/compare?kind=currencies&base=USD&c1=EUR&c2=JPY' });
+    expect(currencies.body).toContain('Compare currencies side by side.');
+    expect(currencies.body).not.toContain('See rates for');
+    expect(currencies.body).not.toContain('href="/country/');
     await app.close();
   });
 });

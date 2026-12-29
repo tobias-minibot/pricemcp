@@ -87,3 +87,7 @@ On the followed countries and currencies list, each stored official figure now s
 ## p22 — Let people share a country comparison
 
 Anyone can now copy or share a link to a side-by-side comparison of the countries or currencies they chose. Opening that link shows the same comparison, and each figure still shows its source, date, and what it measures. PriceMCP does not invent a missing rate for a shared comparison.
+
+## p23 — Link each compared country to its country page
+
+On a side-by-side country comparison, anyone can now open each country’s own page. That page shows the country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. Each figure still keeps its source, date, and what it measures.
