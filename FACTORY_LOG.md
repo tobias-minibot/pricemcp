@@ -103,3 +103,7 @@ On a country page, anyone can now see the local currency name and code in plain 
 ## p26 — Let people copy a country page's figures
 
 On a country page, anyone can now copy that country’s published figures as plain text. The copied text keeps each figure’s source, date, and what it measures, including mortgage labels, inflation measures, and the cost-of-living year. If a figure is missing, the copied text says so instead of inventing one.
+
+## p27 — Let people unfollow one country or currency
+
+On the followed countries and currencies list, anyone can now unfollow one country or currency without clearing the rest. Favorites stay in this browser, with no account. Each remaining figure still shows its source, date, and latest change.

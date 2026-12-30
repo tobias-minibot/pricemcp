@@ -105,6 +105,17 @@ export function toggleFavorite(state: FavoritesState, kind: FavoriteKind, code: 
   return { ...current, currencies: [...current.currencies, normalized] };
 }
 
+export function unfollowFavorite(state: FavoritesState, kind: FavoriteKind, code: string): FavoritesState {
+  const current = parseFavorites(state);
+  const normalized = code.trim().toUpperCase();
+  if (kind === 'country') {
+    if (!isFavoriteCountryCode(normalized) || !current.countries.includes(normalized)) return current;
+    return { ...current, countries: current.countries.filter((item) => item !== normalized) };
+  }
+  if (!isFavoriteCurrencyCode(normalized) || !current.currencies.includes(normalized)) return current;
+  return { ...current, currencies: current.currencies.filter((item) => item !== normalized) };
+}
+
 export function favoriteRank(codes: string[], favorites: string[]): number {
   let rank = Number.POSITIVE_INFINITY;
   for (const code of codes) {
@@ -133,9 +144,9 @@ export function followRow(buttons: string): string {
 export const favoritesCss = `
 .top nav a{white-space:nowrap}
 .follow-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.follow{border:1px solid var(--line);background:var(--paper);color:var(--teal-dark);border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer;min-height:44px}
+.follow,.unfollow{border:1px solid var(--line);background:var(--paper);color:var(--teal-dark);border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer;min-height:44px}
 .follow[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
-.follow:focus-visible{outline:3px solid #0f6e6b55;outline-offset:2px}
+.follow:focus-visible,.unfollow:focus-visible{outline:3px solid #0f6e6b55;outline-offset:2px}
 .favorites{margin:22px 0 8px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
 .favorites h2{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(24px,5vw,32px);margin:0 0 8px;letter-spacing:-.03em}
 .favorites .note{margin:0 0 12px}
@@ -162,7 +173,7 @@ export function favoritesCatalogJson(catalog: FavoritesCatalog): string {
 export function favoritesHomeSection(): string {
   return `<section class="favorites" id="favorites" aria-labelledby="favorites-title">
 <h2 id="favorites-title">Your favorites</h2>
-<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Each stored figure shows how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed.</p>
+<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Each stored figure shows how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest.</p>
 <div class="favorites-list" id="favorites-list"></div>
 </section>`;
 }
@@ -285,10 +296,10 @@ export const favoritesClientScript = `<script>
     list.replaceChildren();
     const hasAny=state.countries.length||state.currencies.length;
     if(!hasAny){
-      setStatus('Follow a country or currency to see it first when you come back. Each stored figure shows how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed.');
+      setStatus('Follow a country or currency to see it first when you come back. Each stored figure shows how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest.');
       return;
     }
-    setStatus('These are the countries and currencies you follow. Each stored figure shows how it changed from the previous published observation. If no earlier observation is stored, PriceMCP says so instead of inventing a change. Favorites stay in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
+    setStatus('These are the countries and currencies you follow. Use Unfollow on a card to remove that one country or currency. The rest stay in this browser. Each stored figure shows how it changed from the previous published observation. If no earlier observation is stored, PriceMCP says so instead of inventing a change. Favorites stay in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
     state.countries.forEach(code=>{
       const entry=countryByCode.get(code)||{code,name:code,mortgage:null,inflation:null,cost:null};
       const card=document.createElement('article');
@@ -307,11 +318,16 @@ export const favoritesClientScript = `<script>
       card.appendChild(searchWrap);
       const button=document.createElement('button');
       button.type='button';
-      button.className='follow';
-      button.dataset.follow='country';
+      button.className='unfollow';
+      button.dataset.unfollow='country';
       button.dataset.code=code;
       button.dataset.name=entry.name||code;
-      card.appendChild(button);
+      button.textContent='Unfollow '+(entry.name||code);
+      button.setAttribute('aria-label','Unfollow '+(entry.name||code)+'. The other countries and currencies you follow stay in this browser.');
+      const unfollowWrap=document.createElement('div');
+      unfollowWrap.className='follow-row';
+      unfollowWrap.appendChild(button);
+      card.appendChild(unfollowWrap);
       list.appendChild(card);
     });
     state.currencies.forEach(code=>{
@@ -333,11 +349,16 @@ export const favoritesClientScript = `<script>
       card.appendChild(searchWrap);
       const button=document.createElement('button');
       button.type='button';
-      button.className='follow';
-      button.dataset.follow='currency';
+      button.className='unfollow';
+      button.dataset.unfollow='currency';
       button.dataset.code=code;
       button.dataset.name=entry.name||code;
-      card.appendChild(button);
+      button.textContent='Unfollow '+code;
+      button.setAttribute('aria-label','Unfollow '+code+'. The other countries and currencies you follow stay in this browser.');
+      const unfollowWrap=document.createElement('div');
+      unfollowWrap.className='follow-row';
+      unfollowWrap.appendChild(button);
+      card.appendChild(unfollowWrap);
       list.appendChild(card);
     });
   };
@@ -347,6 +368,26 @@ export const favoritesClientScript = `<script>
     syncButtons(state);
   };
   document.addEventListener('click',event=>{
+    const unfollow=event.target&&event.target.closest?event.target.closest('button.unfollow'):null;
+    if(unfollow){
+      const kind=unfollow.dataset.unfollow==='currency'?'currency':'country';
+      const code=String(unfollow.dataset.code||'').toUpperCase();
+      const name=unfollow.dataset.name||code;
+      const current=read();
+      const next=kind==='currency'
+        ?{countries:current.countries,currencies:current.currencies.filter(item=>item!==code)}
+        :{countries:current.countries.filter(item=>item!==code),currencies:current.currencies};
+      if(!write(next)){
+        setStatus('This browser could not save favorites. You can still look up every official rate.');
+        return;
+      }
+      const parsed=parse(next);
+      apply(parsed);
+      if(parsed.countries.length||parsed.currencies.length){
+        setStatus((kind==='currency'?code:name)+' is no longer followed. The other countries and currencies you follow stay in this browser. Each remaining figure still shows its source, date, and latest change. Favorites stay in this browser only. No account is needed. This is general information, not personal financial advice.');
+      }
+      return;
+    }
     const button=event.target&&event.target.closest?event.target.closest('button.follow'):null;
     if(!button)return;
     const kind=button.dataset.follow==='currency'?'currency':'country';

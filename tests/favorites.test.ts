@@ -6,7 +6,8 @@ import {
   orderByFavorites,
   parseFavorites,
   serializeFavorites,
-  toggleFavorite
+  toggleFavorite,
+  unfollowFavorite
 } from '../src/favorites.js';
 import { favoriteFigureChange, favoritesCatalog, NO_EARLIER_OBSERVATION_CHANGE } from '../src/consumer-home.js';
 import { loadCostOfLivingSnapshot } from '../src/cost-of-living-snapshot.js';
@@ -59,6 +60,38 @@ describe('favorite countries and currencies', () => {
     ];
     expect(orderByFavorites(countries, ['US', 'JP'], (item) => [item.code]).map((item) => item.code)).toEqual(['US', 'JP', 'CA']);
     expect(orderByFavorites(countries, [], (item) => [item.code]).map((item) => item.code)).toEqual(['CA', 'JP', 'US']);
+  });
+
+  it('lets a visitor unfollow one country or currency without clearing the rest', () => {
+    const followed = {
+      countries: ['JP', 'US', 'CA'],
+      currencies: ['JPY', 'EUR', 'CAD']
+    };
+    expect(unfollowFavorite(followed, 'country', 'US')).toEqual({
+      countries: ['JP', 'CA'],
+      currencies: ['JPY', 'EUR', 'CAD']
+    });
+    expect(unfollowFavorite(followed, 'currency', 'EUR')).toEqual({
+      countries: ['JP', 'US', 'CA'],
+      currencies: ['JPY', 'CAD']
+    });
+    expect(unfollowFavorite(followed, 'country', 'Narnia')).toEqual(parseFavorites(followed));
+    expect(unfollowFavorite(followed, 'currency', 'EURO')).toEqual(parseFavorites(followed));
+    expect(unfollowFavorite(emptyFavorites(), 'country', 'JP')).toEqual(emptyFavorites());
+
+    const catalog = favoritesCatalog(snapshots());
+    const remaining = unfollowFavorite(followed, 'country', 'US');
+    const japan = catalog.countries.find((entry) => entry.code === 'JP');
+    const canada = catalog.countries.find((entry) => entry.code === 'CA');
+    const yen = catalog.currencies.find((entry) => entry.code === 'JPY');
+    expect(remaining.countries).toEqual(['JP', 'CA']);
+    expect(japan?.mortgage?.source || japan?.inflation?.source || japan?.cost?.source).toBeTruthy();
+    expect(japan?.inflation?.date || japan?.cost?.date).toBeTruthy();
+    expect(japan?.inflation?.change || japan?.cost?.change).toBeTruthy();
+    expect(canada?.inflation?.source || canada?.cost?.source || canada?.mortgage?.source).toBeTruthy();
+    expect(yen?.usd?.source).toBeTruthy();
+    expect(yen?.usd?.date).toBeTruthy();
+    expect(yen?.usd?.change).toBeTruthy();
   });
 
   it('builds a favorites catalog from stored official figures and never invents a missing rate', () => {
@@ -174,6 +207,7 @@ describe('favorite countries and currencies', () => {
     expect(home.statusCode).toBe(200);
     expect(home.body).toContain('Your favorites');
     expect(home.body).toContain('Favorites stay in this browser. No account is needed.');
+    expect(home.body).toContain('unfollow one country or currency without clearing the rest');
     expect(home.body).toContain('previous published observation');
     expect(home.body).toContain('id="favorites-catalog"');
     expect(home.body).toContain('"change":');
@@ -189,6 +223,16 @@ describe('favorite countries and currencies', () => {
     expect(home.body).not.toContain('create an account');
     expect(favoritesClientScript).toContain('localStorage');
     expect(favoritesClientScript).toContain("/country/'+encodeURIComponent(code)");
+    expect(favoritesClientScript).toContain('button.unfollow');
+    expect(favoritesClientScript).toContain("button.className='unfollow'");
+    expect(favoritesClientScript).toContain("'Unfollow '+(entry.name||code)");
+    expect(favoritesClientScript).toContain("'Unfollow '+code");
+    expect(favoritesClientScript).toContain('currencies:current.currencies.filter(item=>item!==code)');
+    expect(favoritesClientScript).toContain('countries:current.countries.filter(item=>item!==code)');
+    expect(favoritesClientScript).toContain('Each remaining figure still shows its source, date, and latest change');
+    expect(favoritesClientScript).toContain('figure.change');
+    expect(favoritesClientScript).toContain('figure.source');
+    expect(favoritesClientScript).toContain('figure.date');
     expect(favoritesClientScript).not.toContain('fetch(');
 
     const japan = await app.inject({ url: '/?q=Japan' });
