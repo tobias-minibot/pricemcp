@@ -155,6 +155,9 @@ export const favoritesCss = `
 .favorites-list{display:grid;gap:10px}
 .favorite-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
 .favorite-card h3{margin:0;font-size:18px}
+.favorite-card h3 a{color:inherit;text-decoration:none;font-weight:800}
+.favorite-card h3 a:hover{text-decoration:underline}
+.favorite-card h3 a:focus-visible,.favorite-card .history-link a:focus-visible{outline:3px solid #0f6e6b55;outline-offset:2px}
 .favorite-card .figure-line{margin:10px 0 0}
 .favorite-card .figure-line strong{display:block;font-size:22px;letter-spacing:-.03em}
 .favorite-card .label{text-transform:none}
@@ -165,6 +168,7 @@ export const favoritesCss = `
 .top nav{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .top nav a{flex:0 0 auto}
 .favorites{scroll-margin-top:108px}
+.favorite-card h3 a,.favorite-card .history-link a{display:inline-flex;align-items:center;min-height:44px}
 }
 `;
 
@@ -175,7 +179,7 @@ export function favoritesCatalogJson(catalog: FavoritesCatalog): string {
 export function favoritesHomeSection(): string {
   return `<section class="favorites" id="favorites" aria-labelledby="favorites-title">
 <h2 id="favorites-title">Your favorites</h2>
-<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Each stored figure shows how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest.</p>
+<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest.</p>
 <div class="favorites-list" id="favorites-list"></div>
 </section>`;
 }
@@ -316,22 +320,28 @@ export const favoritesClientScript = `<script>
     list.replaceChildren();
     const hasAny=state.countries.length||state.currencies.length;
     if(!hasAny){
-      setStatus('Follow a country or currency to see it first when you come back. Each stored figure shows how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest.');
+      setStatus('Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest.');
       return;
     }
-    setStatus('These are the countries and currencies you follow. Use Unfollow on a card to remove that one country or currency. The rest stay in this browser. Each stored figure shows how it changed from the previous published observation. If no earlier observation is stored, PriceMCP says so instead of inventing a change. Favorites stay in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
+    setStatus('These are the countries and currencies you follow. Open a followed country name to see that country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Use Unfollow on a card to remove that one country or currency. The rest stay in this browser. Each stored figure shows its source, date, and how it changed from the previous published observation. If no earlier observation is stored, PriceMCP says so instead of inventing a change. Favorites stay in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
     state.countries.forEach(code=>{
       const entry=countryByCode.get(code)||{code,name:code,mortgage:null,inflation:null,cost:null};
       const card=document.createElement('article');
       card.className='favorite-card';
       card.dataset.country=code;
-      addText(card,'h3',entry.name||code);
+      const countryHref=safeHref('/country/'+encodeURIComponent(code));
+      const heading=document.createElement('h3');
+      const nameLink=document.createElement('a');
+      nameLink.href=countryHref;
+      nameLink.textContent=entry.name||code;
+      heading.appendChild(nameLink);
+      card.appendChild(heading);
       if(!addFigure(card,'Mortgage rate',entry.mortgage))addText(card,'p','No stored official mortgage rate is available for this country. PriceMCP does not invent missing rates.','favorite-missing');
       if(!addFigure(card,'Inflation',entry.inflation))addText(card,'p','No stored official inflation figure is available for this country. PriceMCP does not invent missing rates.','favorite-missing');
       if(!addFigure(card,'What 1 US dollar is worth here',entry.cost))addText(card,'p','No stored official cost-of-living figure is available for this country. PriceMCP does not invent missing figures.','favorite-missing');
       const search=document.createElement('a');
-      search.href='/country/'+encodeURIComponent(code);
-      search.textContent='See all rates for '+(entry.name||code);
+      search.href=countryHref;
+      search.textContent='See rates for '+(entry.name||code)+' together';
       const searchWrap=document.createElement('p');
       searchWrap.className='history-link';
       searchWrap.appendChild(search);

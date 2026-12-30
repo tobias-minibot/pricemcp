@@ -459,7 +459,8 @@ describe('compare consumer view', () => {
 
     const currencies = await app.inject({ url: '/compare?kind=currencies&base=USD&c1=EUR&c2=JPY' });
     expect(currencies.body).toContain('Compare currencies side by side.');
-    expect(currencies.body).not.toContain('See rates for');
+    expect(currencies.body).not.toContain('See rates for Euro together');
+    expect(currencies.body).not.toContain('See rates for Japanese yen together');
     expect(currencies.body).not.toContain('href="/country/');
     await app.close();
   });

@@ -123,3 +123,7 @@ On a country page, anyone can now follow or unfollow that country. Favorites sta
 ## p31 — Show the reverse of a currency conversion
 
 On a currency converter result, anyone can now also see the reverse conversion, such as the converted amount back into the original currency. That reverse figure uses the same stored official quote, with its source and date. If no stored quote covers the pair, PriceMCP says so instead of inventing a reverse rate.
+
+## p32 — Link a followed country to its country page
+
+On the followed countries and currencies list, anyone can now open a followed country’s own page. That page shows the country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each figure still keeps its source, date, and what it measures.
