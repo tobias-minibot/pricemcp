@@ -177,6 +177,11 @@ export function convertWithLatestStoredRates(snapshot: RatesSnapshot, amount: nu
     .filter((result): result is ConversionResult => result !== null);
 }
 
+export function reverseConversion(result: ConversionResult): ConversionResult | null {
+  if (!(result.converted > 0)) return null;
+  return convertWithStoredQuote(result.converted, result.to, result.from, result.quote);
+}
+
 export function snapshotCurrencies(snapshot: RatesSnapshot): string[] {
   return [...new Set(exchangeQuotes(snapshot).flatMap((quote) => [quote.base, quote.quote]))].sort((a, b) => a.localeCompare(b));
 }
@@ -198,6 +203,33 @@ function conversionCountryLinks(from: string, to: string) {
   const codes = from === to ? [from] : [from, to];
   const links = codes.map((code) => `<a href="#${esc(countriesAnchor(code))}">Open countries that use the ${esc(currencyName(code))}</a>`).join(' · ');
   return `<p class="history-link">${links}</p>`;
+}
+
+function reverseConversionBlock(result: ConversionResult) {
+  const reverse = reverseConversion(result);
+  if (!reverse) {
+    return `<div class="reverse" data-reverse-conversion>
+      <p class="label">Reverse conversion</p>
+      <p class="measure">No stored official quote is available for the reverse conversion from ${esc(result.to)} to ${esc(result.from)}. PriceMCP does not invent a missing rate.</p>
+    </div>`;
+  }
+  const reverseUsed = `1 ${reverse.from} = ${formatRate(reverse.unit_rate)} ${reverse.to}`;
+  const reverseNote = reverse.inverted
+    ? `This reverse conversion uses the inverse of the same published ${esc(result.quote.base)} to ${esc(result.quote.quote)} quote. PriceMCP did not invent a new rate.`
+    : `This reverse conversion uses the same published ${esc(result.quote.base)} to ${esc(result.quote.quote)} quote.`;
+  return `<div class="reverse" data-reverse-conversion>
+      <p class="label">Reverse conversion</p>
+      <div class="rate-top">
+        <div>
+          <p class="place">${esc(formatMoney(result.converted, result.to))}</p>
+          <p class="product">${esc(currencyName(result.to))} to ${esc(currencyName(result.from))}</p>
+        </div>
+        <p class="figure">${esc(formatMoney(reverse.converted, reverse.to))}</p>
+      </div>
+      <p class="measure">${esc(reverseUsed)}</p>
+      <p class="measure">${reverseNote}</p>
+      ${sourceLine(result.quote)}
+    </div>`;
 }
 
 function conversionCard(result: ConversionResult, snapshot: RatesSnapshot) {
@@ -222,6 +254,7 @@ function conversionCard(result: ConversionResult, snapshot: RatesSnapshot) {
     ${sourceLine(result.quote)}
     ${quoteFreshnessHtml(snapshot, result.quote)}
     <p class="meta">${esc(result.quote.terms)}</p>
+    ${reverseConversionBlock(result)}
     <p class="history-link"><a href="${esc(ratePath(result.quote))}">Open a shareable link for this rate</a></p>
     ${conversionCountryLinks(result.from, result.to)}
   </article>`;
@@ -286,6 +319,9 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark)}
 .measure,.meta{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a{font-weight:750}
 .history-link{margin:10px 0 0;font-size:14px;font-weight:750}
+.reverse{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.reverse .label{margin-top:0}
+.reverse .figure{font-size:22px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 0} .chip{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:10px 14px;text-decoration:none;font-size:14px;font-weight:750}
 .currency-countries{margin-top:16px} .currency-countries h3{font-size:16px;margin:14px 0 0} .country-group{scroll-margin-top:148px}
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
@@ -327,7 +363,7 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
   let countriesPanel = '';
   const showCountries = inputsValid && fromKnown && toKnown;
   if (!snapshot.quotes.length) {
-    cards = `<div class="empty">No official exchange-rate snapshot is available right now. PriceMCP does not invent missing rates.</div>`;
+    cards = `<div class="empty">No official exchange-rate snapshot is available right now. PriceMCP does not invent missing rates or a reverse conversion.</div>`;
   } else if (!inputsValid || !fromKnown || !toKnown) {
     cards = `<div class="empty">Enter a valid amount and two currencies to convert with a stored official rate.</div>`;
   } else if (sameCurrency) {
@@ -335,10 +371,10 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
     cards = `<article class="rate-card"><div class="rate-top"><div><p class="place">${esc(formatMoney(amount.amount, from.code))}</p><p class="product">Same currency</p></div><p class="figure">${esc(formatMoney(amount.amount, to.code))}</p></div><p class="measure">PriceMCP does not apply an exchange rate when both sides use the same currency.</p>${conversionCountryLinks(from.code, to.code)}</article>`;
     countriesPanel = currencyCountriesPanel(from.code, to.code, countries, true);
   } else if (!results.length) {
-    cards = `<div class="empty">No stored official exchange rate covers ${esc(from.code)} to ${esc(to.code)}. PriceMCP does not invent a cross rate or a missing quote.</div>`;
+    cards = `<div class="empty">No stored official exchange rate covers ${esc(from.code)} to ${esc(to.code)}. PriceMCP does not invent a cross rate or a missing quote. There is also no stored official quote for the reverse conversion from ${esc(to.code)} to ${esc(from.code)}.</div>`;
     countriesPanel = currencyCountriesPanel(from.code, to.code, countries, false);
   } else {
-    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">${esc(formatMoney(amount.amount, from.code))} converted with the latest stored official rate for ${esc(from.code)} to ${esc(to.code)}. Sources are listed without ranking one above another.</p>`;
+    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">${esc(formatMoney(amount.amount, from.code))} converted with the latest stored official rate for ${esc(from.code)} to ${esc(to.code)}. Each result also shows the reverse conversion from the same stored quote. Sources are listed without ranking one above another.</p>`;
     cards = results.map((result) => conversionCard(result, snapshot)).join('');
     countriesPanel = currencyCountriesPanel(from.code, to.code, countries, true);
   }
@@ -350,14 +386,14 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
   selectCurrencies.sort((a, b) => a.localeCompare(b));
 
   const sharePath = context.path || '/convert';
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Currency converter — PriceMCP', description: 'Convert an amount with the latest stored official exchange rate. Every conversion shows the source and date of that rate.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Currency converter — PriceMCP', description: 'Convert an amount with the latest stored official exchange rate. Every conversion shows the reverse conversion, source, and date of that rate.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
 <header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Official exchange rates</p>
 <h1>Convert money with a stored official rate.</h1>
-<p class="lead">Enter an amount and choose two currencies. PriceMCP uses the latest stored official exchange rate for that pair and shows the source and date of the rate.</p>
+<p class="lead">Enter an amount and choose two currencies. PriceMCP uses the latest stored official exchange rate for that pair, shows the reverse conversion from the same stored quote, and keeps the source and date of the rate.</p>
 <form class="convert-form" action="/convert" method="get">
 <label>Amount<input name="amount" inputmode="decimal" value="${esc(amountValue || String(DEFAULT_CONVERT_AMOUNT))}" aria-label="Amount to convert" autocomplete="off"></label>
 <label>From<select name="from" aria-label="From currency">${optionList(selectCurrencies, from.valid ? fromCode : DEFAULT_FROM_CURRENCY)}</select></label>
@@ -369,7 +405,7 @@ ${errors.length ? `<p class="error" id="convert-error" role="alert">${esc(errors
 ${snapshotFreshnessHtml(snapshot)}
 <div class="explain">
 <h2>What this conversion uses</h2>
-<p>Each result uses a stored official quote for the pair you chose. If a source published the opposite direction, the converter uses the inverse of that stored rate and says so. If two currencies are only published against a third currency, PriceMCP does not invent a cross rate. This is a quoted conversion, not a bank’s customer price, not purchasing power, and not financial advice.</p>
+<p>Each result uses a stored official quote for the pair you chose. The same stored quote is also used to show the reverse conversion. If a source published the opposite direction, the converter uses the inverse of that stored rate and says so. If two currencies are only published against a third currency, PriceMCP does not invent a cross rate. If no stored quote covers the pair, PriceMCP says so instead of inventing a reverse conversion. This is a quoted conversion, not a bank’s customer price, not purchasing power, and not financial advice.</p>
 </div>
 ${resultNote}
 ${inputsValid && fromKnown && toKnown ? followRow([from.code, to.code].filter((code, index, all) => all.indexOf(code) === index).map((code) => followButton('currency', code, currencyName(code))).join('')) : ''}

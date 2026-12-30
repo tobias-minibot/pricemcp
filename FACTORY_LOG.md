@@ -119,3 +119,7 @@ On a side-by-side comparison, anyone can now copy the compared figures as plain 
 ## p30 — Let people follow a country from its country page
 
 On a country page, anyone can now follow or unfollow that country. Favorites stay in this browser, with no account. The page still shows each figure’s source, date, and what it measures.
+
+## p31 — Show the reverse of a currency conversion
+
+On a currency converter result, anyone can now also see the reverse conversion, such as the converted amount back into the original currency. That reverse figure uses the same stored official quote, with its source and date. If no stored quote covers the pair, PriceMCP says so instead of inventing a reverse rate.

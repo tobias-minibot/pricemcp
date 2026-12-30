@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import {
   convertWithLatestStoredRates,
+  convertWithStoredQuote,
   currencyConvertPage,
   formatMoney,
   latestStoredQuotesForPair,
   parseConvertAmount,
-  parseCurrencyCode
+  parseCurrencyCode,
+  reverseConversion
 } from '../src/currency-convert.js';
 import { exchangeQuotes, type ExchangeRateQuote, type RatesSnapshot } from '../src/rates.js';
 import { openDatabase, seed } from '../src/db.js';
@@ -80,6 +82,24 @@ describe('currency converter helpers', () => {
     expect(results[1]!.converted).toBeCloseTo(100 / 1.0693, 10);
     expect(convertWithLatestStoredRates(snapshot, 100, 'GBP', 'JPY')).toEqual([]);
   });
+
+  it('reverses a conversion with the same stored official quote and refuses a missing quote', () => {
+    const stored = quote({ base: 'EUR', quote: 'USD', rate: 1.0695, published_rate: 1.0695 });
+    const forward = convertWithStoredQuote(100, 'USD', 'EUR', stored);
+    expect(forward).toMatchObject({ inverted: true, from: 'USD', to: 'EUR' });
+    const reverse = reverseConversion(forward!);
+    expect(reverse).toMatchObject({
+      inverted: false,
+      from: 'EUR',
+      to: 'USD',
+      quote: stored
+    });
+    expect(reverse!.amount).toBeCloseTo(forward!.converted, 10);
+    expect(reverse!.converted).toBeCloseTo(100, 10);
+    expect(reverse!.unit_rate).toBeCloseTo(1.0695, 10);
+    expect(reverseConversion({ ...forward!, converted: 0 })).toBeNull();
+    expect(convertWithStoredQuote(forward!.converted, 'EUR', 'USD', quote({ base: 'GBP', quote: 'CAD', rate: 1.7 }))).toBeNull();
+  });
 });
 
 describe('currency converter consumer view', () => {
@@ -96,13 +116,17 @@ describe('currency converter consumer view', () => {
     expect(page.body).toContain('To currency');
     expect(page.body).toContain(formatMoney(100, 'USD'));
     expect(page.body).toContain('Sources are listed without ranking one above another');
+    expect(page.body).toContain('Each result also shows the reverse conversion from the same stored quote');
     expect(page.body).toContain('not a bank’s customer price');
     expect(page.body).toContain('not financial advice');
     expect(page.body).toContain('does not invent a cross rate');
     expect(page.body).not.toContain('Bloomberg');
     for (const stored of usdEur) {
       const converted = stored.base === 'USD' ? 100 * stored.rate : 100 / stored.rate;
+      const reverse = stored.base === 'EUR' ? converted * stored.rate : converted / stored.rate;
       expect(page.body).toContain(formatMoney(converted, 'EUR'));
+      expect(page.body).toContain('Reverse conversion');
+      expect(page.body).toContain(formatMoney(reverse, 'USD'));
       expect(page.body).toContain(stored.source_name);
       expect(page.body).toContain(`data-source="${stored.source}"`);
       expect(page.body).toContain(new Date(stored.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
@@ -121,6 +145,8 @@ describe('currency converter consumer view', () => {
     expect(direct.statusCode).toBe(200);
     expect(direct.body).toContain(formatMoney(50 * gbpCad!.rate, 'CAD'));
     expect(direct.body).toContain('This conversion uses the published GBP to CAD rate.');
+    expect(direct.body).toContain('This reverse conversion uses the inverse of the same published GBP to CAD quote.');
+    expect(direct.body).toContain(formatMoney((50 * gbpCad!.rate) / gbpCad!.rate, 'GBP'));
     expect(direct.body).toContain(gbpCad!.source_name);
     expect(direct.body).toContain(gbpCad!.terms);
 
@@ -131,7 +157,9 @@ describe('currency converter consumer view', () => {
     const missing = await app.inject({ url: '/convert?amount=100&from=USD&to=TRY' });
     expect(missing.body).toContain('No stored official exchange rate covers USD to TRY');
     expect(missing.body).toContain('PriceMCP does not invent a cross rate or a missing quote');
+    expect(missing.body).toContain('There is also no stored official quote for the reverse conversion from TRY to USD');
     expect(missing.body).not.toContain('Latest stored rate from this source');
+    expect(missing.body).not.toContain('data-reverse-conversion');
 
     const invalid = await app.inject({ url: '/convert?amount=nope&from=US&to=EURO' });
     expect(invalid.body).toContain('Enter an amount greater than zero');
@@ -140,7 +168,42 @@ describe('currency converter consumer view', () => {
     expect(invalid.body).not.toContain('Latest stored rate from this source');
 
     const empty = currencyConvertPage({ generated_at: '', quotes: [] }, { amount: '25', from: 'USD', to: 'EUR' });
-    expect(empty).toContain('PriceMCP does not invent missing rates');
+    expect(empty).toContain('PriceMCP does not invent missing rates or a reverse conversion');
+    expect(empty).not.toContain('Reverse conversion');
+    await app.close();
+  });
+
+  it('shows the reverse of a conversion result with the same stored quote, source, and date', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const snapshot = loadFxSnapshot();
+    const usdEur = latestStoredQuotesForPair(snapshot, 'USD', 'EUR');
+    expect(usdEur.length).toBeGreaterThan(0);
+    const page = await app.inject({ url: '/convert?amount=100&from=USD&to=EUR' });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Reverse conversion');
+    expect(page.body).toContain('euro to US dollar');
+    expect(page.body).not.toContain('Bloomberg');
+    const reverseBlocks = [...page.body.matchAll(/<div class="reverse" data-reverse-conversion>([\s\S]*?)<p class="history-link">/g)];
+    expect(reverseBlocks).toHaveLength(usdEur.length);
+    for (const [index, stored] of usdEur.entries()) {
+      const converted = stored.base === 'USD' ? 100 * stored.rate : 100 / stored.rate;
+      const reverseAmount = stored.base === 'EUR' ? converted * stored.rate : converted / stored.rate;
+      const reverseRate = stored.base === 'EUR' ? stored.rate : 1 / stored.rate;
+      const block = reverseBlocks[index]![1]!;
+      expect(block).toContain(formatMoney(converted, 'EUR'));
+      expect(block).toContain(formatMoney(reverseAmount, 'USD'));
+      expect(block).toContain(`1 EUR = ${new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }).format(reverseRate)} USD`);
+      expect(block).toContain(stored.source_name);
+      expect(block).toContain(new Date(stored.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+      expect(block).toContain('same published');
+      expect(block).not.toContain('invent a missing rate');
+    }
+
+    const missing = await app.inject({ url: '/convert?amount=100&from=USD&to=TRY' });
+    expect(missing.body).toContain('No stored official exchange rate covers USD to TRY');
+    expect(missing.body).toContain('There is also no stored official quote for the reverse conversion from TRY to USD');
+    expect(missing.body).not.toContain('data-reverse-conversion');
+    expect(missing.body).not.toContain('Latest stored rate from this source');
     await app.close();
   });
 
@@ -214,7 +277,9 @@ describe('currency converter consumer view', () => {
     const missing = await app.inject({ url: '/convert?amount=100&from=USD&to=TRY' });
     expect(missing.body).toContain('No stored official exchange rate covers USD to TRY');
     expect(missing.body).toContain('PriceMCP does not invent a cross rate or a missing quote');
+    expect(missing.body).toContain('There is also no stored official quote for the reverse conversion from TRY to USD');
     expect(missing.body).not.toContain('Latest stored rate from this source');
+    expect(missing.body).not.toContain('data-reverse-conversion');
     expect(missing.body).toContain('If this conversion has no stored official rate, PriceMCP does not invent one.');
     expect(missing.body).toContain('href="/country/US"');
     expect(missing.body).toContain('href="/country/TR"');
