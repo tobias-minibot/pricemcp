@@ -5,6 +5,7 @@ import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import {
   compareCountryPath,
+  compareFiguresPlainText,
   comparePage,
   compareSharePath,
   costDefinitionFlag,
@@ -460,6 +461,136 @@ describe('compare consumer view', () => {
     expect(currencies.body).toContain('Compare currencies side by side.');
     expect(currencies.body).not.toContain('See rates for');
     expect(currencies.body).not.toContain('href="/country/');
+    await app.close();
+  });
+
+  it('lets people copy a country comparison as plain text, including source, date, and what each figure measures', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = {
+      fx: loadFxSnapshot(),
+      mortgages: loadMortgageSnapshot(),
+      inflation: loadInflationSnapshot(),
+      costOfLiving: loadCostOfLivingSnapshot()
+    };
+    const unescape = (value: string) => value
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
+    const copiedText = (html: string) => {
+      const match = html.match(/<textarea[^>]*id="compare-figures-text"[^>]*>([\s\S]*?)<\/textarea>/);
+      return match ? unescape(match[1]!) : '';
+    };
+
+    const mortgageQuery = { kind: 'mortgages', c1: 'US', c2: 'GB', c3: 'CA' };
+    const mortgageText = compareFiguresPlainText(data, mortgageQuery);
+    const usMortgage = storedMortgageQuotesForCountry(data.mortgages, 'US')[0]!;
+    const gbMortgage = storedMortgageQuotesForCountry(data.mortgages, 'GB')[0]!;
+    const caMortgage = storedMortgageQuotesForCountry(data.mortgages, 'CA')[0]!;
+    expect(mortgageText).toContain('Compare mortgage rates for United States, United Kingdom, and Canada');
+    expect(mortgageText).toContain(usMortgage.product);
+    expect(mortgageText).toContain(usMortgage.measure);
+    expect(mortgageText).toContain('lender survey');
+    expect(mortgageText).toContain('fixed');
+    expect(mortgageText).toContain('not a central-bank policy rate');
+    expect(mortgageText).toContain(`Source: ${usMortgage.source_name}`);
+    expect(mortgageText).toContain(`Date: ${new Date(usMortgage.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`);
+    expect(mortgageText).toContain(`Source: ${gbMortgage.source_name}`);
+    expect(mortgageText).toContain(gbMortgage.measure);
+    expect(mortgageText).toContain(`Source: ${caMortgage.source_name}`);
+    expect(mortgageText).toContain('posted rate');
+    expect(mortgageText).toContain('These mortgage rates are not the same kind of figure.');
+    expect(mortgageText).toContain('not personal financial advice');
+    expect(mortgageText).not.toContain('Bloomberg');
+    const mortgageOrder = ['United States', 'United Kingdom', 'Canada'].map((name) => mortgageText.indexOf(`\n${name}\n`));
+    expect(mortgageOrder[0]).toBeGreaterThan(-1);
+    expect(mortgageOrder[1]).toBeGreaterThan(mortgageOrder[0]!);
+    expect(mortgageOrder[2]).toBeGreaterThan(mortgageOrder[1]!);
+
+    const mortgagePage = await app.inject({ url: '/compare?kind=mortgages&c1=US&c2=GB&c3=CA' });
+    expect(mortgagePage.statusCode).toBe(200);
+    expect(mortgagePage.body).toContain('Copy these figures');
+    expect(mortgagePage.body).toContain('Copy figures');
+    expect(mortgagePage.body).toContain('href="#copy-figures"');
+    expect(mortgagePage.body).toContain('id="compare-figures-text"');
+    expect(mortgagePage.body).toContain('aria-live="polite"');
+    expect(mortgagePage.body).toContain('data-copy-figures-button');
+    expect(copiedText(mortgagePage.body)).toBe(mortgageText);
+    expect(mortgagePage.body).toContain(usMortgage.source_name);
+    expect(mortgagePage.body).toContain(usMortgage.measure);
+
+    const missingQuery = { kind: 'mortgages', c1: 'US', c2: 'JP' };
+    const missingText = compareFiguresPlainText(data, missingQuery);
+    expect(missingText).toContain(usMortgage.measure);
+    expect(missingText).toContain(`Source: ${usMortgage.source_name}`);
+    expect(missingText).toContain('No stored official mortgage rate is available for Japan');
+    expect(missingText).toContain('PriceMCP does not invent missing rates');
+    const japanBlock = missingText.slice(missingText.lastIndexOf('\nJapan\n'));
+    expect(japanBlock).toContain('No stored official mortgage rate is available for Japan');
+    expect(japanBlock).not.toMatch(/Rate: \d+\.\d+%/);
+    const missingPage = await app.inject({ url: '/compare?kind=mortgages&c1=US&c2=JP' });
+    expect(copiedText(missingPage.body)).toBe(missingText);
+    expect(missingPage.body).toContain('No stored official mortgage rate is available for Japan');
+
+    const inflationQuery = { kind: 'inflation', c1: 'US', c2: 'JP', c3: 'DE' };
+    const inflationText = compareFiguresPlainText(data, inflationQuery);
+    const usInflation = storedInflationQuotesForCountry(data.inflation, 'US')[0]!;
+    const japanInflation = storedInflationQuotesForCountry(data.inflation, 'JP')[0]!;
+    expect(inflationText).toContain(usInflation.measure);
+    expect(inflationText).toContain('year over year');
+    expect(inflationText).toContain(`Source: ${usInflation.source_name}`);
+    expect(inflationText).toContain(`Date: ${new Date(usInflation.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`);
+    expect(inflationText).toContain(japanInflation.measure);
+    expect(inflationText).toContain(`Source: ${japanInflation.source_name}`);
+    const inflationPage = await app.inject({ url: '/compare?kind=inflation&c1=US&c2=JP&c3=DE' });
+    expect(copiedText(inflationPage.body)).toBe(inflationText);
+
+    const costQuery = { kind: 'cost', c1: 'US', c2: 'JP' };
+    const costText = compareFiguresPlainText(data, costQuery);
+    const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    expect(costText).toContain('What 1 US dollar is worth here');
+    expect(costText).toContain(usCost.measure);
+    expect(costText).toContain(`Year: ${usCost.period}`);
+    expect(costText).toContain(`Source: ${usCost.source_name}`);
+    expect(costText).toContain(japanCost.measure);
+    expect(costText).toContain(`Year: ${japanCost.period}`);
+    expect(costText).toContain(`Source: ${japanCost.source_name}`);
+    expect(costText).toContain('not a precise personal budget');
+    const costPage = await app.inject({ url: '/compare?kind=cost&c1=US&c2=JP' });
+    expect(copiedText(costPage.body)).toBe(costText);
+
+    const fxQuery = { kind: 'currencies', base: 'USD', c1: 'EUR', c2: 'JPY' };
+    const fxText = compareFiguresPlainText(data, fxQuery);
+    const eur = convertWithLatestStoredRates(data.fx, 1, 'USD', 'EUR');
+    expect(eur.length).toBeGreaterThan(0);
+    expect(fxText).toContain('1 USD =');
+    expect(fxText).toContain(`Source: ${eur[0]!.quote.source_name}`);
+    expect(fxText).toContain(`Date: ${new Date(eur[0]!.quote.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`);
+    expect(fxText).toContain('quoted conversion, not a bank’s customer price');
+    expect(fxText).toContain('not purchasing power');
+    const fxPage = await app.inject({ url: '/compare?kind=currencies&base=USD&c1=EUR&c2=JPY' });
+    expect(copiedText(fxPage.body)).toBe(fxText);
+
+    const missingPairText = compareFiguresPlainText(data, { kind: 'currencies', base: 'USD', c1: 'EUR', c2: 'TRY' });
+    expect(missingPairText).toContain('No stored official exchange rate covers USD to TRY');
+    expect(missingPairText).toContain('does not invent a cross rate');
+    expect(missingPairText).not.toContain('USD → TRY');
+    const missingPairPage = await app.inject({ url: '/compare?kind=currencies&base=USD&c1=EUR&c2=TRY' });
+    expect(copiedText(missingPairPage.body)).toBe(missingPairText);
+
+    const emptyText = compareFiguresPlainText({
+      fx: { generated_at: '', quotes: [] },
+      mortgages: { generated_at: '', quotes: [] },
+      inflation: { generated_at: '', quotes: [] },
+      costOfLiving: { generated_at: '', quotes: [] }
+    }, { kind: 'mortgages', c1: 'US', c2: 'GB' });
+    expect(emptyText).toContain('PriceMCP does not invent missing rates');
+    expect(emptyText).not.toMatch(/Rate: \d+\.\d+%/);
+
+    const shared = await app.inject({ url: compareSharePath('mortgages', ['US', 'GB', 'CA']) });
+    expect(copiedText(shared.body)).toBe(mortgageText);
     await app.close();
   });
 });

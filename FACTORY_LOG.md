@@ -111,3 +111,7 @@ On the followed countries and currencies list, anyone can now unfollow one count
 ## p28 — Link a conversion result to the countries that use each currency
 
 After converting an amount, anyone can now open the countries that use each of those currencies and see that country’s rates together. The conversion still shows the stored official rate with its source and date, and countries are listed without ranking one above another. If no stored rate covers the pair, PriceMCP still does not invent a missing rate.
+
+## p29 — Let people copy a country comparison
+
+On a side-by-side comparison, anyone can now copy the compared figures as plain text. The copied text keeps each figure’s source, date, and what it measures, including mortgage labels, inflation measures, and the cost-of-living year. If a figure is missing, the copied text says so instead of inventing one.
