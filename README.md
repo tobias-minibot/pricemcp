@@ -7,7 +7,7 @@ The same stored figures are available to AI agents over MCP. PriceMCP does not i
 ## What you can do
 
 - Search a country or currency on the home screen and see published mortgage rates, exchange rates, inflation, and cost of living.
-- Open a country page to see that country’s local currency name and code, official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. When a stored official US dollar quote exists, the page links to that exchange rate. From that page, start a side-by-side comparison with the country already included, or copy the published figures as plain text with each figure’s source, date, and what it measures. If a figure is missing, the copied text says so instead of inventing one.
+- Open a country page to see that country’s local currency name and code, official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. When a stored official US dollar quote exists, the page links to that exchange rate. From that page, follow or unfollow the country, start a side-by-side comparison with the country already included, or copy the published figures as plain text with each figure’s source, date, and what it measures. Favorites stay in this browser, with no account. If a figure is missing, the copied text says so instead of inventing one.
 - Open any figure to see what it measures, the official source, the observation date, and how that published number has changed.
 - Compare several countries or currencies side by side, then copy or share a link to that comparison, or copy the compared figures as plain text with each figure’s source, date, and what it measures. From a country comparison, open each country’s own page to see its mortgage rates, exchange rate, inflation, cost of living, and dollar purchasing power together. Mortgage comparisons flag when the underlying figures are not the same kind of rate. Each shared figure still shows its source, date, and what it measures. If a figure is missing, the copied text says so instead of inventing one.
 - Convert an amount with a stored official exchange rate. If no stored quote covers the pair, PriceMCP says so instead of inventing a cross rate.
@@ -57,7 +57,7 @@ npm run collect:history
 ## Pages
 
 - `/` worldwide rates home screen
-- `/country/JP` one country’s local currency, official rates together, with missing figures labeled instead of invented, a link to a stored official US dollar exchange rate when one exists, a way to start a comparison with that country already included, and a way to copy the published figures as plain text with source, date, and what each figure measures
+- `/country/JP` one country’s local currency, official rates together, with missing figures labeled instead of invented, a link to a stored official US dollar exchange rate when one exists, a way to follow or unfollow that country in this browser with no account, a way to start a comparison with that country already included, and a way to copy the published figures as plain text with source, date, and what each figure measures
 - `/compare` side-by-side country and currency comparison, with a shareable link for the countries or currencies you chose, a way to copy the compared figures as plain text with source, date, and what each figure measures, and a link from each compared country to that country’s page
 - `/payment` mortgage payment estimate
 - `/convert` currency converter

@@ -7,6 +7,7 @@ import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import { compareSharePath, storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
 import { countryComparePath, countryCurrencyComparePath, countryFiguresPlainText, countryPage, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
+import { FAVORITES_STORAGE_KEY, favoritesClientScript } from '../src/favorites.js';
 import { ratePath } from '../src/rate-history.js';
 import { costOfLivingQuotes, inflationQuotes, mortgageQuotes } from '../src/rates.js';
 
@@ -441,6 +442,98 @@ describe('country rates page', () => {
     expect(missing.statusCode).toBe(404);
     expect(missing.body).not.toContain('Copy these figures');
     expect(missing.body).not.toContain('id="country-figures-text"');
+    await app.close();
+  });
+
+  it('lets people follow or unfollow a country from its country page, with favorites kept in this browser', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+
+    const usPage = await app.inject({ url: '/country/US' });
+    const usMortgage = storedMortgageQuotesForCountry(data.mortgages, 'US')[0]!;
+    const usInflation = storedInflationQuotesForCountry(data.inflation, 'US')[0]!;
+    const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
+    expect(usPage.statusCode).toBe(200);
+    expect(usPage.body).toContain('Follow this country');
+    expect(usPage.body).toContain('href="#follow-country"');
+    expect(usPage.body).toContain('Follow United States');
+    expect(usPage.body).toContain('data-follow="country"');
+    expect(usPage.body).toContain('data-code="US"');
+    expect(usPage.body).toContain('data-followed-label="unfollow"');
+    expect(usPage.body).toContain('You can unfollow it here without clearing the other countries and currencies you follow');
+    expect(usPage.body).toContain('Favorites stay in this browser. No account is needed.');
+    expect(usPage.body).toContain('id="follow-status"');
+    expect(usPage.body).toContain('aria-live="polite"');
+    expect(usPage.body).toContain('href="/#favorites"');
+    expect(usPage.body).toContain(FAVORITES_STORAGE_KEY);
+    expect(usPage.body).toContain(usMortgage.source_name);
+    expect(usPage.body).toContain(usMortgage.measure);
+    expect(usPage.body).toContain(new Date(usMortgage.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    expect(usPage.body).toContain('lender survey');
+    expect(usPage.body).toContain('fixed');
+    expect(usPage.body).toContain('not central-bank policy rates');
+    expect(usPage.body).toContain(usInflation.measure);
+    expect(usPage.body).toContain('year over year');
+    expect(usPage.body).toContain(usInflation.source_name);
+    expect(usPage.body).toContain(usCost.measure);
+    expect(usPage.body).toContain(`year ${usCost.period}`);
+    expect(usPage.body).toContain(usCost.source_name);
+    expect(usPage.body).toContain('not a precise personal budget');
+    expect(usPage.body).toContain('not personal financial advice');
+    expect(usPage.body).not.toContain('Bloomberg');
+    expect(usPage.body).not.toContain('create an account');
+
+    const japanPage = await app.inject({ url: '/country/JP' });
+    const japanInflation = storedInflationQuotesForCountry(data.inflation, 'JP')[0]!;
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    const japanFx = usdExchangeQuotesForCurrency(data.fx, 'JPY');
+    expect(japanPage.statusCode).toBe(200);
+    expect(japanPage.body).toContain('Follow Japan');
+    expect(japanPage.body).toContain('data-code="JP"');
+    expect(japanPage.body).toContain('data-followed-label="unfollow"');
+    expect(japanPage.body).toContain('No stored official mortgage rate is available for Japan');
+    expect(japanPage.body).toContain('PriceMCP does not invent a missing figure');
+    expect(japanFx.length).toBeGreaterThan(0);
+    expect(japanPage.body).toContain(japanFx[0]!.source_name);
+    expect(japanPage.body).toContain(japanInflation.measure);
+    expect(japanPage.body).toContain('year over year');
+    expect(japanPage.body).toContain(japanInflation.source_name);
+    expect(japanPage.body).toContain(japanCost.measure);
+    expect(japanPage.body).toContain(`year ${japanCost.period}`);
+    expect(japanPage.body).toContain(japanCost.source_name);
+    expect(japanPage.body).toContain('not a precise personal budget');
+
+    const germanyPage = await app.inject({ url: '/country/DE' });
+    const germanMortgage = storedMortgageQuotesForCountry(data.mortgages, 'DE')[0]!;
+    expect(germanyPage.statusCode).toBe(200);
+    expect(germanyPage.body).toContain('Follow Germany');
+    expect(germanyPage.body).toContain(germanMortgage.source_name);
+    expect(germanyPage.body).toContain('national average');
+    expect(germanyPage.body).toContain(germanMortgage.measure);
+
+    const argentinaPage = await app.inject({ url: '/country/AR' });
+    expect(argentinaPage.statusCode).toBe(200);
+    expect(argentinaPage.body).toContain('Follow Argentina');
+    expect(argentinaPage.body).toContain('No stored official exchange-rate quote against the US dollar is available for Argentina');
+    expect(argentinaPage.body).toContain('does not invent a missing rate or a cross rate');
+
+    expect(favoritesClientScript).toContain('localStorage');
+    expect(favoritesClientScript).toContain("document.getElementById('follow-status')");
+    expect(favoritesClientScript).toContain("button.dataset.followedLabel==='unfollow'");
+    expect(favoritesClientScript).toContain("'Unfollow '");
+    expect(favoritesClientScript).toContain('is now followed');
+    expect(favoritesClientScript).toContain('is no longer followed');
+    expect(favoritesClientScript).toContain('Favorites stay in this browser');
+    expect(favoritesClientScript).toContain('No account is needed');
+    expect(favoritesClientScript).toContain('Each figure on this page still shows its source, date, and what it measures');
+    expect(favoritesClientScript).not.toContain('fetch(');
+
+    const missing = await app.inject({ url: '/country/Narnia' });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).not.toContain('id="follow-country"');
+    expect(missing.body).not.toContain('id="follow-status"');
+    expect(missing.body).not.toContain('data-followed-label="unfollow"');
+    expect(missing.body).not.toContain('Follow Narnia');
     await app.close();
   });
 });

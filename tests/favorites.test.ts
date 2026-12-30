@@ -266,6 +266,15 @@ describe('favorite countries and currencies', () => {
     const payment = await app.inject({ url: '/payment?country=US' });
     expect(payment.body).toContain('Follow United States');
     expect(payment.body).toContain('lender survey');
+
+    const country = await app.inject({ url: '/country/JP' });
+    expect(country.body).toContain('Follow Japan');
+    expect(country.body).toContain('Follow this country');
+    expect(country.body).toContain('Favorites stay in this browser. No account is needed.');
+    expect(country.body).toContain('data-followed-label="unfollow"');
+    expect(country.body).toContain('id="follow-status"');
+    expect(country.body).toContain('year over year');
+    expect(country.body).toContain('not a precise personal budget');
     await app.close();
   });
 });

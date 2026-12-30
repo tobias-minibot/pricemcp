@@ -132,9 +132,10 @@ export function orderByFavorites<T>(items: T[], favorites: string[], codesOf: (i
     .map((entry) => entry.item);
 }
 
-export function followButton(kind: FavoriteKind, code: string, name: string): string {
+export function followButton(kind: FavoriteKind, code: string, name: string, followedLabel: 'following' | 'unfollow' = 'following'): string {
   const noun = kind === 'country' ? name : code;
-  return `<button type="button" class="follow" data-follow="${esc(kind)}" data-code="${esc(code)}" data-name="${esc(name)}" aria-pressed="false">Follow ${esc(noun)}</button>`;
+  const extra = followedLabel === 'unfollow' ? ' data-followed-label="unfollow"' : '';
+  return `<button type="button" class="follow" data-follow="${esc(kind)}" data-code="${esc(code)}" data-name="${esc(name)}"${extra} aria-pressed="false">Follow ${esc(noun)}</button>`;
 }
 
 export function followRow(buttons: string): string {
@@ -145,6 +146,7 @@ export const favoritesCss = `
 .top nav a{white-space:nowrap}
 .follow-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .follow,.unfollow{border:1px solid var(--line);background:var(--paper);color:var(--teal-dark);border-radius:999px;padding:10px 14px;font-weight:800;cursor:pointer;min-height:44px}
+.follow-status{margin:10px 0 0;color:var(--muted);font-size:14px;line-height:1.45;min-height:1.2em}
 .follow[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
 .follow:focus-visible,.unfollow:focus-visible{outline:3px solid #0f6e6b55;outline-offset:2px}
 .favorites{margin:22px 0 8px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
@@ -212,7 +214,8 @@ export const favoritesClientScript = `<script>
   if(catalogNode){try{catalog=JSON.parse(catalogNode.textContent||'{}')||catalog}catch{catalog={countries:[],currencies:[]}}}
   const countryByCode=new Map((catalog.countries||[]).map(item=>[item.code,item]));
   const currencyByCode=new Map((catalog.currencies||[]).map(item=>[item.code,item]));
-  const status=document.getElementById('favorites-status');
+  const status=document.getElementById('favorites-status')||document.getElementById('follow-status');
+  const followStatus=document.getElementById('follow-status');
   const list=document.getElementById('favorites-list');
   const setStatus=message=>{if(status)status.textContent=message};
   const cardCodes=card=>{
@@ -255,9 +258,26 @@ export const favoritesClientScript = `<script>
       const code=String(button.dataset.code||'').toUpperCase();
       const name=button.dataset.name||code;
       const on=kind==='currency'?state.currencies.includes(code):state.countries.includes(code);
+      const noun=kind==='currency'?code:name;
+      const unfollowLabel=button.dataset.followedLabel==='unfollow';
       button.setAttribute('aria-pressed',on?'true':'false');
-      button.textContent=on?('Following '+(kind==='currency'?code:name)):('Follow '+(kind==='currency'?code:name));
+      button.textContent=on?((unfollowLabel?'Unfollow ':'Following ')+noun):('Follow '+noun);
+      if(unfollowLabel){
+        button.setAttribute('aria-label',on?(noun+' is followed. Unfollow '+noun+'. The other countries and currencies you follow stay in this browser.'):('Follow '+noun+'. Favorites stay in this browser. No account is needed.'));
+      }
     });
+  };
+  const syncFollowStatus=state=>{
+    if(!followStatus)return;
+    const button=document.querySelector('button.follow[data-follow="country"]');
+    if(!button)return;
+    const code=String(button.dataset.code||'').toUpperCase();
+    const name=button.dataset.name||code;
+    if(state.countries.includes(code)){
+      followStatus.textContent='You follow '+name+' in this browser. Use Unfollow to stop following this country. The other countries and currencies you follow stay. Favorites stay in this browser. No account is needed. Each figure on this page still shows its source, date, and what it measures.';
+    }else{
+      followStatus.textContent='Favorites stay in this browser. No account is needed. Follow this country to see it first when you come back. Each figure on this page still shows its source, date, and what it measures.';
+    }
   };
   const addText=(parent,tag,text,className)=>{
     const node=document.createElement(tag);
@@ -366,6 +386,7 @@ export const favoritesClientScript = `<script>
     renderFavorites(state);
     reorder(state);
     syncButtons(state);
+    syncFollowStatus(state);
   };
   document.addEventListener('click',event=>{
     const unfollow=event.target&&event.target.closest?event.target.closest('button.unfollow'):null;
@@ -408,6 +429,15 @@ export const favoritesClientScript = `<script>
       return;
     }
     apply(parse(next));
+    if(followStatus){
+      const name=button.dataset.name||code;
+      const noun=kind==='currency'?code:name;
+      if(already){
+        setStatus(noun+' is no longer followed. The other countries and currencies you follow stay in this browser. Favorites stay in this browser only. No account is needed. Each figure on this page still shows its source, date, and what it measures. This is general information, not personal financial advice.');
+      }else{
+        setStatus(noun+' is now followed. Favorites stay in this browser. No account is needed. Each figure on this page still shows its source, date, and what it measures. This is general information, not personal financial advice.');
+      }
+    }
   });
   apply(read());
 })();

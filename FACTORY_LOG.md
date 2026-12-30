@@ -115,3 +115,7 @@ After converting an amount, anyone can now open the countries that use each of t
 ## p29 — Let people copy a country comparison
 
 On a side-by-side comparison, anyone can now copy the compared figures as plain text. The copied text keeps each figure’s source, date, and what it measures, including mortgage labels, inflation measures, and the cost-of-living year. If a figure is missing, the copied text says so instead of inventing one.
+
+## p30 — Let people follow a country from its country page
+
+On a country page, anyone can now follow or unfollow that country. Favorites stay in this browser, with no account. The page still shows each figure’s source, date, and what it measures.

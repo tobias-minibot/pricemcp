@@ -494,6 +494,16 @@ const copyFiguresClientScript = `<script>
 })();
 </script>`;
 
+function countryFollowPanel(country: CountryIdentity) {
+  return `<section class="follow-country" id="follow-country" aria-labelledby="follow-country-title">
+<h2 id="follow-country-title">Follow this country</h2>
+<p class="note">Follow ${esc(country.name)} to see it first when you come back. You can unfollow it here without clearing the other countries and currencies you follow. Favorites stay in this browser. No account is needed. Each figure on this page still shows its source, date, and what it measures.</p>
+${followRow(followButton('country', country.code, country.name, 'unfollow'))}
+<p class="follow-status" id="follow-status" role="status" aria-live="polite">Favorites stay in this browser. No account is needed. Follow this country to see it first when you come back. Each figure on this page still shows its source, date, and what it measures.</p>
+<p class="history-link"><a href="/#favorites">See the countries and currencies you follow</a></p>
+</section>`;
+}
+
 function compareStartPanel(country: CountryIdentity, currency: string | null) {
   const place = country.name === 'United States' ? 'the United States' : country.name;
   const currencyChip = currency && currency !== 'USD'
@@ -536,8 +546,9 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark);text-transform:capitalize}
 .measure,.meta,.terms{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a,.product a{font-weight:750;color:inherit;text-decoration:none} .product a:hover{text-decoration:underline}
 .history-link{margin:10px 0 0;font-size:14px;font-weight:750}
-.currency-identity,.compare-start,.copy-figures{margin:18px 0 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
-.currency-identity h2,.compare-start h2,.copy-figures h2{font-family:Georgia,"Iowan Old Style",serif;font-size:22px;margin:0 0 8px;letter-spacing:-.03em}
+.currency-identity,.compare-start,.copy-figures,.follow-country{margin:18px 0 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
+.currency-identity h2,.compare-start h2,.copy-figures h2,.follow-country h2{font-family:Georgia,"Iowan Old Style",serif;font-size:22px;margin:0 0 8px;letter-spacing:-.03em}
+.follow-country .note{margin:0}
 .copy-figures .note{margin:0}
 .copy-figures-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .copy-figures-button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:10px 14px;font:inherit;font-weight:800;min-height:44px;cursor:pointer}
@@ -561,7 +572,7 @@ ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
 ${consumerNavCss}
-@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.rates-section,.currency-identity,.compare-start,.copy-figures{scroll-margin-top:108px}.currency-identity,.compare-start,.copy-figures{padding:12px}.currency-identity h2,.compare-start h2,.copy-figures h2{font-size:20px}.currency-name{font-size:16px}.copy-figures-button{width:100%}}
+@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.rates-section,.currency-identity,.compare-start,.copy-figures,.follow-country{scroll-margin-top:108px}.currency-identity,.compare-start,.copy-figures,.follow-country{padding:12px}.currency-identity h2,.compare-start h2,.copy-figures h2,.follow-country h2{font-size:20px}.currency-name{font-size:16px}.copy-figures-button,.follow-country .follow{width:100%}}
 `;
 
 function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}, compareHref = '/compare'): string {
@@ -637,19 +648,19 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
 
   const title = `${country.name} rates — PriceMCP`;
   const place = country.name === 'United States' ? 'the United States' : country.name;
-  const description = `Local currency, official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth in purchasing power in ${place}. Every figure keeps its source, date, and what it measures.`;
+  const description = `Local currency, official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth in purchasing power in ${place}. Follow or unfollow this country in this browser, with no account. Every figure keeps its source, date, and what it measures.`;
   const figuresText = countryFiguresPlainText(snapshots, country.code) || '';
 
   return shell(title, description, path, `<main class="wrap" id="content" tabindex="-1">
 <p class="kicker">Country rates</p>
 <h1>${esc(country.name)}</h1>
-<p class="lead">The local currency, official mortgage rates, the exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth here in purchasing power. Each figure keeps its source, date, and a label of what it measures. If a figure is missing, PriceMCP says so instead of inventing one.</p>
-<nav class="chips" aria-label="Jump to a figure"><a class="chip" href="#local-currency">Local currency</a><a class="chip" href="#copy-figures">Copy figures</a><a class="chip" href="#compare-start">Compare</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="#exchange">US dollar rate</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="#dollar-worth">Dollar worth</a></nav>
+<p class="lead">The local currency, official mortgage rates, the exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth here in purchasing power. Each figure keeps its source, date, and a label of what it measures. If a figure is missing, PriceMCP says so instead of inventing one. You can follow or unfollow this country here. Favorites stay in this browser, with no account.</p>
+<nav class="chips" aria-label="Jump to a figure"><a class="chip" href="#local-currency">Local currency</a><a class="chip" href="#follow-country">Follow</a><a class="chip" href="#copy-figures">Copy figures</a><a class="chip" href="#compare-start">Compare</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="#exchange">US dollar rate</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="#dollar-worth">Dollar worth</a></nav>
 ${localCurrencyPanel(country, currency, fx)}
 <p class="note">This is general information, not personal financial advice. Cost of living is a national comparison, not a precise personal budget. Read <a href="/guide">what the rate labels mean</a>.</p>
 ${compareStartPanel(country, currency)}
+${countryFollowPanel(country)}
 ${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}
-${followRow(followButton('country', country.code, country.name))}
 ${sharePanel(sharePath, 'Share this country page', 'Anyone with this link can open the same official figures for this country, with source, date, and terms.', context.origin)}
 ${copyFiguresPanel(figuresText)}
 ${section('mortgages', 'Mortgage rates', 'These are published housing-loan figures, labeled by term, whether they are fixed or variable, and whether they are a national average, survey, or posted rate. They are not central-bank policy rates and not a personal mortgage offer.', mortgageBody)}
