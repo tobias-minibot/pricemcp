@@ -9,6 +9,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { openDatabase, seed, searchProducts, getProduct, getOffers, bestPrice, bestPrices, history, health, recordCollection, listFeaturedProducts, listCatalog } from './db.js';
 import { createMcpServer } from './mcp.js';
 import { consumerHomePage } from './consumer-home.js';
+import { countryListPage } from './country-list.js';
 import { countryPage, knownCountries, missingCountryPage } from './country-page.js';
 import { developerPage as ratesDeveloperPage } from './developer.js';
 import { comparePage } from './compare.js';
@@ -131,6 +132,10 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   });
   app.get('/guide',async(req,reply)=>{
     reply.type('text/html').send(rateGuidePage(pageContext(req)));
+  });
+  app.get('/countries',async(req,reply)=>{
+    const query=req.query as {q?:string;mortgage?:string};
+    reply.type('text/html').send(countryListPage(rateSnapshots(),{q:query.q,mortgage:query.mortgage},pageContext(req)));
   });
   app.get('/country/:code',async(req,reply)=>{
     const code=String((req.params as {code?:string}).code||'');

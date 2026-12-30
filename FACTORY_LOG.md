@@ -127,3 +127,7 @@ On a currency converter result, anyone can now also see the reverse conversion, 
 ## p32 — Link a followed country to its country page
 
 On the followed countries and currencies list, anyone can now open a followed country’s own page. That page shows the country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each figure still keeps its source, date, and what it measures.
+
+## p33 — Say when a country has no published mortgage rate
+
+Anyone can now browse the country list and show only countries that have a stored published mortgage rate. If a country has none, PriceMCP says plainly that no published mortgage rate is stored, instead of inventing one or showing a central-bank policy rate as a mortgage rate. Each stored mortgage figure still keeps its source, date, and a label of what it measures.

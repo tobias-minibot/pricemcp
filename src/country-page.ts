@@ -98,6 +98,10 @@ export function countryPath(code: string): string {
   return `/country/${encodeURIComponent(code.trim().toUpperCase())}`;
 }
 
+export function missingPublishedMortgageRateText(countryName: string): string {
+  return `No published mortgage rate is stored for ${countryName}. PriceMCP does not invent one, and a central-bank policy rate is not shown as a mortgage rate.`;
+}
+
 export function countryCurrency(code: string): string | null {
   return countryCurrencyCode(code) || null;
 }
@@ -162,6 +166,9 @@ const sourceLine = (name: string, url: string, observedAt: string, extra = '') =
 
 const missingFigure = (label: string, countryName: string) =>
   `<div class="empty">No stored official ${esc(label)} is available for ${esc(countryName)}. PriceMCP does not invent a missing figure.</div>`;
+
+const missingMortgageFigure = (countryName: string) =>
+  `<div class="empty">${esc(missingPublishedMortgageRateText(countryName))} No stored official mortgage rate is available for ${esc(countryName)}. PriceMCP does not invent a missing figure.</div>`;
 
 function mortgageQuote(quote: MortgageRateQuote, snapshot: RatesSnapshot) {
   return `<div class="quote-row">
@@ -364,6 +371,10 @@ function missingPlainText(label: string, countryName: string) {
   return `No stored official ${label} is available for ${countryName}. PriceMCP does not invent a missing figure.`;
 }
 
+function missingMortgagePlainText(countryName: string) {
+  return `${missingPublishedMortgageRateText(countryName)} No stored official mortgage rate is available for ${countryName}. PriceMCP does not invent a missing figure.`;
+}
+
 function localCurrencyPlainText(country: CountryIdentity, currency: string | null, fx: ExchangeRateQuote[]) {
   if (!currency) {
     return `PriceMCP does not have a stored local currency for ${country.name}, and it does not invent one.`;
@@ -400,7 +411,7 @@ export function countryFiguresPlainText(snapshots: CountryPageSnapshots, raw: st
 
   const mortgageBlock = mortgages.length
     ? mortgages.map((quote) => mortgagePlainText(quote, snapshots.mortgages)).join('\n\n')
-    : missingPlainText('mortgage rate', country.name);
+    : missingMortgagePlainText(country.name);
   const inflationBlock = inflation.length
     ? inflation.map((quote) => inflationPlainText(quote, snapshots.inflation)).join('\n\n')
     : missingPlainText('inflation figure', country.name);
@@ -565,7 +576,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 .compare-start .note{margin:0}
 .compare-start .chips{padding:12px 0 0}
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
-.back{display:inline-block;margin-top:22px;font-weight:750}
+.back{display:inline-block;margin-top:22px;margin-right:16px;font-weight:750}
 .footer{max-width:800px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
 ${favoritesCss}
@@ -578,7 +589,7 @@ ${consumerNavCss}
 function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}, compareHref = '/compare'): string {
   return `<!doctype html><html lang="en"><head>${consumerHead({ title, description, path: context.path || path, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="${esc(compareHref)}">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/countries">Countries</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="${esc(compareHref)}">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 ${body}
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. This is general information, not personal financial advice. AI agents can still use the same data through <a href="/mcp">MCP</a> and the <a href="/developer">developer console</a>.</footer>
 ${favoritesClientScript}
@@ -620,7 +631,7 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
 
   const mortgageBody = mortgages.length
     ? mortgages.map((quote) => mortgageQuote(quote, snapshots.mortgages)).join('')
-    : missingFigure('mortgage rate', country.name);
+    : missingMortgageFigure(country.name);
   const inflationBody = inflation.length
     ? inflation.map((quote) => inflationQuote(quote, snapshots.inflation)).join('')
     : missingFigure('inflation figure', country.name);
@@ -668,6 +679,7 @@ ${section('exchange', 'Exchange rate against the US dollar', fxLead, fxBody)}
 ${section('inflation', 'Inflation', 'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers.', inflationBody)}
 ${section('cost-of-living', 'Cost of living', 'Each figure states the purchasing-power measure and year, such as a purchasing-power parity price level. It is a national comparison, not a precise personal budget.', costBody)}
 ${section('dollar-worth', 'What one US dollar is worth here', 'This uses the same official purchasing-power figures as cost of living. It shows what one US dollar is worth in this country compared with the United States. It is not a currency conversion and not a precise personal budget.', dollarBody)}
+<a class="back" href="/countries">Back to the country list</a>
 <a class="back" href="/">Back to worldwide rates</a>
 </main>`, { ...context, path: sharePath }, compareHref);
 }
