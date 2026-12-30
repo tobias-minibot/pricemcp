@@ -102,6 +102,10 @@ export function missingPublishedMortgageRateText(countryName: string): string {
   return `No published mortgage rate is stored for ${countryName}. PriceMCP does not invent one, and a central-bank policy rate is not shown as a mortgage rate.`;
 }
 
+export function missingStoredInflationFigureText(countryName: string): string {
+  return `No stored inflation figure is available for ${countryName}. PriceMCP does not invent one.`;
+}
+
 export function countryCurrency(code: string): string | null {
   return countryCurrencyCode(code) || null;
 }
@@ -169,6 +173,9 @@ const missingFigure = (label: string, countryName: string) =>
 
 const missingMortgageFigure = (countryName: string) =>
   `<div class="empty">${esc(missingPublishedMortgageRateText(countryName))} No stored official mortgage rate is available for ${esc(countryName)}. PriceMCP does not invent a missing figure.</div>`;
+
+const missingInflationFigure = (countryName: string) =>
+  `<div class="empty">${esc(missingStoredInflationFigureText(countryName))}</div>`;
 
 function mortgageQuote(quote: MortgageRateQuote, snapshot: RatesSnapshot) {
   return `<div class="quote-row">
@@ -380,6 +387,10 @@ function missingMortgagePlainText(countryName: string) {
   return `${missingPublishedMortgageRateText(countryName)} No stored official mortgage rate is available for ${countryName}. PriceMCP does not invent a missing figure.`;
 }
 
+function missingInflationPlainText(countryName: string) {
+  return missingStoredInflationFigureText(countryName);
+}
+
 function localCurrencyPlainText(country: CountryIdentity, currency: string | null, fx: ExchangeRateQuote[]) {
   if (!currency) {
     return `PriceMCP does not have a stored local currency for ${country.name}, and it does not invent one.`;
@@ -419,7 +430,7 @@ export function countryFiguresPlainText(snapshots: CountryPageSnapshots, raw: st
     : missingMortgagePlainText(country.name);
   const inflationBlock = inflation.length
     ? inflation.map((quote) => inflationPlainText(quote, snapshots.inflation)).join('\n\n')
-    : missingPlainText('inflation figure', country.name);
+    : missingInflationPlainText(country.name);
   const costBlock = cost.length
     ? cost.map((quote) => costPlainText(quote, snapshots.costOfLiving)).join('\n\n')
     : missingPlainText('cost-of-living figure', country.name);
@@ -455,7 +466,9 @@ export function countryFiguresPlainText(snapshots: CountryPageSnapshots, raw: st
     fxBlock,
     '',
     'Inflation',
-    'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers.',
+    inflation.length
+      ? 'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers. Each stored figure keeps its source and date.'
+      : 'If no stored inflation figure is available, PriceMCP says so instead of inventing one.',
     inflationBlock,
     '',
     'Cost of living',
@@ -676,9 +689,12 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
   const mortgageBody = mortgages.length
     ? mortgages.map((quote) => mortgageQuote(quote, snapshots.mortgages)).join('')
     : missingMortgageFigure(country.name);
+  const inflationLead = inflation.length
+    ? 'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers. Each stored figure keeps its source and date.'
+    : 'If no stored inflation figure is available, PriceMCP says so instead of inventing one.';
   const inflationBody = inflation.length
     ? inflation.map((quote) => inflationQuote(quote, snapshots.inflation)).join('')
-    : missingFigure('inflation figure', country.name);
+    : missingInflationFigure(country.name);
   const costBody = cost.length
     ? cost.map((quote) => costQuote(quote, snapshots.costOfLiving)).join('')
     : missingFigure('cost-of-living figure', country.name);
@@ -721,7 +737,7 @@ ${sharePanel(sharePath, 'Share this country page', 'Anyone with this link can op
 ${copyFiguresPanel(figuresText)}
 ${section('mortgages', 'Mortgage rates', 'These are published housing-loan figures, labeled by term, whether they are fixed or variable, and whether they are a national average, survey, or posted rate. They are not central-bank policy rates and not a personal mortgage offer.', mortgageBody)}
 ${section('exchange', 'Exchange rate against the US dollar', fxLead, fxBody)}
-${section('inflation', 'Inflation', 'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers.', inflationBody)}
+${section('inflation', 'Inflation', inflationLead, inflationBody)}
 ${section('cost-of-living', 'Cost of living', 'Each figure states the purchasing-power measure and year, such as a purchasing-power parity price level. It is a national comparison, not a precise personal budget.', costBody)}
 ${section('dollar-worth', 'What one US dollar is worth here', 'This uses the same official purchasing-power figures as cost of living. It shows what one US dollar is worth in this country compared with the United States. It is not a currency conversion and not a precise personal budget.', dollarBody)}
 <a class="back" href="/countries">Back to the country list</a>

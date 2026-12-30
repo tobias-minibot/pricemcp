@@ -143,3 +143,7 @@ On the followed countries and currencies list, anyone can now copy the followed 
 ## p36 — Label the mortgage rate used by the payment calculator
 
 On the mortgage payment calculator, anyone can now see what the stored rate actually is, including the term, whether it is fixed or variable, the source, and the date. If no published mortgage rate is stored for the chosen country, PriceMCP says so instead of using a policy rate or inventing a rate. The monthly figure remains an estimate, not a lender offer.
+
+## p37 — Say when a country has no stored inflation figure
+
+On a country page, anyone can now see a plain statement when no stored inflation figure is available, instead of an invented number. When a stored inflation figure is shown, the page still labels what it measures, and it keeps the source and date. The same missing-figure statement appears in the copied country figures.
