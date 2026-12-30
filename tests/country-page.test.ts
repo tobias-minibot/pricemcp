@@ -6,7 +6,7 @@ import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import { compareSharePath, storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
-import { countryComparePath, countryCurrencyComparePath, countryPage, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
+import { countryComparePath, countryCurrencyComparePath, countryFiguresPlainText, countryPage, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
 import { ratePath } from '../src/rate-history.js';
 import { costOfLivingQuotes, inflationQuotes, mortgageQuotes } from '../src/rates.js';
 
@@ -326,6 +326,121 @@ describe('country rates page', () => {
     expect(argentinaPage.body).not.toContain('href="/rates/fx/');
     expect(argentinaPage.body).not.toContain('USD → ARS');
     expect(argentinaPage.body).not.toContain('ARS → USD');
+    await app.close();
+  });
+
+  it('lets people copy a country page’s published figures as plain text, including source, date, and what each figure measures', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const unescape = (value: string) => value
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
+    const copiedText = (html: string) => {
+      const match = html.match(/<textarea[^>]*id="country-figures-text"[^>]*>([\s\S]*?)<\/textarea>/);
+      return match ? unescape(match[1]!) : '';
+    };
+
+    const usText = countryFiguresPlainText(data, 'US');
+    expect(usText).toBeTruthy();
+    expect(countryFiguresPlainText(data, 'Narnia')).toBeNull();
+    const usMortgage = storedMortgageQuotesForCountry(data.mortgages, 'US')[0]!;
+    const usInflation = storedInflationQuotesForCountry(data.inflation, 'US')[0]!;
+    const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
+    expect(usText).toContain('United States — official published figures');
+    expect(usText).toContain(usMortgage.product);
+    expect(usText).toContain(usMortgage.measure);
+    expect(usText).toContain('lender survey');
+    expect(usText).toContain('fixed');
+    expect(usText).toContain('not a central-bank policy rate');
+    expect(usText).toContain(`Source: ${usMortgage.source_name}`);
+    expect(usText).toContain(`Date: ${new Date(usMortgage.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`);
+    expect(usText).toContain(usInflation.measure);
+    expect(usText).toContain('year over year');
+    expect(usText).toContain(`Source: ${usInflation.source_name}`);
+    expect(usText).toContain(usCost.measure);
+    expect(usText).toContain(`Year: ${usCost.period}`);
+    expect(usText).toContain(`Source: ${usCost.source_name}`);
+    expect(usText).toContain('What 1 US dollar is worth here');
+    expect(usText).toContain('$1.00');
+    expect(usText).toContain('not a precise personal budget');
+    expect(usText).toContain('The United States uses the US dollar');
+    expect(usText).toContain('PriceMCP does not invent one');
+    expect(usText).toContain('not personal financial advice');
+    expect(usText).not.toContain('Bloomberg');
+
+    const usPage = await app.inject({ url: '/country/US' });
+    expect(usPage.statusCode).toBe(200);
+    expect(usPage.body).toContain('Copy these figures');
+    expect(usPage.body).toContain('Copy figures');
+    expect(usPage.body).toContain('href="#copy-figures"');
+    expect(usPage.body).toContain('id="country-figures-text"');
+    expect(usPage.body).toContain('aria-live="polite"');
+    expect(usPage.body).toContain('data-copy-figures-button');
+    expect(copiedText(usPage.body)).toBe(usText);
+    expect(usPage.body).toContain(usMortgage.source_name);
+    expect(usPage.body).toContain(usMortgage.measure);
+
+    const japanText = countryFiguresPlainText(data, 'JP')!;
+    const japanInflation = storedInflationQuotesForCountry(data.inflation, 'JP')[0]!;
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    const japanFx = usdExchangeQuotesForCurrency(data.fx, 'JPY');
+    expect(japanFx.length).toBeGreaterThan(0);
+    expect(japanText).toContain('Japan uses the Japanese yen (JPY).');
+    expect(japanText).toContain('No stored official mortgage rate is available for Japan');
+    expect(japanText).toContain('PriceMCP does not invent a missing figure');
+    expect(japanText).toContain('USD → JPY');
+    expect(japanText).toContain(`Source: ${japanFx[0]!.source_name}`);
+    expect(japanText).toContain(`Date: ${new Date(japanFx[0]!.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`);
+    expect(japanText).toContain('quoted conversion, not a bank’s customer price');
+    expect(japanText).toContain(japanInflation.measure);
+    expect(japanText).toContain('year over year');
+    expect(japanText).toContain(`Source: ${japanInflation.source_name}`);
+    expect(japanText).toContain(japanCost.measure);
+    expect(japanText).toContain(`Year: ${japanCost.period}`);
+    expect(japanText).toContain(`Source: ${japanCost.source_name}`);
+    expect(japanText).not.toContain('Freddie Mac');
+    expect(japanText).not.toMatch(/Rate: \d+\.\d+%/);
+
+    const japanPage = await app.inject({ url: '/country/JP' });
+    expect(japanPage.statusCode).toBe(200);
+    expect(copiedText(japanPage.body)).toBe(japanText);
+    expect(japanPage.body).toContain('No stored official mortgage rate is available for Japan');
+
+    const argentinaText = countryFiguresPlainText(data, 'AR')!;
+    expect(usdExchangeQuotesForCurrency(data.fx, 'ARS')).toEqual([]);
+    expect(argentinaText).toContain('Argentina uses the Argentine peso (ARS).');
+    expect(argentinaText).toContain('No stored official exchange-rate quote against the US dollar is available for Argentina (ARS)');
+    expect(argentinaText).toContain('does not invent a missing rate or a cross rate');
+    expect(argentinaText).toContain('No stored official mortgage rate is available for Argentina');
+    expect(argentinaText).not.toContain('USD → ARS');
+    expect(argentinaText).not.toContain('ARS → USD');
+
+    const argentinaPage = await app.inject({ url: '/country/AR' });
+    expect(argentinaPage.statusCode).toBe(200);
+    expect(copiedText(argentinaPage.body)).toBe(argentinaText);
+
+    const germanyText = countryFiguresPlainText(data, 'DE')!;
+    const germanMortgage = storedMortgageQuotesForCountry(data.mortgages, 'DE')[0]!;
+    const euroQuotes = usdExchangeQuotesForCurrency(data.fx, 'EUR');
+    expect(germanyText).toContain('Germany uses the euro (EUR).');
+    expect(germanyText).toContain('national average');
+    expect(germanyText).toContain(germanMortgage.product);
+    expect(germanyText).toContain(`Source: ${germanMortgage.source_name}`);
+    expect(germanyText).toContain(germanMortgage.measure);
+    expect(euroQuotes.length).toBeGreaterThan(1);
+    for (const quote of euroQuotes) {
+      expect(germanyText).toContain(`${quote.base} → ${quote.quote}`);
+      expect(germanyText).toContain(`Source: ${quote.source_name}`);
+    }
+    expect(germanyText).toContain('without ranking one above another');
+
+    const missing = await app.inject({ url: '/country/Narnia' });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).not.toContain('Copy these figures');
+    expect(missing.body).not.toContain('id="country-figures-text"');
     await app.close();
   });
 });

@@ -8,6 +8,7 @@ import {
 import { currencyName } from './currency-convert.js';
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 import { ratePath } from './rate-history.js';
+import { quoteFreshness } from './rates-freshness.js';
 import { freshnessCss, quoteFreshnessHtml, ratesFreshnessBanner } from './rates-freshness-html.js';
 import {
   costOfLivingQuotes,
@@ -280,6 +281,219 @@ ${identity}
 </section>`;
 }
 
+const textLine = (...parts: Array<string | null | undefined>) => parts.filter((part) => String(part || '').trim()).join('\n');
+
+const sourceText = (name: string, url: string, observedAt: string, extra = '') =>
+  textLine(`Source: ${name}`, safeSourceUrl(url) ? `Source URL: ${safeSourceUrl(url)}` : null, `Date: ${formatDate(observedAt)}`, extra || null);
+
+const freshnessText = (snapshot: RatesSnapshot, quote: MortgageRateQuote | ExchangeRateQuote | InflationQuote | CostOfLivingQuote) =>
+  quoteFreshness(snapshot, quote).notice;
+
+function mortgagePlainText(quote: MortgageRateQuote, snapshot: RatesSnapshot) {
+  return textLine(
+    quote.product,
+    `Rate: ${formatPercent(quote.rate)}`,
+    `What this is: ${RATE_TYPE_LABEL[quote.rate_type] || quote.rate_type} · ${FIGURE_KIND_LABEL[quote.figure_kind] || quote.figure_kind.replace(/_/g, ' ')} · ${quote.loan_type}`,
+    `What this measures: ${quote.measure}`,
+    'This is a published housing-loan figure, not a central-bank policy rate and not a personal mortgage offer.',
+    sourceText(quote.source_name, quote.source_url, quote.observed_at),
+    quote.attribution ? `Attribution: ${quote.attribution}` : null,
+    quote.terms ? `Terms: ${quote.terms}` : null,
+    freshnessText(snapshot, quote)
+  );
+}
+
+function fxPlainText(quote: ExchangeRateQuote, snapshot: RatesSnapshot) {
+  const unit = quote.published_unit && quote.published_unit !== 1 ? `${quote.published_unit} ` : '1 ';
+  return textLine(
+    `${quote.base} → ${quote.quote}`,
+    `${currencyName(quote.base)} to ${currencyName(quote.quote)}`,
+    `Rate: ${formatRate(quote.rate)}`,
+    `${unit}${quote.base} = ${formatRate(quote.rate)} ${quote.quote}`,
+    'What this measures: Official published exchange rate against the US dollar. This is a quoted conversion, not a bank’s customer price.',
+    sourceText(quote.source_name, quote.source_url, quote.observed_at),
+    quote.attribution ? `Attribution: ${quote.attribution}` : null,
+    quote.terms ? `Terms: ${quote.terms}` : null,
+    freshnessText(snapshot, quote)
+  );
+}
+
+function inflationPlainText(quote: InflationQuote, snapshot: RatesSnapshot) {
+  const value = quote.unit === 'percent' ? formatPercent(quote.value) : formatRate(quote.value);
+  return textLine(
+    `${quote.index} · ${quote.period}`,
+    `Figure: ${value}`,
+    `What this measures: ${quote.measure}`,
+    sourceText(quote.source_name, quote.source_url, quote.observed_at, `Published: ${formatDate(quote.published_at)}`),
+    quote.attribution ? `Attribution: ${quote.attribution}` : null,
+    quote.terms ? `Terms: ${quote.terms}` : null,
+    freshnessText(snapshot, quote)
+  );
+}
+
+function costPlainText(quote: CostOfLivingQuote, snapshot: RatesSnapshot) {
+  return textLine(
+    `Purchasing-power price level · ${quote.period}`,
+    `Price level: ${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(quote.price_level_index)}`,
+    `Cost of living · year ${quote.period}`,
+    `What this measures: ${quote.measure}`,
+    'This is a national comparison, not a precise personal budget.',
+    sourceText(quote.source_name, quote.source_url, quote.observed_at, `Year: ${quote.period}`),
+    quote.attribution ? `Attribution: ${quote.attribution}` : null,
+    quote.terms ? `Terms: ${quote.terms}` : null,
+    freshnessText(snapshot, quote)
+  );
+}
+
+function dollarWorthPlainText(quote: CostOfLivingQuote, snapshot: RatesSnapshot) {
+  const budgetNote = quote.measure.includes('not a precise personal budget') ? '' : ' This is a national comparison, not a precise personal budget.';
+  return textLine(
+    `What 1 US dollar is worth here · ${quote.period}`,
+    `Purchasing power: ${formatPurchasingPower(quote.usd_purchasing_power)}`,
+    'Purchasing power compared with the United States',
+    `What this measures: ${quote.measure}${budgetNote}`,
+    'This is not a currency conversion and not a precise personal budget.',
+    sourceText(quote.source_name, quote.source_url, quote.observed_at, `Year: ${quote.period}`),
+    quote.attribution ? `Attribution: ${quote.attribution}` : null,
+    quote.terms ? `Terms: ${quote.terms}` : null,
+    freshnessText(snapshot, quote)
+  );
+}
+
+function missingPlainText(label: string, countryName: string) {
+  return `No stored official ${label} is available for ${countryName}. PriceMCP does not invent a missing figure.`;
+}
+
+function localCurrencyPlainText(country: CountryIdentity, currency: string | null, fx: ExchangeRateQuote[]) {
+  if (!currency) {
+    return `PriceMCP does not have a stored local currency for ${country.name}, and it does not invent one.`;
+  }
+  const name = currencyName(currency);
+  const identity = `${countryUses(country)} the ${name} (${currency}).`;
+  if (currency === 'USD') {
+    return textLine(
+      identity,
+      `${country.name === 'United States' ? 'The United States' : country.name} uses the US dollar, so there is no stored official exchange-rate quote against the US dollar. PriceMCP does not invent one.`
+    );
+  }
+  if (!fx.length) {
+    return textLine(
+      identity,
+      `No stored official exchange-rate quote against the US dollar is available for the ${name} (${currency}). PriceMCP does not invent a missing rate.`
+    );
+  }
+  return textLine(
+    identity,
+    `Stored official exchange rates for the ${name} against the US dollar are listed below. Each quote keeps its source and date. Sources are listed without ranking one above another.`
+  );
+}
+
+export function countryFiguresPlainText(snapshots: CountryPageSnapshots, raw: string): string | null {
+  const country = resolveCountry(snapshots, raw);
+  if (!country) return null;
+
+  const mortgages = storedMortgageQuotesForCountry(snapshots.mortgages, country.code);
+  const inflation = storedInflationQuotesForCountry(snapshots.inflation, country.code);
+  const cost = storedCostQuotesForCountry(snapshots.costOfLiving, country.code);
+  const currency = countryCurrency(country.code);
+  const fx = currency ? usdExchangeQuotesForCurrency(snapshots.fx, currency) : [];
+
+  const mortgageBlock = mortgages.length
+    ? mortgages.map((quote) => mortgagePlainText(quote, snapshots.mortgages)).join('\n\n')
+    : missingPlainText('mortgage rate', country.name);
+  const inflationBlock = inflation.length
+    ? inflation.map((quote) => inflationPlainText(quote, snapshots.inflation)).join('\n\n')
+    : missingPlainText('inflation figure', country.name);
+  const costBlock = cost.length
+    ? cost.map((quote) => costPlainText(quote, snapshots.costOfLiving)).join('\n\n')
+    : missingPlainText('cost-of-living figure', country.name);
+  const dollarBlock = cost.length
+    ? cost.map((quote) => dollarWorthPlainText(quote, snapshots.costOfLiving)).join('\n\n')
+    : missingPlainText('purchasing-power figure', country.name);
+
+  let fxBlock: string;
+  if (!currency) {
+    fxBlock = missingPlainText('exchange rate against the US dollar', country.name);
+  } else if (currency === 'USD') {
+    fxBlock = `${country.name === 'United States' ? 'The United States' : country.name} uses the US dollar, so there is no stored official exchange-rate quote against the US dollar. PriceMCP does not invent one.`;
+  } else if (fx.length) {
+    fxBlock = fx.map((quote) => fxPlainText(quote, snapshots.fx)).join('\n\n');
+  } else {
+    fxBlock = `No stored official exchange-rate quote against the US dollar is available for ${country.name} (${currency}). PriceMCP does not invent a missing rate or a cross rate.`;
+  }
+
+  return [
+    `${country.name} — official published figures`,
+    'PriceMCP',
+    'This is general information, not personal financial advice.',
+    'Cost of living is a national comparison, not a precise personal budget.',
+    '',
+    'Local currency',
+    localCurrencyPlainText(country, currency, fx),
+    '',
+    'Mortgage rates',
+    'These are published housing-loan figures, labeled by term, whether they are fixed or variable, and whether they are a national average, survey, or posted rate. They are not central-bank policy rates and not a personal mortgage offer.',
+    mortgageBlock,
+    '',
+    'Exchange rate against the US dollar',
+    fxBlock,
+    '',
+    'Inflation',
+    'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers.',
+    inflationBlock,
+    '',
+    'Cost of living',
+    'Each figure states the purchasing-power measure and year, such as a purchasing-power parity price level. It is a national comparison, not a precise personal budget.',
+    costBlock,
+    '',
+    'What one US dollar is worth here',
+    'This uses the same official purchasing-power figures as cost of living. It shows what one US dollar is worth in this country compared with the United States. It is not a currency conversion and not a precise personal budget.',
+    dollarBlock
+  ].join('\n');
+}
+
+function copyFiguresPanel(plainText: string) {
+  return `<section class="copy-figures" id="copy-figures" data-copy-figures aria-labelledby="copy-figures-title">
+<h2 id="copy-figures-title">Copy these figures</h2>
+<p class="note">Copy this country’s published figures as plain text. Each figure keeps its source, date, and what it measures. If a figure is missing, the copied text says so instead of inventing one.</p>
+<div class="copy-figures-actions">
+<button type="button" class="copy-figures-button" data-copy-figures-button>Copy figures</button>
+</div>
+<p class="copy-figures-status" data-copy-figures-status role="status" aria-live="polite"></p>
+<details class="copy-figures-preview">
+<summary>See the plain text</summary>
+<label class="visually-hidden" for="country-figures-text">Plain-text figures for this country</label>
+<textarea id="country-figures-text" data-copy-figures-text readonly rows="12">${esc(plainText)}</textarea>
+</details>
+</section>`;
+}
+
+const copyFiguresClientScript = `<script>
+(()=>{
+  const panel=document.querySelector('[data-copy-figures]');
+  if(!panel)return;
+  const text=panel.querySelector('[data-copy-figures-text]');
+  const button=panel.querySelector('[data-copy-figures-button]');
+  const status=panel.querySelector('[data-copy-figures-status]');
+  const preview=panel.querySelector('.copy-figures-preview');
+  const say=message=>{if(status)status.textContent=message};
+  if(!button||!text)return;
+  button.addEventListener('click',async()=>{
+    const value=text.value||text.textContent||'';
+    try{
+      if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('clipboard unavailable');
+      await navigator.clipboard.writeText(value);
+      say('Figures copied as plain text.');
+    }catch{
+      if(preview)preview.open=true;
+      if(typeof text.focus==='function')text.focus();
+      if(typeof text.select==='function')text.select();
+      say('Could not copy automatically. Select the plain text and copy it.');
+    }
+  });
+})();
+</script>`;
+
 function compareStartPanel(country: CountryIdentity, currency: string | null) {
   const place = country.name === 'United States' ? 'the United States' : country.name;
   const currencyChip = currency && currency !== 'USD'
@@ -322,8 +536,15 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark);text-transform:capitalize}
 .measure,.meta,.terms{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a,.product a{font-weight:750;color:inherit;text-decoration:none} .product a:hover{text-decoration:underline}
 .history-link{margin:10px 0 0;font-size:14px;font-weight:750}
-.currency-identity,.compare-start{margin:18px 0 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
-.currency-identity h2,.compare-start h2{font-family:Georgia,"Iowan Old Style",serif;font-size:22px;margin:0 0 8px;letter-spacing:-.03em}
+.currency-identity,.compare-start,.copy-figures{margin:18px 0 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
+.currency-identity h2,.compare-start h2,.copy-figures h2{font-family:Georgia,"Iowan Old Style",serif;font-size:22px;margin:0 0 8px;letter-spacing:-.03em}
+.copy-figures .note{margin:0}
+.copy-figures-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.copy-figures-button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:10px 14px;font:inherit;font-weight:800;min-height:44px;cursor:pointer}
+.copy-figures-status{margin:10px 0 0;color:var(--muted);font-size:14px;min-height:1.2em}
+.copy-figures-preview{margin:12px 0 0}
+.copy-figures-preview summary{cursor:pointer;font-weight:750;min-height:44px;display:flex;align-items:center}
+.copy-figures-preview textarea{display:block;width:100%;margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;line-height:1.45;resize:vertical}
 .currency-name{margin:0;font-size:18px;line-height:1.45}
 .currency-name strong{font-weight:800}
 .currency-identity .note{margin:10px 0 0}
@@ -340,7 +561,7 @@ ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
 ${consumerNavCss}
-@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.rates-section,.currency-identity,.compare-start{scroll-margin-top:108px}.currency-identity,.compare-start{padding:12px}.currency-identity h2,.compare-start h2{font-size:20px}.currency-name{font-size:16px}}
+@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.rates-section,.currency-identity,.compare-start,.copy-figures{scroll-margin-top:108px}.currency-identity,.compare-start,.copy-figures{padding:12px}.currency-identity h2,.compare-start h2,.copy-figures h2{font-size:20px}.currency-name{font-size:16px}.copy-figures-button{width:100%}}
 `;
 
 function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}, compareHref = '/compare'): string {
@@ -351,6 +572,7 @@ ${body}
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. This is general information, not personal financial advice. AI agents can still use the same data through <a href="/mcp">MCP</a> and the <a href="/developer">developer console</a>.</footer>
 ${favoritesClientScript}
 ${shareClientScript}
+${copyFiguresClientScript}
 ${webMcpClientScript}
 </body></html>`;
 }
@@ -416,18 +638,20 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
   const title = `${country.name} rates — PriceMCP`;
   const place = country.name === 'United States' ? 'the United States' : country.name;
   const description = `Local currency, official mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth in purchasing power in ${place}. Every figure keeps its source, date, and what it measures.`;
+  const figuresText = countryFiguresPlainText(snapshots, country.code) || '';
 
   return shell(title, description, path, `<main class="wrap" id="content" tabindex="-1">
 <p class="kicker">Country rates</p>
 <h1>${esc(country.name)}</h1>
 <p class="lead">The local currency, official mortgage rates, the exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth here in purchasing power. Each figure keeps its source, date, and a label of what it measures. If a figure is missing, PriceMCP says so instead of inventing one.</p>
-<nav class="chips" aria-label="Jump to a figure"><a class="chip" href="#local-currency">Local currency</a><a class="chip" href="#compare-start">Compare</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="#exchange">US dollar rate</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="#dollar-worth">Dollar worth</a></nav>
+<nav class="chips" aria-label="Jump to a figure"><a class="chip" href="#local-currency">Local currency</a><a class="chip" href="#copy-figures">Copy figures</a><a class="chip" href="#compare-start">Compare</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="#exchange">US dollar rate</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="#dollar-worth">Dollar worth</a></nav>
 ${localCurrencyPanel(country, currency, fx)}
 <p class="note">This is general information, not personal financial advice. Cost of living is a national comparison, not a precise personal budget. Read <a href="/guide">what the rate labels mean</a>.</p>
 ${compareStartPanel(country, currency)}
 ${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}
 ${followRow(followButton('country', country.code, country.name))}
 ${sharePanel(sharePath, 'Share this country page', 'Anyone with this link can open the same official figures for this country, with source, date, and terms.', context.origin)}
+${copyFiguresPanel(figuresText)}
 ${section('mortgages', 'Mortgage rates', 'These are published housing-loan figures, labeled by term, whether they are fixed or variable, and whether they are a national average, survey, or posted rate. They are not central-bank policy rates and not a personal mortgage offer.', mortgageBody)}
 ${section('exchange', 'Exchange rate against the US dollar', fxLead, fxBody)}
 ${section('inflation', 'Inflation', 'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers.', inflationBody)}

@@ -99,3 +99,7 @@ On a country page, anyone can now start a side-by-side comparison with that coun
 ## p25 — Show a country's currency on its country page
 
 On a country page, anyone can now see the local currency name and code in plain language, such as Japanese yen (JPY). When a stored official exchange-rate quote against the US dollar exists, the page links to that rate with its source and date. If no stored quote is available, PriceMCP says so instead of inventing a missing rate.
+
+## p26 — Let people copy a country page's figures
+
+On a country page, anyone can now copy that country’s published figures as plain text. The copied text keeps each figure’s source, date, and what it measures, including mortgage labels, inflation measures, and the cost-of-living year. If a figure is missing, the copied text says so instead of inventing one.
