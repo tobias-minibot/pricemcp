@@ -131,3 +131,7 @@ On the followed countries and currencies list, anyone can now open a followed co
 ## p33 — Say when a country has no published mortgage rate
 
 Anyone can now browse the country list and show only countries that have a stored published mortgage rate. If a country has none, PriceMCP says plainly that no published mortgage rate is stored, instead of inventing one or showing a central-bank policy rate as a mortgage rate. Each stored mortgage figure still keeps its source, date, and a label of what it measures.
+
+## p34 — Open the converter with a country's currency selected
+
+On a country page, anyone can now open the currency converter with that country’s currency already selected. The converter uses a stored official quote and shows its source and date. If no stored quote covers the pair, PriceMCP says so instead of inventing a rate.

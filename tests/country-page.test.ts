@@ -6,7 +6,8 @@ import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import { compareSharePath, storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
-import { countryComparePath, countryCurrencyComparePath, countryFiguresPlainText, countryPage, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
+import { countryComparePath, countryConvertPath, countryCurrencyComparePath, countryFiguresPlainText, countryPage, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
+import { formatMoney, latestStoredQuotesForPair } from '../src/currency-convert.js';
 import { FAVORITES_STORAGE_KEY, favoritesClientScript } from '../src/favorites.js';
 import { ratePath } from '../src/rate-history.js';
 import { costOfLivingQuotes, inflationQuotes, mortgageQuotes } from '../src/rates.js';
@@ -534,6 +535,127 @@ describe('country rates page', () => {
     expect(missing.body).not.toContain('id="follow-status"');
     expect(missing.body).not.toContain('data-followed-label="unfollow"');
     expect(missing.body).not.toContain('Follow Narnia');
+    await app.close();
+  });
+
+  it('lets people open the currency converter with that country’s currency already selected', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    expect(countryConvertPath('jpy')).toBe('/convert?amount=100&from=USD&to=JPY');
+    expect(countryConvertPath('eur')).toBe('/convert?amount=100&from=USD&to=EUR');
+    expect(countryConvertPath('usd')).toBe('/convert?amount=100&from=USD&to=USD');
+    expect(countryConvertPath('ars')).toBe('/convert?amount=100&from=USD&to=ARS');
+
+    const japanPage = await app.inject({ url: '/country/JP' });
+    const japanFx = usdExchangeQuotesForCurrency(data.fx, 'JPY');
+    const japanPair = latestStoredQuotesForPair(data.fx, 'USD', 'JPY');
+    const japanInflation = storedInflationQuotesForCountry(data.inflation, 'JP')[0]!;
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    expect(japanPage.statusCode).toBe(200);
+    expect(japanPage.body).toContain('Convert money with the Japanese yen');
+    expect(japanPage.body).toContain('already selected');
+    expect(japanPage.body).toContain('href="#convert-start"');
+    expect(japanPage.body).toContain('href="/convert?amount=100&amp;from=USD&amp;to=JPY"');
+    expect(japanPage.body).toContain('<a href="/convert?amount=100&amp;from=USD&amp;to=JPY">Convert</a>');
+    expect(japanPage.body).toContain('Convert US dollars to Japanese yen');
+    expect(japanPage.body).toContain('stored official quote');
+    expect(japanPage.body).toContain('source and date');
+    expect(japanFx.length).toBeGreaterThan(0);
+    expect(japanPair.length).toBeGreaterThan(0);
+    expect(japanPage.body).toContain(japanFx[0]!.source_name);
+    expect(japanPage.body).toContain('No stored official mortgage rate is available for Japan');
+    expect(japanPage.body).toContain(japanInflation.measure);
+    expect(japanPage.body).toContain('year over year');
+    expect(japanPage.body).toContain(japanCost.measure);
+    expect(japanPage.body).toContain(`year ${japanCost.period}`);
+    expect(japanPage.body).toContain('not a precise personal budget');
+    expect(japanPage.body).toContain('not personal financial advice');
+    expect(japanPage.body).not.toContain('Bloomberg');
+
+    const japanConvert = await app.inject({ url: countryConvertPath('JPY') });
+    expect(japanConvert.statusCode).toBe(200);
+    expect(japanConvert.body).toContain('value="USD" selected');
+    expect(japanConvert.body).toContain('value="JPY" selected');
+    expect(japanConvert.body).toContain('converted with the latest stored official rate for USD to JPY');
+    expect(japanConvert.body).toContain('quoted conversion, not a bank’s customer price');
+    for (const stored of japanPair) {
+      const converted = stored.base === 'USD' ? 100 * stored.rate : 100 / stored.rate;
+      expect(japanConvert.body).toContain(formatMoney(converted, 'JPY'));
+      expect(japanConvert.body).toContain(stored.source_name);
+      expect(japanConvert.body).toContain(new Date(stored.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    }
+    expect(japanConvert.body).toContain('href="/country/JP"');
+
+    const germanyPage = await app.inject({ url: '/country/DE' });
+    const euroPair = latestStoredQuotesForPair(data.fx, 'USD', 'EUR');
+    const germanMortgage = storedMortgageQuotesForCountry(data.mortgages, 'DE')[0]!;
+    expect(germanyPage.statusCode).toBe(200);
+    expect(germanyPage.body).toContain('Convert money with the euro');
+    expect(germanyPage.body).toContain('href="/convert?amount=100&amp;from=USD&amp;to=EUR"');
+    expect(germanyPage.body).toContain('without ranking one above another');
+    expect(euroPair.length).toBeGreaterThan(1);
+    expect(germanyPage.body).toContain(germanMortgage.source_name);
+    expect(germanyPage.body).toContain('national average');
+    expect(germanyPage.body).toContain('not central-bank policy rates');
+
+    const germanyConvert = await app.inject({ url: countryConvertPath('EUR') });
+    expect(germanyConvert.body).toContain('value="EUR" selected');
+    expect(germanyConvert.body).toContain('Sources are listed without ranking one above another');
+    for (const stored of euroPair) {
+      const converted = stored.base === 'USD' ? 100 * stored.rate : 100 / stored.rate;
+      expect(germanyConvert.body).toContain(formatMoney(converted, 'EUR'));
+      expect(germanyConvert.body).toContain(stored.source_name);
+      expect(germanyConvert.body).toContain(new Date(stored.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    }
+
+    const usPage = await app.inject({ url: '/country/US' });
+    const usMortgage = storedMortgageQuotesForCountry(data.mortgages, 'US')[0]!;
+    const usInflation = storedInflationQuotesForCountry(data.inflation, 'US')[0]!;
+    const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
+    expect(usPage.statusCode).toBe(200);
+    expect(usPage.body).toContain('Convert money with the US dollar');
+    expect(usPage.body).toContain('href="/convert?amount=100&amp;from=USD&amp;to=USD"');
+    expect(usPage.body).toContain('No exchange rate is needed when both sides use the same currency');
+    expect(usPage.body).toContain('PriceMCP does not invent a USD to USD rate');
+    expect(usPage.body).toContain(usMortgage.source_name);
+    expect(usPage.body).toContain('lender survey');
+    expect(usPage.body).toContain(usInflation.measure);
+    expect(usPage.body).toContain('year over year');
+    expect(usPage.body).toContain(usCost.measure);
+    expect(usPage.body).toContain(`year ${usCost.period}`);
+
+    const usConvert = await app.inject({ url: countryConvertPath('USD') });
+    expect(usConvert.body).toContain('value="USD" selected');
+    expect(usConvert.body).toContain('No exchange rate is needed');
+    expect(usConvert.body).toContain(formatMoney(100, 'USD'));
+    expect(usConvert.body).not.toContain('Latest stored rate from this source');
+
+    const argentinaPage = await app.inject({ url: '/country/AR' });
+    expect(usdExchangeQuotesForCurrency(data.fx, 'ARS')).toEqual([]);
+    expect(latestStoredQuotesForPair(data.fx, 'USD', 'ARS')).toEqual([]);
+    expect(argentinaPage.statusCode).toBe(200);
+    expect(argentinaPage.body).toContain('Convert money with the Argentine peso');
+    expect(argentinaPage.body).toContain('href="/convert?amount=100&amp;from=USD&amp;to=ARS"');
+    expect(argentinaPage.body).toContain('No stored official exchange-rate quote covers US dollars and the Argentine peso');
+    expect(argentinaPage.body).toContain('PriceMCP says so instead of inventing a rate');
+    expect(argentinaPage.body).toContain('No stored official mortgage rate is available for Argentina');
+
+    const argentinaConvert = await app.inject({ url: countryConvertPath('ARS') });
+    expect(argentinaConvert.statusCode).toBe(200);
+    expect(argentinaConvert.body).toContain('value="ARS" selected');
+    expect(argentinaConvert.body).toContain('No stored official exchange rate covers USD to ARS');
+    expect(argentinaConvert.body).toContain('PriceMCP does not invent a cross rate or a missing quote');
+    expect(argentinaConvert.body).not.toContain('Latest stored rate from this source');
+    expect(argentinaConvert.body).not.toContain('data-reverse-conversion');
+
+    const defaults = await app.inject({ url: '/convert' });
+    expect(defaults.body).toContain('value="USD" selected');
+    expect(defaults.body).toContain('value="EUR" selected');
+
+    const missing = await app.inject({ url: '/country/Narnia' });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).not.toContain('id="convert-start"');
+    expect(missing.body).not.toContain('Convert US dollars to');
     await app.close();
   });
 });
