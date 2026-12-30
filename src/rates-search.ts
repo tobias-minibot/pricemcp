@@ -65,6 +65,15 @@ export const countryCurrencyCode = (country: string) => COUNTRY_CURRENCY[country
 
 export const currencyDisplayName = (code: string) => CURRENCY_NAMES[code] || code;
 
+export function countriesUsingCurrency<T extends { code: string; name: string }>(currency: string, countries: T[]): T[] {
+  const code = currency.trim().toUpperCase();
+  if (!code) return [];
+  return countries
+    .filter((country) => countryCurrencyCode(country.code) === code)
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code));
+}
+
 export function countrySearchText(country: string, countryName: string) {
   const currency = countryCurrencyCode(country);
   return [country, countryName, currency, currency ? currencyDisplayName(currency) : ''].filter(Boolean).join(' ');

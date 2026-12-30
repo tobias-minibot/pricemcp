@@ -9,7 +9,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { openDatabase, seed, searchProducts, getProduct, getOffers, bestPrice, bestPrices, history, health, recordCollection, listFeaturedProducts, listCatalog } from './db.js';
 import { createMcpServer } from './mcp.js';
 import { consumerHomePage } from './consumer-home.js';
-import { countryPage, missingCountryPage } from './country-page.js';
+import { countryPage, knownCountries, missingCountryPage } from './country-page.js';
 import { developerPage as ratesDeveloperPage } from './developer.js';
 import { comparePage } from './compare.js';
 import { rateGuidePage } from './rate-guide.js';
@@ -108,6 +108,7 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   const ogImage=readFileSync(join(process.cwd(),'data/og.png'));
   app.get('/og.png',async(_req,reply)=>reply.type('image/png').header('cache-control','public, max-age=86400').send(ogImage));
   const pageContext=(req:{headers:Record<string,unknown>;protocol?:string;url:string}):ConsumerPageContext=>({origin:requestOrigin(req.headers,req.protocol||'http'),path:req.url.split('#')[0]||'/'});
+  const rateSnapshots=()=>({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()});
   app.get('/',async(req,reply)=>{
     const q=String((req.query as any).q||'');
     reply.type('text/html').send(consumerHomePage({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot(),history:loadRateHistorySnapshot()},q,pageContext(req)));
@@ -118,7 +119,7 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   });
   app.get('/convert',async(req,reply)=>{
     const query=req.query as {amount?:string;from?:string;to?:string};
-    reply.type('text/html').send(currencyConvertPage(loadFxSnapshot(),{amount:query.amount,from:query.from,to:query.to},pageContext(req)));
+    reply.type('text/html').send(currencyConvertPage(loadFxSnapshot(),{amount:query.amount,from:query.from,to:query.to},pageContext(req),knownCountries(rateSnapshots())));
   });
   app.get('/payment',async(req,reply)=>{
     const query=req.query as {country?:string;source?:string;product?:string;rate?:string;amount?:string;years?:string};
@@ -131,7 +132,6 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   app.get('/guide',async(req,reply)=>{
     reply.type('text/html').send(rateGuidePage(pageContext(req)));
   });
-  const rateSnapshots=()=>({fx:loadFxSnapshot(),mortgages:loadMortgageSnapshot(),inflation:loadInflationSnapshot(),costOfLiving:loadCostOfLivingSnapshot()});
   app.get('/country/:code',async(req,reply)=>{
     const code=String((req.params as {code?:string}).code||'');
     const page=countryPage(rateSnapshots(),code,pageContext(req));

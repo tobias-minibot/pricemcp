@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { openDatabase, seed } from '../src/db.js';
 import { buildApp } from '../src/server.js';
 import {
+  countriesUsingCurrency,
   countrySearchText,
   currenciesMatchingQuery,
   matchesRatesQuery
@@ -32,6 +33,8 @@ describe('currency-aware country search', () => {
     expect(matchesRatesQuery(`${countrySearchText('JP', 'Japan')} Eurostat purchasing power`, 'euro', 'JP')).toBe(false);
     expect(matchesRatesQuery(countrySearchText('JP', 'Japan'), 'Jap', 'JP')).toBe(true);
     expect(matchesRatesQuery(countrySearchText('TH', 'Thailand'), 'baht', 'TH')).toBe(true);
+    expect(countriesUsingCurrency('JPY', [{ code: 'JP', name: 'Japan' }, { code: 'US', name: 'United States' }])).toEqual([{ code: 'JP', name: 'Japan' }]);
+    expect(countriesUsingCurrency('EUR', [{ code: 'FR', name: 'France' }, { code: 'DE', name: 'Germany' }, { code: 'JP', name: 'Japan' }]).map((country) => country.code)).toEqual(['FR', 'DE']);
   });
 
   it('lets a visitor type a currency on the rates home screen and open the countries that use it', async () => {

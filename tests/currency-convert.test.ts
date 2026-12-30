@@ -11,6 +11,11 @@ import {
 import { exchangeQuotes, type ExchangeRateQuote, type RatesSnapshot } from '../src/rates.js';
 import { openDatabase, seed } from '../src/db.js';
 import { buildApp } from '../src/server.js';
+import { countriesUsingCurrency } from '../src/rates-search.js';
+import { knownCountries } from '../src/country-page.js';
+import { loadCostOfLivingSnapshot } from '../src/cost-of-living-snapshot.js';
+import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
+import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 
 const setup = () => {
   const db = openDatabase(':memory:');
@@ -148,6 +153,74 @@ describe('currency converter consumer view', () => {
     expect(convert.statusCode).toBe(200);
     expect(convert.body).toContain('href="/"');
     expect(convert.body).toContain('Swap currencies');
+    await app.close();
+  });
+
+  it('links a conversion result to the countries that use each currency', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const snapshot = loadFxSnapshot();
+    const catalog = knownCountries({
+      fx: snapshot,
+      mortgages: loadMortgageSnapshot(),
+      inflation: loadInflationSnapshot(),
+      costOfLiving: loadCostOfLivingSnapshot()
+    });
+    const usdCountries = countriesUsingCurrency('USD', catalog);
+    const eurCountries = countriesUsingCurrency('EUR', catalog);
+    const jpyCountries = countriesUsingCurrency('JPY', catalog);
+    expect(usdCountries.map((country) => country.code)).toContain('US');
+    expect(eurCountries.map((country) => country.code)).toEqual(expect.arrayContaining(['DE', 'FR', 'EA']));
+    expect(jpyCountries.map((country) => country.code)).toEqual(['JP']);
+    expect(usdCountries.map((country) => country.name)).toEqual([...usdCountries.map((country) => country.name)].sort((a, b) => a.localeCompare(b)));
+
+    const usdEur = latestStoredQuotesForPair(snapshot, 'USD', 'EUR');
+    expect(usdEur.length).toBeGreaterThan(0);
+    const page = await app.inject({ url: '/convert?amount=100&from=USD&to=EUR' });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Countries that use these currencies');
+    expect(page.body).toContain('Open countries that use the US dollar');
+    expect(page.body).toContain('Open countries that use the euro');
+    expect(page.body).toContain('href="/country/US"');
+    expect(page.body).toContain('href="/country/DE"');
+    expect(page.body).toContain('href="/country/FR"');
+    expect(page.body).toContain('without ranking one above another');
+    expect(page.body).toContain('Each conversion above still shows the stored official rate, with its source and date.');
+    expect(page.body).not.toContain('href="/country/JP"');
+    expect(page.body).not.toContain('Bloomberg');
+    for (const stored of usdEur) {
+      expect(page.body).toContain(stored.source_name);
+      expect(page.body).toContain(new Date(stored.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    }
+    const usdNav = page.body.match(/aria-label="Countries that use the US dollar">([\s\S]*?)<\/nav>/);
+    const eurNav = page.body.match(/aria-label="Countries that use the euro">([\s\S]*?)<\/nav>/);
+    expect(usdNav?.[1]).toBeTruthy();
+    expect(eurNav?.[1]).toBeTruthy();
+    expect([...usdNav![1]!.matchAll(/href="\/country\/([^"]+)"/g)].map((match) => match[1])).toEqual(usdCountries.map((country) => country.code));
+    expect([...eurNav![1]!.matchAll(/href="\/country\/([^"]+)"/g)].map((match) => match[1])).toEqual(eurCountries.map((country) => country.code));
+
+    const japan = await app.inject({ url: '/convert?amount=50&from=USD&to=JPY' });
+    expect(japan.body).toContain('href="/country/JP"');
+    expect(japan.body).toContain('Open countries that use the Japanese yen');
+    const japanPage = await app.inject({ url: '/country/JP' });
+    expect(japanPage.statusCode).toBe(200);
+    expect(japanPage.body).toContain('Japan');
+    expect(japanPage.body).toContain('What one US dollar is worth here');
+
+    const same = await app.inject({ url: '/convert?amount=25&from=JPY&to=JPY' });
+    expect(same.body).toContain('No exchange rate is needed');
+    expect(same.body).toContain('href="/country/JP"');
+    expect(same.body).toContain('Countries that use the Japanese yen (JPY)');
+
+    const missing = await app.inject({ url: '/convert?amount=100&from=USD&to=TRY' });
+    expect(missing.body).toContain('No stored official exchange rate covers USD to TRY');
+    expect(missing.body).toContain('PriceMCP does not invent a cross rate or a missing quote');
+    expect(missing.body).not.toContain('Latest stored rate from this source');
+    expect(missing.body).toContain('If this conversion has no stored official rate, PriceMCP does not invent one.');
+    expect(missing.body).toContain('href="/country/US"');
+    expect(missing.body).toContain('href="/country/TR"');
+
+    const invalid = await app.inject({ url: '/convert?amount=nope&from=US&to=EURO' });
+    expect(invalid.body).not.toContain('Countries that use these currencies');
     await app.close();
   });
 });

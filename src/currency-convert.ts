@@ -3,6 +3,7 @@ import { exchangeQuotes, isIsoCurrency, type ExchangeRateQuote, type RatesSnapsh
 import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
 import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
 import { ratePath } from './rate-history.js';
+import { countriesUsingCurrency } from './rates-search.js';
 import {
   brandMark,
   consumerA11yCss,
@@ -49,6 +50,11 @@ export interface ConversionResult {
   converted: number;
   unit_rate: number;
   inverted: boolean;
+}
+
+export interface ConvertCountry {
+  code: string;
+  name: string;
 }
 
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
@@ -184,6 +190,16 @@ const sourceLine = (quote: ExchangeRateQuote) => {
 const optionList = (currencies: string[], selected: string) =>
   currencies.map((code) => `<option value="${esc(code)}"${code === selected ? ' selected' : ''}>${esc(code)} — ${esc(currencyName(code))}</option>`).join('');
 
+const countryPath = (code: string) => `/country/${encodeURIComponent(code.trim().toUpperCase())}`;
+
+const countriesAnchor = (code: string) => `countries-${code}`;
+
+function conversionCountryLinks(from: string, to: string) {
+  const codes = from === to ? [from] : [from, to];
+  const links = codes.map((code) => `<a href="#${esc(countriesAnchor(code))}">Open countries that use the ${esc(currencyName(code))}</a>`).join(' · ');
+  return `<p class="history-link">${links}</p>`;
+}
+
 function conversionCard(result: ConversionResult, snapshot: RatesSnapshot) {
   const published = `1 ${result.quote.base} = ${formatRate(result.quote.rate)} ${result.quote.quote}`;
   const used = `1 ${result.from} = ${formatRate(result.unit_rate)} ${result.to}`;
@@ -207,7 +223,34 @@ function conversionCard(result: ConversionResult, snapshot: RatesSnapshot) {
     ${quoteFreshnessHtml(snapshot, result.quote)}
     <p class="meta">${esc(result.quote.terms)}</p>
     <p class="history-link"><a href="${esc(ratePath(result.quote))}">Open a shareable link for this rate</a></p>
+    ${conversionCountryLinks(result.from, result.to)}
   </article>`;
+}
+
+function countryChips(countries: ConvertCountry[], currency: string) {
+  if (!countries.length) {
+    return `<div class="empty">No stored country page uses the ${esc(currencyName(currency))} (${esc(currency)}). PriceMCP does not invent a missing country or a missing rate.</div>`;
+  }
+  return `<nav class="chips" aria-label="Countries that use the ${esc(currencyName(currency))}">${countries.map((country) => `<a class="chip" href="${esc(countryPath(country.code))}">${esc(country.name)}</a>`).join('')}</nav>`;
+}
+
+function currencyCountriesPanel(from: string, to: string, catalog: ConvertCountry[], conversionAvailable: boolean) {
+  const codes = from === to ? [from] : [from, to];
+  const groups = codes.map((code) => {
+    const countries = countriesUsingCurrency(code, catalog);
+    return `<div class="country-group" id="${esc(countriesAnchor(code))}">
+      <h3>Countries that use the ${esc(currencyName(code))} (${esc(code)})</h3>
+      ${countryChips(countries, code)}
+    </div>`;
+  }).join('');
+  const conversionNote = conversionAvailable
+    ? 'Each conversion above still shows the stored official rate, with its source and date.'
+    : 'If this conversion has no stored official rate, PriceMCP does not invent one.';
+  return `<section class="explain currency-countries" id="currency-countries" aria-labelledby="currency-countries-title">
+    <h2 id="currency-countries-title">Countries that use these currencies</h2>
+    <p>Open a country to see its mortgage rates, inflation, cost of living, and what one US dollar is worth there in purchasing power. Countries are listed without ranking one above another. ${conversionNote}</p>
+    ${groups}
+  </section>`;
 }
 
 const css = `
@@ -243,6 +286,8 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark)}
 .measure,.meta{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a{font-weight:750}
 .history-link{margin:10px 0 0;font-size:14px;font-weight:750}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0 0} .chip{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:10px 14px;text-decoration:none;font-size:14px;font-weight:750}
+.currency-countries{margin-top:16px} .currency-countries h3{font-size:16px;margin:14px 0 0} .country-group{scroll-margin-top:148px}
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
@@ -254,7 +299,7 @@ ${consumerNavCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.convert-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
-export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery = {}, context: ConsumerPageContext = {}) {
+export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery = {}, context: ConsumerPageContext = {}, countries: ConvertCountry[] = []) {
   const amount = parseConvertAmount(query.amount);
   const from = parseCurrencyCode(query.from, DEFAULT_FROM_CURRENCY, 'from');
   const to = parseCurrencyCode(query.to, DEFAULT_TO_CURRENCY, 'to');
@@ -279,19 +324,25 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
 
   let resultNote = '';
   let cards = '';
+  let countriesPanel = '';
+  const showCountries = inputsValid && fromKnown && toKnown;
   if (!snapshot.quotes.length) {
     cards = `<div class="empty">No official exchange-rate snapshot is available right now. PriceMCP does not invent missing rates.</div>`;
   } else if (!inputsValid || !fromKnown || !toKnown) {
     cards = `<div class="empty">Enter a valid amount and two currencies to convert with a stored official rate.</div>`;
   } else if (sameCurrency) {
     resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">${esc(formatMoney(amount.amount, from.code))} is already in ${esc(currencyName(from.code))}. No exchange rate is needed.</p>`;
-    cards = `<article class="rate-card"><div class="rate-top"><div><p class="place">${esc(formatMoney(amount.amount, from.code))}</p><p class="product">Same currency</p></div><p class="figure">${esc(formatMoney(amount.amount, to.code))}</p></div><p class="measure">PriceMCP does not apply an exchange rate when both sides use the same currency.</p></article>`;
+    cards = `<article class="rate-card"><div class="rate-top"><div><p class="place">${esc(formatMoney(amount.amount, from.code))}</p><p class="product">Same currency</p></div><p class="figure">${esc(formatMoney(amount.amount, to.code))}</p></div><p class="measure">PriceMCP does not apply an exchange rate when both sides use the same currency.</p>${conversionCountryLinks(from.code, to.code)}</article>`;
+    countriesPanel = currencyCountriesPanel(from.code, to.code, countries, true);
   } else if (!results.length) {
     cards = `<div class="empty">No stored official exchange rate covers ${esc(from.code)} to ${esc(to.code)}. PriceMCP does not invent a cross rate or a missing quote.</div>`;
+    countriesPanel = currencyCountriesPanel(from.code, to.code, countries, false);
   } else {
     resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">${esc(formatMoney(amount.amount, from.code))} converted with the latest stored official rate for ${esc(from.code)} to ${esc(to.code)}. Sources are listed without ranking one above another.</p>`;
     cards = results.map((result) => conversionCard(result, snapshot)).join('');
+    countriesPanel = currencyCountriesPanel(from.code, to.code, countries, true);
   }
+  if (!showCountries) countriesPanel = '';
 
   const selectCurrencies = currencies.length ? currencies : [DEFAULT_FROM_CURRENCY, DEFAULT_TO_CURRENCY];
   if (from.valid && !selectCurrencies.includes(from.code)) selectCurrencies.push(from.code);
@@ -325,6 +376,7 @@ ${inputsValid && fromKnown && toKnown ? followRow([from.code, to.code].filter((c
 ${sharePanel(sharePath, 'Share this conversion', 'Anyone with this link can open the same stored official conversion, with source and date.', context.origin)}
 </section>
 <div class="rate-list" id="results">${cards}</div>
+${countriesPanel}
 </main>
 <footer class="footer">PriceMCP shows official published exchange rates with source, date, and terms. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
 ${favoritesClientScript}

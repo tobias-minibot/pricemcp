@@ -107,3 +107,7 @@ On a country page, anyone can now copy that country’s published figures as pla
 ## p27 — Let people unfollow one country or currency
 
 On the followed countries and currencies list, anyone can now unfollow one country or currency without clearing the rest. Favorites stay in this browser, with no account. Each remaining figure still shows its source, date, and latest change.
+
+## p28 — Link a conversion result to the countries that use each currency
+
+After converting an amount, anyone can now open the countries that use each of those currencies and see that country’s rates together. The conversion still shows the stored official rate with its source and date, and countries are listed without ranking one above another. If no stored rate covers the pair, PriceMCP still does not invent a missing rate.
