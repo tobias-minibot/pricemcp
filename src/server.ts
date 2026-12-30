@@ -124,7 +124,7 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
   });
   app.get('/payment',async(req,reply)=>{
     const query=req.query as {country?:string;source?:string;product?:string;rate?:string;amount?:string;years?:string};
-    reply.type('text/html').send(mortgagePaymentPage(loadMortgageSnapshot(),{country:query.country,source:query.source,product:query.product,rate:query.rate,amount:query.amount,years:query.years},pageContext(req)));
+    reply.type('text/html').send(mortgagePaymentPage(loadMortgageSnapshot(),{country:query.country,source:query.source,product:query.product,rate:query.rate,amount:query.amount,years:query.years},pageContext(req),knownCountries(rateSnapshots()).map((item)=>({country:item.code,country_name:item.name}))));
   });
   app.get('/compare',async(req,reply)=>{
     const query=req.query as {kind?:string;c1?:string;c2?:string;c3?:string;c4?:string;countries?:string;currencies?:string;base?:string};

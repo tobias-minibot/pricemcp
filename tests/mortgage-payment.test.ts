@@ -11,7 +11,9 @@ import {
   parsePaymentCountry,
   parseRateChoice,
   publishedLoanYears,
-  storedMortgageQuotesForCountry
+  publishedTermLabel,
+  storedMortgageQuotesForCountry,
+  storedMortgageRateIdentity
 } from '../src/mortgage-payment.js';
 import { mortgageQuotes, type MortgageRateQuote, type RatesSnapshot } from '../src/rates.js';
 import { openDatabase, seed } from '../src/db.js';
@@ -95,6 +97,39 @@ describe('mortgage payment helpers', () => {
     expect(estimate?.currency).toBe('USD');
     expect(storedMortgageQuotesForCountry(snapshot, 'NG')).toEqual([]);
   });
+
+  it('labels the stored mortgage term, type, source, and date without inventing a missing term', () => {
+    expect(publishedTermLabel(quote({}))).toBe('30-year mortgage term');
+    expect(publishedTermLabel(quote({ product: '15-year fixed-rate mortgage', term_months: 180 }))).toBe('15-year mortgage term');
+    expect(publishedTermLabel(quote({
+      product: '5/1 adjustable-rate mortgage',
+      rate_type: 'variable',
+      term_months: 60
+    }))).toBe('5-year initial fixed period, then variable');
+    expect(publishedTermLabel(quote({
+      source: 'bank-of-canada',
+      source_name: 'Bank of Canada',
+      product: 'Posted 5-year conventional mortgage',
+      term_months: 60
+    }))).toBe('5-year posted term');
+    expect(publishedTermLabel(quote({
+      source: 'ecb',
+      source_name: 'European Central Bank',
+      product: 'New housing loans, fixation over 10 years',
+      term_months: undefined
+    }))).toBe('Initial fixation over 10 years');
+    expect(publishedTermLabel(quote({
+      source: 'bank-of-england',
+      source_name: 'Bank of England',
+      product: 'New floating-rate mortgages',
+      rate_type: 'variable',
+      term_months: undefined
+    }))).toBe('No single term named by the source');
+    expect(storedMortgageRateIdentity(quote({}))).toContain('30-year mortgage term');
+    expect(storedMortgageRateIdentity(quote({}))).toContain('fixed');
+    expect(storedMortgageRateIdentity(quote({}))).toContain('Freddie Mac');
+    expect(storedMortgageRateIdentity(quote({}))).toContain('24 Dec 2026');
+  });
 });
 
 describe('mortgage payment consumer view', () => {
@@ -115,16 +150,22 @@ describe('mortgage payment consumer view', () => {
     expect(page.body).toContain('Estimated monthly payment');
     expect(page.body).toContain(formatMoney(monthly!, 'USD'));
     expect(page.body).toContain('This is an estimate, not a lender offer');
-    expect(page.body).toContain('What this rate represents');
+    expect(page.body).toContain('What this stored rate actually is');
+    expect(page.body).toContain('Stored mortgage rate used by this calculator');
     expect(page.body).toContain('30-year fixed-rate mortgage');
+    expect(page.body).toContain('Term: 30-year mortgage term');
+    expect(page.body).toContain('Type: fixed');
+    expect(page.body).toContain('Figure: lender survey');
     expect(page.body).toContain('lender survey');
     expect(page.body).toContain(us30!.measure);
     expect(page.body).toContain(us30!.source_name);
     expect(page.body).toContain(us30!.terms);
     expect(page.body).toContain(new Date(us30!.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
+    expect(page.body).toContain(`from ${us30!.source_name} on ${new Date(us30!.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`);
     expect(page.body).toContain('A central-bank policy rate is never used as a mortgage rate');
     expect(page.body).toContain('not financial advice');
     expect(page.body).toContain('does not invent a missing rate');
+    expect(page.body).toContain('If no published mortgage rate is stored for the chosen country');
     expect(page.body).not.toContain('Bloomberg');
     await app.close();
   });
@@ -145,6 +186,10 @@ describe('mortgage payment consumer view', () => {
     expect(page.body).toContain(posted.product);
     expect(page.body).toContain(posted.measure);
     expect(page.body).toContain('posted rate');
+    expect(page.body).toContain('Term: 5-year posted term');
+    expect(page.body).toContain('Type: fixed');
+    expect(page.body).toContain(posted.source_name);
+    expect(page.body).toContain(new Date(posted.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }));
     expect(page.body).toContain('60-month period');
 
     const fromRateField = await app.inject({
@@ -154,13 +199,31 @@ describe('mortgage payment consumer view', () => {
     expect(fromRateField.body).toContain('United Kingdom');
     expect(fromRateField.body).toContain('2-year fixed mortgage, 75% LTV');
     expect(fromRateField.body).toContain('quoted average');
+    expect(fromRateField.body).toContain('Term: 2-year fixed period');
+    expect(fromRateField.body).toContain('Type: fixed');
+    expect(fromRateField.body).toContain('Bank of England');
+
+    const germany = await app.inject({
+      url: `/payment?country=DE&rate=${encodeURIComponent('ecb::New housing loans, fixation over 10 years')}&amount=200000&years=25`
+    });
+    expect(germany.statusCode).toBe(200);
+    expect(germany.body).toContain('Term: Initial fixation over 10 years');
+    expect(germany.body).toContain('Type: fixed');
+    expect(germany.body).toContain('European Central Bank');
+
+    const paymentHome = await app.inject({ url: '/payment' });
+    expect(paymentHome.body).toContain('<option value="NG">Nigeria</option>');
 
     const missing = await app.inject({ url: '/payment?country=NG&amount=300000&years=30' });
-    expect(missing.body).toContain('No stored official mortgage rate is available for Nigeria');
-    expect(missing.body).toContain('PriceMCP does not invent missing rates');
+    expect(missing.body).toContain('No published mortgage rate is stored for Nigeria');
+    expect(missing.body).toContain('a central-bank policy rate is not shown as a mortgage rate');
     expect(missing.body).toContain('<option value="NG" selected>Nigeria</option>');
-    expect(missing.body).toContain('No stored official mortgage rate for this country');
+    expect(missing.body).toContain('No published rate stored');
+    expect(missing.body).toContain('Choose a country with a stored published mortgage rate to estimate a monthly payment.');
     expect(missing.body).not.toContain('Estimated monthly payment');
+    expect(missing.body).not.toContain('Stored mortgage rate used by this calculator');
+    expect(missing.body).not.toContain('federal funds rate');
+    expect(missing.body).toContain('Share this page');
 
     const unknownRate = await app.inject({ url: '/payment?country=US&source=freddie-mac&product=invented%20rate&amount=300000&years=30' });
     expect(unknownRate.body).toContain('That stored mortgage rate is not available');
@@ -199,6 +262,9 @@ describe('mortgage payment consumer view', () => {
     expect(payment.body).toContain('Estimate payment');
     expect(payment.body).toContain('United States');
     expect(payment.body).toContain('30-year fixed-rate mortgage');
+    expect(payment.body).toContain('Term: 30-year mortgage term');
+    expect(payment.body).toContain('Type: fixed');
+    expect(payment.body).toContain('Freddie Mac');
     expect(payment.body).toContain('value="30"');
     await app.close();
   });

@@ -139,3 +139,7 @@ On a country page, anyone can now open the currency converter with that country�
 ## p35 — Let people copy the followed countries list
 
 On the followed countries and currencies list, anyone can now copy the followed figures as plain text. The copied text keeps each figure’s source, date, and what it measures, including mortgage labels, inflation measures, and the cost-of-living note. If a figure is missing, the copied text says so instead of inventing one.
+
+## p36 — Label the mortgage rate used by the payment calculator
+
+On the mortgage payment calculator, anyone can now see what the stored rate actually is, including the term, whether it is fixed or variable, the source, and the date. If no published mortgage rate is stored for the chosen country, PriceMCP says so instead of using a policy rate or inventing a rate. The monthly figure remains an estimate, not a lender offer.

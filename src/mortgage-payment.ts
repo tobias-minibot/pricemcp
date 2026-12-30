@@ -8,7 +8,6 @@ import {
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
-  scrollToResultsScript,
   shareClientScript,
   sharePanel,
   skipLink,
@@ -116,6 +115,68 @@ export const countryDisplayName = (country: string) => {
 export const currencyName = (code: string) => CURRENCY_NAMES[code] || code;
 export const figureKindLabel = (kind: string) => FIGURE_KIND_LABEL[kind] || kind.replace(/_/g, ' ');
 export const rateTypeLabel = (rateType: string) => RATE_TYPE_LABEL[rateType] || rateType;
+
+export function missingPublishedMortgageRateText(countryName: string): string {
+  return `No published mortgage rate is stored for ${countryName}. PriceMCP does not invent one, and a central-bank policy rate is not shown as a mortgage rate.`;
+}
+
+const periodLabel = (months: number) => {
+  if (months % 12 === 0) {
+    const years = months / 12;
+    return years === 1 ? '1-year' : `${years}-year`;
+  }
+  return months === 1 ? '1-month' : `${months}-month`;
+};
+
+export function publishedTermLabel(quote: MortgageRateQuote): string {
+  const product = quote.product;
+  const months = quote.term_months;
+  if (quote.source === 'freddie-mac') {
+    if (quote.rate_type === 'variable' || /adjustable/i.test(product)) {
+      return months && months % 12 === 0
+        ? `${periodLabel(months)} initial fixed period, then variable`
+        : 'Initial fixed period named by the source, then variable';
+    }
+    if (months && months % 12 === 0) return `${periodLabel(months)} mortgage term`;
+  }
+  if (quote.source === 'banco-de-mexico' && months && months % 12 === 0) {
+    return `${periodLabel(months)} standard mortgage term`;
+  }
+  if (quote.source === 'bank-of-canada' && months && months % 12 === 0) {
+    return `${periodLabel(months)} posted term`;
+  }
+  if (quote.source === 'bank-of-england' && months && months % 12 === 0) {
+    return `${periodLabel(months)} fixed period`;
+  }
+  if (quote.source === 'ecb') {
+    if (/all fixation/i.test(product)) return 'All initial fixation periods';
+    if (/up to 1 year/i.test(product)) return 'Floating or fixation up to 1 year';
+    if (/over 1 and up to 5/i.test(product)) return 'Initial fixation over 1 and up to 5 years';
+    if (/over 5 and up to 10/i.test(product)) return 'Initial fixation over 5 and up to 10 years';
+    if (/over 10 years/i.test(product)) return 'Initial fixation over 10 years';
+  }
+  if (quote.source === 'rba') {
+    if (/up to 3 years/i.test(product)) return 'Residual fixed term up to 3 years';
+    if (/over 3 years/i.test(product)) return 'Residual fixed term over 3 years';
+    if (quote.rate_type === 'variable') return 'Variable rate; no fixed term named';
+    return 'No single term named by the source';
+  }
+  if (quote.source === 'statistics-norway') {
+    if (months === 3 || /up to 3 months/i.test(product)) return 'Floating or fixation up to 3 months';
+    if (/more than 3 months/i.test(product)) return 'Fixed more than 3 months';
+    if (/all fixation/i.test(product)) return 'All fixation periods';
+  }
+  if (months) return `${periodLabel(months)} period named by the source`;
+  return 'No single term named by the source';
+}
+
+export function storedMortgageRateIdentity(quote: MortgageRateQuote): string {
+  return `${quote.product} · ${publishedTermLabel(quote)} · ${rateTypeLabel(quote.rate_type)} · ${figureKindLabel(quote.figure_kind)} · ${quote.source_name} · ${formatDate(quote.observed_at)}`;
+}
+
+export function storedRateFactsLine(quote: MortgageRateQuote): string {
+  return `Term: ${publishedTermLabel(quote)}. Type: ${rateTypeLabel(quote.rate_type)}. Figure: ${figureKindLabel(quote.figure_kind)}.`;
+}
 
 const formatDate = (value: string) => {
   const date = new Date(value);
@@ -258,7 +319,7 @@ const rateOptions = (quotes: MortgageRateQuote[], selected: MortgageRateQuote | 
   quotes.map((quote) => {
     const value = `${quote.source}::${quote.product}`;
     const selectedValue = selected ? `${selected.source}::${selected.product}` : '';
-    const label = `${quote.product} · ${formatPercent(quote.rate)} · ${rateTypeLabel(quote.rate_type)} · ${figureKindLabel(quote.figure_kind)} · ${quote.source_name}`;
+    const label = quote.product;
     const publishedYears = publishedLoanYears(quote);
     return `<option value="${esc(value)}"${publishedYears ? ` data-years="${publishedYears}"` : ''}${value === selectedValue ? ' selected' : ''}>${esc(label)}</option>`;
   }).join('');
@@ -290,7 +351,7 @@ const rateChangeNote = (quote: MortgageRateQuote, years: number) => {
   return 'This is a fixed-rate figure for the period the source describes. After that fixed period ends, a real rate and payment can change.';
 };
 
-function estimateCard(estimate: MortgagePaymentEstimate, snapshot: RatesSnapshot) {
+function estimateCard(estimate: MortgagePaymentEstimate) {
   const quote = estimate.quote;
   const money = (value: number) => formatMoney(value, estimate.currency);
   const currencyNote = estimate.currency
@@ -307,17 +368,31 @@ function estimateCard(estimate: MortgagePaymentEstimate, snapshot: RatesSnapshot
     <p class="label">Estimate using a stored official mortgage rate</p>
     <p class="measure">${esc(money(estimate.amount))} borrowed for ${esc(String(estimate.years))} years at ${esc(formatPercent(quote.rate))}.</p>
     <p class="measure">If that payment stayed the same for ${esc(String(estimate.months))} months, the total paid would be ${esc(money(estimate.total_paid))}, including ${esc(money(estimate.total_interest))} in interest.</p>
-    <p class="label">What this rate represents</p>
-    <p class="measure">${esc(quote.product)} · ${esc(rateTypeLabel(quote.rate_type))} · ${esc(figureKindLabel(quote.figure_kind))} · ${esc(quote.loan_type)}</p>
-    <p class="measure">${esc(quote.measure)}</p>
     <p class="measure">${esc(publishedPeriodNote(quote, estimate.years))}</p>
     <p class="measure">${esc(rateChangeNote(quote, estimate.years))}</p>
     <p class="measure">${esc(currencyNote)} This estimate covers principal and interest only. It does not include taxes, insurance, fees, or a lender’s actual offer.</p>
+    ${followRow(followButton('country', quote.country, quote.country_name))}
+  </article>`;
+}
+
+function rateUsedCard(quote: MortgageRateQuote, snapshot: RatesSnapshot) {
+  return `<article class="rate-card rate-used" id="rate-used" data-country="${esc(quote.country)}" data-source="${esc(quote.source)}" data-product="${esc(quote.product)}">
+    <div class="rate-top">
+      <div>
+        <p class="place">${esc(quote.country_name)}</p>
+        <p class="product">Stored mortgage rate used by this calculator</p>
+      </div>
+      <p class="figure">${esc(formatPercent(quote.rate))}</p>
+    </div>
+    <p class="label">What this stored rate actually is</p>
+    <p class="measure">${esc(quote.product)}</p>
+    <p class="measure">${esc(storedRateFactsLine(quote))}</p>
+    <p class="measure">Loan type: ${esc(quote.loan_type)}</p>
+    <p class="measure">${esc(quote.measure)}</p>
     ${sourceLine(quote)}
     ${quoteFreshnessHtml(snapshot, quote)}
     <p class="meta">${esc(quote.terms)}</p>
     <p class="history-link"><a href="${esc(ratePath(quote))}">Open a shareable link for this rate</a></p>
-    ${followRow(followButton('country', quote.country, quote.country_name))}
   </article>`;
 }
 
@@ -341,19 +416,20 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(28px,6vw,44px);li
 .pay-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 28px #1d243314}
 .pay-form label{display:flex;flex-direction:column;gap:6px;min-width:0;padding:8px 10px;font-size:13px;font-weight:800;color:var(--teal-dark)}
 .pay-form label.wide{grid-column:1/-1}
-.pay-form input,.pay-form select{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink);min-width:0;width:100%;min-height:44px}
+.pay-form input,.pay-form select{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink);min-width:0;width:100%;min-height:44px;text-overflow:ellipsis}
 .pay-form input:focus,.pay-form select:focus{outline:0}
 .pay-form:focus-within{outline:3px solid #0f6e6b55;outline-offset:2px}
 .pay-form button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer;grid-column:1/-1}
 .note{font-size:14px;margin:8px 0 0}
 .error{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#f8e6dc;color:#7a3414;font-weight:700;scroll-margin-top:84px}
-.rate-list,#results{display:grid;gap:10px;margin-top:12px;scroll-margin-top:148px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.rate-list,#results{display:grid;gap:10px;margin-top:12px;scroll-margin-top:148px} #results:focus{outline:none} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .rate-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .place{margin:0;font-weight:800;font-size:18px} .product{margin:4px 0 0;color:var(--muted);font-size:14px}
 .figure{margin:0;font-size:28px;font-weight:850;letter-spacing:-.04em;white-space:nowrap}
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark)}
 .measure,.meta{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a{font-weight:750}
 .history-link{margin:10px 0 0;font-size:14px;font-weight:750}
+.rate-used{margin-top:12px}
 .empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}
 .footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
 .footer a{color:var(--teal-dark)}
@@ -364,7 +440,12 @@ ${consumerNavCss}
 @media(max-width:640px){.top-inner{padding:10px 14px;align-items:flex-start;flex-direction:column}.wrap{padding-top:10px}h1{font-size:26px}.pay-form{grid-template-columns:1fr}.figure{font-size:24px}.explain{padding:12px}.explain h2{font-size:18px}}
 `;
 
-export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaymentQuery = {}, context: ConsumerPageContext = {}) {
+export function mortgagePaymentPage(
+  snapshot: RatesSnapshot,
+  query: MortgagePaymentQuery = {},
+  context: ConsumerPageContext = {},
+  extraCountries: { country: string; country_name: string }[] = []
+) {
   const countries = snapshotMortgageCountries(snapshot);
   const fallbackCountry = countries.some((item) => item.country === DEFAULT_PAYMENT_COUNTRY)
     ? DEFAULT_PAYMENT_COUNTRY
@@ -392,7 +473,7 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
   const countryValue = country.valid ? country.code : fallbackCountry;
   const errors = [amount.error, years.error, country.error].filter(Boolean);
   if (country.valid && snapshot.quotes.length && !countryQuotes.length) {
-    errors.push(`No stored official mortgage rate is available for ${countryDisplayName(country.code)}. PriceMCP does not invent missing rates.`);
+    errors.push(missingPublishedMortgageRateText(countryDisplayName(country.code)));
   }
   if (country.valid && countryQuotes.length && requestedRate && !requestedQuote && !leftoverFromAnotherCountry) {
     errors.push('That stored mortgage rate is not available for the selected country. Choose one of the published rates for that country. PriceMCP does not invent a missing rate.');
@@ -400,23 +481,34 @@ export function mortgagePaymentPage(snapshot: RatesSnapshot, query: MortgagePaym
 
   let resultNote = '';
   let cards = '';
+  const selectedForDisplay = selected && countryQuotes.length && !(requestedRate && !requestedQuote && !leftoverFromAnotherCountry)
+    ? selected
+    : null;
   if (!snapshot.quotes.length) {
     cards = `<div class="empty">No official mortgage-rate snapshot is available right now. PriceMCP does not invent missing rates.</div>`;
+  } else if (country.valid && !countryQuotes.length) {
+    cards = `<div class="empty">Choose a country with a stored published mortgage rate to estimate a monthly payment.</div>`;
   } else if (!inputsValid || !countryQuotes.length || (requestedRate && !requestedQuote && !leftoverFromAnotherCountry) || !estimate) {
-    cards = `<div class="empty">Choose a country with a stored official mortgage rate, then enter a loan amount and term to see an estimated monthly payment.</div>`;
+    cards = `${selectedForDisplay ? rateUsedCard(selectedForDisplay, snapshot) : ''}<div class="empty">Choose a country with a stored official mortgage rate, then enter a loan amount and term to see an estimated monthly payment.</div>`;
   } else {
-    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">Estimated monthly payment for ${esc(estimate.quote.country_name)}, using the stored ${esc(estimate.quote.product)} rate. This is an estimate, not a lender offer.</p>`;
-    cards = estimateCard(estimate, snapshot);
+    resultNote = `<p class="note" id="result-status" role="status" aria-live="polite">Estimated monthly payment for ${esc(estimate.quote.country_name)}, using the stored ${esc(estimate.quote.product)} rate (${esc(publishedTermLabel(estimate.quote))}, ${esc(rateTypeLabel(estimate.quote.rate_type))}) from ${esc(estimate.quote.source_name)} on ${esc(formatDate(estimate.quote.observed_at))}. This is an estimate, not a lender offer.</p>`;
+    cards = `${rateUsedCard(estimate.quote, snapshot)}${estimateCard(estimate)}`;
   }
 
-  const selectCountries = countries.length ? countries.slice() : [{ country: fallbackCountry, country_name: fallbackCountry }];
+  const selectCountries = [...new Map(
+    [...countries, ...extraCountries, { country: fallbackCountry, country_name: countryDisplayName(fallbackCountry) }]
+      .filter((item) => item.country)
+      .map((item) => [item.country, { country: item.country, country_name: item.country_name || countryDisplayName(item.country) }])
+  ).values()].sort((a, b) => a.country_name.localeCompare(b.country_name) || a.country.localeCompare(b.country));
+  if (!selectCountries.length) selectCountries.push({ country: fallbackCountry, country_name: fallbackCountry });
   if (country.valid && !selectCountries.some((item) => item.country === country.code)) {
     selectCountries.push({ country: country.code, country_name: countryDisplayName(country.code) });
+    selectCountries.sort((a, b) => a.country_name.localeCompare(b.country_name) || a.country.localeCompare(b.country));
   }
   const selectedRate = selected && !(requestedRate && !selected) ? selected : countryQuotes[0] ?? null;
   const rateSelect = countryQuotes.length
     ? rateOptions(countryQuotes, selectedRate)
-    : `<option value="">No stored official mortgage rate for this country</option>`;
+    : `<option value="">No published rate stored</option>`;
 
   const sharePath = context.path || '/payment';
   return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Mortgage payment calculator — PriceMCP', description: "Estimate a monthly mortgage payment with a selected country's stored official rate. The result is labeled as an estimate and explains what the rate represents.", path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
@@ -427,6 +519,7 @@ ${skipLink()}
 <p class="kicker">Official mortgage rates</p>
 <h1>Estimate a monthly mortgage payment.</h1>
 <p class="lead">Choose a country and one of its stored official mortgage rates. Enter a loan amount and term to see an estimated monthly payment. The result is an estimate, and it explains what that rate actually represents.</p>
+${errors.length ? `<p class="error" id="payment-error" role="alert">${esc(errors.join(' '))}</p>` : ''}
 <form class="pay-form" action="/payment" method="get">
 <label>Country<select name="country" aria-label="Country">${countryOptions(selectCountries, country.valid ? countryValue : fallbackCountry)}</select></label>
 <label>Loan term in years<input name="years" inputmode="numeric" value="${esc(yearsValue || String(DEFAULT_LOAN_YEARS))}" aria-label="Loan term in years" autocomplete="off"></label>
@@ -436,17 +529,18 @@ ${skipLink()}
 <input type="hidden" name="product" value="${esc(selectedRate?.product || '')}">
 <button type="submit">Estimate payment</button>
 </form>
-${errors.length ? `<p class="error" id="payment-error" role="alert">${esc(errors.join(' '))}</p>` : ''}
 ${snapshotFreshnessHtml(snapshot)}
-<div class="explain">
-<h2>What this estimate uses</h2>
-<p>The calculator uses a stored official mortgage rate for the country you chose. Each rate keeps its source, date, and terms, and is labeled by term or product, whether it is fixed or variable, and whether it is a national average, survey, posted rate, or quoted average. A central-bank policy rate is never used as a mortgage rate. PriceMCP does not invent a missing rate. Read <a href="/guide#mortgages">what these labels mean</a>.</p>
-<p>The monthly figure is a standard principal-and-interest estimate. It is not a personal mortgage offer, not a complete housing cost, and not financial advice. Confirm details with the original source and a lender before making a decision.</p>
-</div>
 ${resultNote}
-${sharePanel(sharePath, 'Share this estimate', 'Anyone with this link can open the same estimate, using the stored official rate with its source and date.', context.origin)}
 </section>
 <div class="rate-list" id="results">${cards}</div>
+<div class="explain">
+<h2>What this estimate uses</h2>
+<p>The calculator uses a stored official mortgage rate for the country you chose. The selected rate is labeled by what it actually is, including term, whether it is fixed or variable, the source, and the date. A central-bank policy rate is never used as a mortgage rate. PriceMCP does not invent a missing rate. If no published mortgage rate is stored for the chosen country, PriceMCP says so. Read <a href="/guide#mortgages">what these labels mean</a>.</p>
+<p>The monthly figure is a standard principal-and-interest estimate. It is not a personal mortgage offer, not a complete housing cost, and not financial advice. Confirm details with the original source and a lender before making a decision.</p>
+</div>
+${estimate
+    ? sharePanel(sharePath, 'Share this estimate', 'Anyone with this link can open the same estimate, using the stored official rate with its source and date.', context.origin)
+    : sharePanel(sharePath, 'Share this page', 'Anyone with this link can open the same calculator page. If no published mortgage rate is stored for the chosen country, the page says so.', context.origin)}
 </main>
 <footer class="footer">PriceMCP shows official published mortgage rates with source, date, and terms. Figures can differ by product, period, and country. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
 <script>
@@ -471,7 +565,6 @@ ${sharePanel(sharePath, 'Share this estimate', 'Anyone with this link can open t
 </script>
 ${favoritesClientScript}
 ${shareClientScript}
-${scrollToResultsScript}
 ${webMcpClientScript}
 </body></html>`;
 }
