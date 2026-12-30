@@ -41,6 +41,8 @@ describe('consumer rates home screen', () => {
     expect(page.body).toContain('Follow a country or currency to see it first when you come back');
     expect(page.body).toContain('Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together');
     expect(page.body).toContain('unfollow one country or currency without clearing the rest');
+    expect(page.body).toContain('copy the followed figures as plain text');
+    expect(page.body).toContain('id="favorites-copy"');
     expect(page.body).toContain('previous published observation');
     expect(page.body).toContain('pricemcp-favorites-v1');
     expect(page.body).toContain('Follow United States');

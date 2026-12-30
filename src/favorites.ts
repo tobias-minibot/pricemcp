@@ -132,6 +132,87 @@ export function orderByFavorites<T>(items: T[], favorites: string[], codesOf: (i
     .map((entry) => entry.item);
 }
 
+const textLine = (...parts: Array<string | null | undefined>) => parts.filter((part) => String(part || '').trim()).join('\n');
+
+function favoriteFigurePlainText(title: string, figure: FavoriteFigure | null, missing: string, extra?: string): string {
+  if (!figure) return missing;
+  return textLine(
+    title,
+    figure.value ? `Figure: ${figure.value}` : null,
+    figure.label ? `What this measures: ${figure.label}` : null,
+    extra || null,
+    figure.change || null,
+    figure.source ? `Source: ${figure.source}` : null,
+    figure.date ? `Date: ${figure.date}` : null,
+    figure.notice || null
+  );
+}
+
+export function favoritesFiguresPlainText(catalog: FavoritesCatalog, state: FavoritesState): string {
+  const parsed = parseFavorites(state);
+  if (!parsed.countries.length && !parsed.currencies.length) {
+    return [
+      'Followed countries and currencies — official published figures',
+      'PriceMCP',
+      'This is general information, not personal financial advice.',
+      'No countries or currencies are followed in this browser. PriceMCP does not invent a followed list.'
+    ].join('\n');
+  }
+
+  const countryByCode = new Map(catalog.countries.map((item) => [item.code, item]));
+  const currencyByCode = new Map(catalog.currencies.map((item) => [item.code, item]));
+  const blocks = [
+    'Followed countries and currencies — official published figures',
+    'PriceMCP',
+    'This is general information, not personal financial advice.',
+    'These are the countries and currencies followed in this browser, in the order they were followed. No country, currency, or source is ranked above another.',
+    'Each figure keeps its source, date, and what it measures. If a figure is missing, this text says so instead of inventing one.',
+    'Cost of living is a national comparison, not a precise personal budget.'
+  ];
+
+  for (const code of parsed.countries) {
+    const entry = countryByCode.get(code) || { code, name: code, mortgage: null, inflation: null, cost: null };
+    const name = entry.name || code;
+    blocks.push('', name);
+    blocks.push(favoriteFigurePlainText(
+      'Mortgage rate',
+      entry.mortgage,
+      `No stored official mortgage rate is available for ${name}. PriceMCP does not invent missing rates.`,
+      'This is a published housing-loan figure, not a central-bank policy rate and not a personal mortgage offer.'
+    ));
+    blocks.push('');
+    blocks.push(favoriteFigurePlainText(
+      'Inflation',
+      entry.inflation,
+      `No stored official inflation figure is available for ${name}. PriceMCP does not invent missing rates.`
+    ));
+    blocks.push('');
+    const budgetNote = entry.cost?.label.includes('not a precise personal budget')
+      ? undefined
+      : 'This is a national comparison, not a precise personal budget.';
+    blocks.push(favoriteFigurePlainText(
+      'What 1 US dollar is worth here',
+      entry.cost,
+      `No stored official cost-of-living figure is available for ${name}. PriceMCP does not invent missing figures.`,
+      budgetNote
+    ));
+  }
+
+  for (const code of parsed.currencies) {
+    const entry = currencyByCode.get(code) || { code, name: code, usd: null };
+    const heading = entry.name && entry.name !== code ? `${code} · ${entry.name}` : code;
+    blocks.push('', heading);
+    blocks.push(favoriteFigurePlainText(
+      'US dollar quote',
+      entry.usd,
+      `No stored official US dollar quote is available for ${code}. PriceMCP does not invent missing rates.`,
+      'This is a quoted conversion, not a bank’s customer price.'
+    ));
+  }
+
+  return blocks.join('\n');
+}
+
 export function followButton(kind: FavoriteKind, code: string, name: string, followedLabel: 'following' | 'unfollow' = 'following'): string {
   const noun = kind === 'country' ? name : code;
   const extra = followedLabel === 'unfollow' ? ' data-followed-label="unfollow"' : '';
@@ -163,12 +244,26 @@ export const favoritesCss = `
 .favorite-card .label{text-transform:none}
 .favorite-card .change{margin:8px 0 0;color:var(--ink);font-size:14px;line-height:1.45;font-weight:700}
 .favorite-missing{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
+.favorites .copy-figures{margin:16px 0 0;padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:16px;scroll-margin-top:88px}
+.favorites .copy-figures[hidden]{display:none}
+.favorites .copy-figures h3{font-family:Georgia,"Iowan Old Style",serif;font-size:22px;margin:0 0 8px;letter-spacing:-.03em}
+.favorites .copy-figures .note{margin:0}
+.favorites .copy-figures-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.favorites .copy-figures-button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:10px 14px;font:inherit;font-weight:800;min-height:44px;cursor:pointer}
+.favorites .copy-figures-button:focus-visible{outline:3px solid #0f6e6b55;outline-offset:2px}
+.favorites .copy-figures-status{margin:10px 0 0;color:var(--muted);font-size:14px;min-height:1.2em}
+.favorites .copy-figures-preview{margin:12px 0 0}
+.favorites .copy-figures-preview summary{cursor:pointer;font-weight:750;min-height:44px;display:flex;align-items:center}
+.favorites .copy-figures-preview textarea{display:block;width:100%;margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;line-height:1.45;resize:vertical}
 @media(max-width:640px){
 .top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}
 .top nav{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .top nav a{flex:0 0 auto}
 .favorites{scroll-margin-top:108px}
 .favorite-card h3 a,.favorite-card .history-link a{display:inline-flex;align-items:center;min-height:44px}
+.favorites .copy-figures{padding:12px;scroll-margin-top:108px}
+.favorites .copy-figures h3{font-size:20px}
+.favorites .copy-figures-button{width:100%}
 }
 `;
 
@@ -179,8 +274,21 @@ export function favoritesCatalogJson(catalog: FavoritesCatalog): string {
 export function favoritesHomeSection(): string {
   return `<section class="favorites" id="favorites" aria-labelledby="favorites-title">
 <h2 id="favorites-title">Your favorites</h2>
-<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest.</p>
+<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest, or copy the followed figures as plain text.</p>
 <div class="favorites-list" id="favorites-list"></div>
+<div class="copy-figures" id="favorites-copy" data-favorites-copy hidden>
+<h3 id="favorites-copy-title">Copy these figures</h3>
+<p class="note">Copy the countries and currencies you follow as plain text. Each figure keeps its source, date, and what it measures. If a figure is missing, the copied text says so instead of inventing one.</p>
+<div class="copy-figures-actions">
+<button type="button" class="copy-figures-button" data-favorites-copy-button>Copy figures</button>
+</div>
+<p class="copy-figures-status" data-favorites-copy-status role="status" aria-live="polite"></p>
+<details class="copy-figures-preview">
+<summary>See the plain text</summary>
+<label class="visually-hidden" for="favorites-figures-text">Plain-text figures for the countries and currencies you follow</label>
+<textarea id="favorites-figures-text" data-favorites-copy-text readonly rows="12"></textarea>
+</details>
+</div>
 </section>`;
 }
 
@@ -221,7 +329,49 @@ export const favoritesClientScript = `<script>
   const status=document.getElementById('favorites-status')||document.getElementById('follow-status');
   const followStatus=document.getElementById('follow-status');
   const list=document.getElementById('favorites-list');
+  const copyPanel=document.getElementById('favorites-copy');
+  const copyText=document.getElementById('favorites-figures-text');
+  const copyButton=copyPanel&&copyPanel.querySelector('[data-favorites-copy-button]');
+  const copyStatus=copyPanel&&copyPanel.querySelector('[data-favorites-copy-status]');
+  const copyPreview=copyPanel&&copyPanel.querySelector('.copy-figures-preview');
   const setStatus=message=>{if(status)status.textContent=message};
+  const sayCopy=message=>{if(copyStatus)copyStatus.textContent=message};
+  const line=(...parts)=>parts.filter(part=>String(part||'').trim()).join('\\n');
+  const figureText=(title,figure,missing,extra)=>{
+    if(!figure)return missing;
+    return line(title,figure.value?('Figure: '+figure.value):'',figure.label?('What this measures: '+figure.label):'',extra||'',figure.change||'',figure.source?('Source: '+figure.source):'',figure.date?('Date: '+figure.date):'',figure.notice||'');
+  };
+  const followedPlainText=state=>{
+    if(!state.countries.length&&!state.currencies.length){
+      return ['Followed countries and currencies — official published figures','PriceMCP','This is general information, not personal financial advice.','No countries or currencies are followed in this browser. PriceMCP does not invent a followed list.'].join('\\n');
+    }
+    const blocks=['Followed countries and currencies — official published figures','PriceMCP','This is general information, not personal financial advice.','These are the countries and currencies followed in this browser, in the order they were followed. No country, currency, or source is ranked above another.','Each figure keeps its source, date, and what it measures. If a figure is missing, this text says so instead of inventing one.','Cost of living is a national comparison, not a precise personal budget.'];
+    state.countries.forEach(code=>{
+      const entry=countryByCode.get(code)||{code,name:code,mortgage:null,inflation:null,cost:null};
+      const name=entry.name||code;
+      blocks.push('',name);
+      blocks.push(figureText('Mortgage rate',entry.mortgage,'No stored official mortgage rate is available for '+name+'. PriceMCP does not invent missing rates.','This is a published housing-loan figure, not a central-bank policy rate and not a personal mortgage offer.'));
+      blocks.push('');
+      blocks.push(figureText('Inflation',entry.inflation,'No stored official inflation figure is available for '+name+'. PriceMCP does not invent missing rates.'));
+      blocks.push('');
+      const budgetNote=entry.cost&&String(entry.cost.label||'').includes('not a precise personal budget')?'':'This is a national comparison, not a precise personal budget.';
+      blocks.push(figureText('What 1 US dollar is worth here',entry.cost,'No stored official cost-of-living figure is available for '+name+'. PriceMCP does not invent missing figures.',budgetNote));
+    });
+    state.currencies.forEach(code=>{
+      const entry=currencyByCode.get(code)||{code,name:code,usd:null};
+      const heading=entry.name&&entry.name!==code?(code+' · '+entry.name):code;
+      blocks.push('',heading);
+      blocks.push(figureText('US dollar quote',entry.usd,'No stored official US dollar quote is available for '+code+'. PriceMCP does not invent missing rates.','This is a quoted conversion, not a bank’s customer price.'));
+    });
+    return blocks.join('\\n');
+  };
+  const syncCopy=state=>{
+    if(!copyPanel||!copyText)return;
+    const hasAny=state.countries.length||state.currencies.length;
+    copyPanel.hidden=!hasAny;
+    copyText.value=hasAny?followedPlainText(state):'';
+    if(!hasAny)sayCopy('');
+  };
   const cardCodes=card=>{
     const codes=[];
     if(card.dataset.followKind==='country'&&card.dataset.code)codes.push(card.dataset.code);
@@ -320,10 +470,11 @@ export const favoritesClientScript = `<script>
     list.replaceChildren();
     const hasAny=state.countries.length||state.currencies.length;
     if(!hasAny){
-      setStatus('Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest.');
+      setStatus('Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest, or copy the followed figures as plain text.');
+      syncCopy(state);
       return;
     }
-    setStatus('These are the countries and currencies you follow. Open a followed country name to see that country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Use Unfollow on a card to remove that one country or currency. The rest stay in this browser. Each stored figure shows its source, date, and how it changed from the previous published observation. If no earlier observation is stored, PriceMCP says so instead of inventing a change. Favorites stay in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
+    setStatus('These are the countries and currencies you follow. Open a followed country name to see that country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Use Unfollow on a card to remove that one country or currency. The rest stay in this browser. You can copy the followed figures as plain text. Each stored figure shows its source, date, and how it changed from the previous published observation. If no earlier observation is stored, PriceMCP says so instead of inventing a change. If a figure is missing, the copied text says so instead of inventing one. Favorites stay in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
     state.countries.forEach(code=>{
       const entry=countryByCode.get(code)||{code,name:code,mortgage:null,inflation:null,cost:null};
       const card=document.createElement('article');
@@ -391,6 +542,7 @@ export const favoritesClientScript = `<script>
       card.appendChild(unfollowWrap);
       list.appendChild(card);
     });
+    syncCopy(state);
   };
   const apply=state=>{
     renderFavorites(state);
@@ -398,6 +550,21 @@ export const favoritesClientScript = `<script>
     syncButtons(state);
     syncFollowStatus(state);
   };
+  if(copyButton&&copyText){
+    copyButton.addEventListener('click',async()=>{
+      const value=copyText.value||copyText.textContent||'';
+      try{
+        if(!navigator.clipboard||!navigator.clipboard.writeText)throw new Error('clipboard unavailable');
+        await navigator.clipboard.writeText(value);
+        sayCopy('Figures copied as plain text.');
+      }catch{
+        if(copyPreview)copyPreview.open=true;
+        if(typeof copyText.focus==='function')copyText.focus();
+        if(typeof copyText.select==='function')copyText.select();
+        sayCopy('Could not copy automatically. Select the plain text and copy it.');
+      }
+    });
+  }
   document.addEventListener('click',event=>{
     const unfollow=event.target&&event.target.closest?event.target.closest('button.unfollow'):null;
     if(unfollow){

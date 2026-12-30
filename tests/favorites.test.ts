@@ -3,6 +3,7 @@ import {
   FAVORITES_STORAGE_KEY,
   emptyFavorites,
   favoritesClientScript,
+  favoritesFiguresPlainText,
   orderByFavorites,
   parseFavorites,
   serializeFavorites,
@@ -316,6 +317,10 @@ describe('favorite countries and currencies', () => {
     expect(favoritesClientScript).toContain('figure.date');
     expect(favoritesClientScript).not.toContain('See all rates for');
     expect(favoritesClientScript).not.toContain('fetch(');
+    expect(home.body).toContain('copy the followed figures as plain text');
+    expect(home.body).toContain('id="favorites-copy"');
+    expect(home.body).toContain('data-favorites-copy-button');
+    expect(home.body).toContain('id="favorites-figures-text"');
 
     const usPage = await app.inject({ url: '/country/US' });
     const usMortgage = mortgageQuotes(loadMortgageSnapshot()).find((quote) => quote.country === 'US' && quote.term_months === 360)!;
@@ -377,6 +382,97 @@ describe('favorite countries and currencies', () => {
     expect(yen?.usd?.date).toBeTruthy();
     expect(favoritesClientScript).toContain("search.href='/?q='+encodeURIComponent(code)");
     expect(favoritesClientScript).not.toContain("search.href='/country/'+encodeURIComponent(code)");
+    await app.close();
+  });
+
+  it('lets people copy the followed figures as plain text, including source, date, and what each figure measures', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const catalog = favoritesCatalog(snapshots());
+    const unitedStates = catalog.countries.find((entry) => entry.code === 'US')!;
+    const japan = catalog.countries.find((entry) => entry.code === 'JP')!;
+    const yen = catalog.currencies.find((entry) => entry.code === 'JPY')!;
+
+    const followedText = favoritesFiguresPlainText(catalog, { countries: ['US', 'JP'], currencies: ['JPY'] });
+    expect(followedText).toContain('Followed countries and currencies — official published figures');
+    expect(followedText).toContain('United States');
+    expect(followedText).toContain('Japan');
+    expect(followedText).toContain('JPY');
+    expect(followedText).toContain(`Figure: ${unitedStates.mortgage!.value}`);
+    expect(followedText).toContain(`What this measures: ${unitedStates.mortgage!.label}`);
+    expect(followedText).toContain('lender survey');
+    expect(followedText).toContain('fixed');
+    expect(followedText).toContain('not a central-bank policy rate');
+    expect(followedText).toContain(`Source: ${unitedStates.mortgage!.source}`);
+    expect(followedText).toContain(`Date: ${unitedStates.mortgage!.date}`);
+    expect(followedText).toContain(`What this measures: ${unitedStates.inflation!.label}`);
+    expect(followedText).toContain('year over year');
+    expect(followedText).toContain(`Source: ${unitedStates.inflation!.source}`);
+    expect(followedText).toContain(`Date: ${unitedStates.inflation!.date}`);
+    expect(followedText).toContain(`Figure: ${japan.cost!.value}`);
+    expect(followedText).toContain(`What this measures: ${japan.cost!.label}`);
+    expect(followedText).toContain('not a precise personal budget');
+    expect(followedText).toContain(`Source: ${japan.cost!.source}`);
+    expect(followedText).toContain(`Date: ${japan.cost!.date}`);
+    expect(followedText).toContain(`What this measures: ${yen.usd!.label}`);
+    expect(followedText).toContain(`Source: ${yen.usd!.source}`);
+    expect(followedText).toContain(`Date: ${yen.usd!.date}`);
+    expect(followedText).toContain('quoted conversion, not a bank’s customer price');
+    expect(followedText).toContain('not personal financial advice');
+    expect(followedText).not.toContain('Bloomberg');
+    const usIndex = followedText.indexOf('\nUnited States\n');
+    const japanIndex = followedText.indexOf('\nJapan\n');
+    expect(usIndex).toBeGreaterThan(-1);
+    expect(japanIndex).toBeGreaterThan(usIndex);
+
+    const japanBlock = followedText.slice(japanIndex, followedText.indexOf('\nJPY'));
+    expect(japanBlock).toContain('No stored official mortgage rate is available for Japan');
+    expect(japanBlock).toContain('PriceMCP does not invent missing rates');
+    expect(japanBlock).not.toMatch(/Mortgage rate\nFigure: /);
+    expect(japan?.mortgage).toBeNull();
+
+    const missingCatalog = {
+      countries: [{ code: 'JP', name: 'Japan', mortgage: null, inflation: null, cost: null }],
+      currencies: [{ code: 'JPY', name: 'Japanese yen', usd: null }]
+    };
+    const missingText = favoritesFiguresPlainText(missingCatalog, { countries: ['JP'], currencies: ['JPY'] });
+    expect(missingText).toContain('No stored official mortgage rate is available for Japan');
+    expect(missingText).toContain('No stored official inflation figure is available for Japan');
+    expect(missingText).toContain('No stored official cost-of-living figure is available for Japan');
+    expect(missingText).toContain('No stored official US dollar quote is available for JPY');
+    expect(missingText).toContain('PriceMCP does not invent missing rates');
+    expect(missingText).toContain('PriceMCP does not invent missing figures');
+    expect(missingText).not.toMatch(/Figure: /);
+    expect(missingText).not.toMatch(/Source: /);
+
+    const emptyText = favoritesFiguresPlainText(catalog, emptyFavorites());
+    expect(emptyText).toContain('No countries or currencies are followed in this browser');
+    expect(emptyText).toContain('PriceMCP does not invent a followed list');
+    expect(emptyText).not.toContain('United States');
+
+    const home = await app.inject({ url: '/' });
+    expect(home.statusCode).toBe(200);
+    expect(home.body).toContain('Copy these figures');
+    expect(home.body).toContain('Copy figures');
+    expect(home.body).toContain('id="favorites-copy"');
+    expect(home.body).toContain('data-favorites-copy');
+    expect(home.body).toContain('data-favorites-copy-button');
+    expect(home.body).toContain('id="favorites-figures-text"');
+    expect(home.body).toContain('aria-live="polite"');
+    expect(home.body).toContain('If a figure is missing, the copied text says so instead of inventing one');
+    expect(favoritesClientScript).toContain('followedPlainText');
+    expect(favoritesClientScript).toContain('favorites-figures-text');
+    expect(favoritesClientScript).toContain('navigator.clipboard.writeText');
+    expect(favoritesClientScript).toContain('No stored official mortgage rate is available for ');
+    expect(favoritesClientScript).toContain('No stored official inflation figure is available for ');
+    expect(favoritesClientScript).toContain('No stored official cost-of-living figure is available for ');
+    expect(favoritesClientScript).toContain('No stored official US dollar quote is available for ');
+    expect(favoritesClientScript).toContain('What this measures: ');
+    expect(favoritesClientScript).toContain('Source: ');
+    expect(favoritesClientScript).toContain('Date: ');
+    expect(favoritesClientScript).toContain('not a central-bank policy rate');
+    expect(favoritesClientScript).toContain('not a precise personal budget');
+    expect(favoritesClientScript).not.toContain('fetch(');
+    expect(home.body).not.toContain('Bloomberg');
     await app.close();
   });
 });

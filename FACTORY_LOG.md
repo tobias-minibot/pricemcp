@@ -135,3 +135,7 @@ Anyone can now browse the country list and show only countries that have a store
 ## p34 — Open the converter with a country's currency selected
 
 On a country page, anyone can now open the currency converter with that country’s currency already selected. The converter uses a stored official quote and shows its source and date. If no stored quote covers the pair, PriceMCP says so instead of inventing a rate.
+
+## p35 — Let people copy the followed countries list
+
+On the followed countries and currencies list, anyone can now copy the followed figures as plain text. The copied text keeps each figure’s source, date, and what it measures, including mortgage labels, inflation measures, and the cost-of-living note. If a figure is missing, the copied text says so instead of inventing one.
