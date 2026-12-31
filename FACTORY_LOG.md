@@ -167,3 +167,7 @@ On the followed countries list, if a followed country has no stored cost-of-livi
 ## p42 — Keep a country-list filter in a shared link
 
 When someone shows only countries that have a stored published mortgage rate, a stored exchange rate against the US dollar, or a stored cost-of-living figure, they can now copy or share a link that opens the same filtered country list. Opening that link shows the same countries, and each shown figure still keeps its source, date, and what it measures. PriceMCP still does not invent a missing figure for a shared filtered list.
+
+## p43 — Show the cost-of-living measure and year on the country list
+
+On the country list, anyone can now see the measure and year used, and the source, next to each stored cost-of-living figure. That figure is a national comparison, not a precise personal budget. If a country has no stored cost-of-living figure, PriceMCP still says plainly that none is available instead of inventing one.

@@ -179,6 +179,8 @@ describe('country list consumer view', () => {
     const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
     expect(page.body).toContain(usCost.measure);
     expect(page.body).toContain(`year ${usCost.period}`);
+    expect(page.body).toContain(`Year used: ${usCost.period}`);
+    expect(page.body).toContain('Measure used:');
     expect(page.body).toContain(usCost.source_name);
     expect(page.body).toContain('not a precise personal budget');
     expect(page.body).toContain('without ranking one above another');
@@ -236,9 +238,68 @@ describe('country list consumer view', () => {
     expect(japan.body).toContain('data-country="JP"');
     expect(japan.body).toContain(japanCost.measure);
     expect(japan.body).toContain(`year ${japanCost.period}`);
+    expect(japan.body).toContain(`Year used: ${japanCost.period}`);
     expect(japan.body).toContain(japanCost.source_name);
     expect(japan.body).toContain('not a precise personal budget');
     expect(japan.body).not.toContain(missingStoredCostOfLivingFigureText('Japan'));
+    await app.close();
+  });
+
+  it('shows the measure and year used and the source next to each stored cost-of-living figure on the country list', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const page = await app.inject({ url: '/countries' });
+    const countryCard = (html: string, code: string) => {
+      const start = html.indexOf(`data-country="${code}"`);
+      expect(start).toBeGreaterThan(-1);
+      const next = html.indexOf('data-country="', start + 1);
+      return html.slice(start, next === -1 ? undefined : next);
+    };
+
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source.');
+    expect(page.body).toContain('Each stored cost-of-living figure shows the measure and year used, and its source.');
+
+    for (const code of ['US', 'JP', 'DE'] as const) {
+      const quotes = storedCostQuotesForCountry(data.costOfLiving, code);
+      expect(quotes.length).toBeGreaterThan(0);
+      const card = countryCard(page.body, code);
+      expect(card).toContain(`A stored cost-of-living figure is available for ${quotes[0]!.country_name}.`);
+      expect(card).toContain('Each figure shows the measure and year used, and its source.');
+      expect(card).not.toContain(missingStoredCostOfLivingFigureText(quotes[0]!.country_name));
+      for (const quote of quotes) {
+        expect(card).toContain(`data-cost-source="${quote.source}"`);
+        expect(card).toContain(`data-cost-year="${quote.period}"`);
+        expect(card).toContain(`Measure used: ${quote.measure}`);
+        expect(card).toContain(`Year used: ${quote.period}`);
+        expect(card).toContain(`year ${quote.period}`);
+        expect(card).toContain(quote.source_name);
+        expect(card).toContain('not a precise personal budget');
+      }
+    }
+
+    const southSudan = countryCard(page.body, 'SS');
+    expect(southSudan).toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(southSudan).not.toContain('Measure used:');
+    expect(southSudan).not.toContain('Year used:');
+    expect(southSudan).not.toContain('data-cost-source=');
+
+    const venezuela = countryCard(page.body, 'VE');
+    expect(venezuela).toContain(missingStoredCostOfLivingFigureText('Venezuela, RB'));
+    expect(venezuela).not.toContain('Measure used:');
+    expect(venezuela).not.toContain('Year used:');
+
+    const filtered = await app.inject({ url: '/countries?cost=1' });
+    const japanQuotes = storedCostQuotesForCountry(data.costOfLiving, 'JP');
+    const japanCard = countryCard(filtered.body, 'JP');
+    for (const quote of japanQuotes) {
+      expect(japanCard).toContain(`Measure used: ${quote.measure}`);
+      expect(japanCard).toContain(`Year used: ${quote.period}`);
+      expect(japanCard).toContain(quote.source_name);
+    }
+    expect(filtered.body).not.toContain('data-country="SS"');
+    expect(filtered.body).not.toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(page.body).not.toContain('Bloomberg');
     await app.close();
   });
 

@@ -109,9 +109,9 @@ export function countriesWithStoredUsdExchangeRates(snapshots: CountryPageSnapsh
   );
 }
 
-const sourceLine = (name: string, url: string, observedAt: string) => {
+const sourceLine = (name: string, url: string, observedAt: string, extra = '') => {
   const safe = safeSourceUrl(url);
-  return `<p class="meta">${sourceAnchor(name, safe)} · ${esc(formatDate(observedAt))}</p>`;
+  return `<p class="meta">${sourceAnchor(name, safe)} · ${esc(formatDate(observedAt))}${extra ? ` · ${esc(extra)}` : ''}</p>`;
 };
 
 function mortgageQuote(quote: MortgageRateQuote, snapshot: RatesSnapshot) {
@@ -139,11 +139,12 @@ function fxQuote(quote: ExchangeRateQuote, snapshot: RatesSnapshot) {
 
 function costQuote(quote: CostOfLivingQuote, snapshot: RatesSnapshot) {
   const budgetNote = quote.measure.includes('not a precise personal budget') ? '' : ' This is a national comparison, not a precise personal budget.';
-  return `<div class="quote-row">
+  return `<div class="quote-row" data-cost-source="${esc(quote.source)}" data-cost-year="${esc(quote.period)}">
     <div class="rate-top"><div><p class="product"><a href="${esc(ratePath(quote))}">Purchasing-power price level · ${esc(quote.period)}</a></p></div><p class="figure">${esc(new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(quote.price_level_index))}</p></div>
     <p class="label">Cost of living · year ${esc(quote.period)}</p>
-    <p class="measure">${esc(quote.measure)}${esc(budgetNote)}</p>
-    ${sourceLine(quote.source_name, quote.source_url, quote.observed_at)}
+    <p class="measure">Measure used: ${esc(quote.measure)}${esc(budgetNote)}</p>
+    <p class="measure">Year used: ${esc(quote.period)}. This is a national comparison, not a precise personal budget.</p>
+    ${sourceLine(quote.source_name, quote.source_url, quote.observed_at, `year ${quote.period}`)}
     <p class="terms">${esc(quote.attribution)} ${esc(quote.terms)}</p>
     ${quoteFreshnessHtml(snapshot, quote)}
   </div>`;
@@ -166,7 +167,7 @@ function countryCard(country: CountryIdentity, snapshots: CountryPageSnapshots) 
     ? `<p class="stored">A stored exchange rate against the US dollar is available for ${esc(country.name)}. Each rate keeps its source and date.</p>${fx.map((quote) => fxQuote(quote, snapshots.fx)).join('')}`
     : `<div class="empty">${esc(missingStoredExchangeRateText(country.name))}</div>`;
   const costBody = cost.length
-    ? `<p class="stored">A stored cost-of-living figure is available for ${esc(country.name)}. This is a national comparison, not a precise personal budget.</p>${cost.map((quote) => costQuote(quote, snapshots.costOfLiving)).join('')}`
+    ? `<p class="stored">A stored cost-of-living figure is available for ${esc(country.name)}. Each figure shows the measure and year used, and its source. This is a national comparison, not a precise personal budget.</p>${cost.map((quote) => costQuote(quote, snapshots.costOfLiving)).join('')}`
     : `<div class="empty">${esc(missingStoredCostOfLivingFigureText(country.name))}</div>`;
   return `<article class="rate-card" data-country="${esc(country.code)}" data-name="${esc(country.name)}" data-mortgage="${mortgages.length ? '1' : '0'}" data-fx="${fx.length ? '1' : '0'}" data-cost="${cost.length ? '1' : '0'}" data-search="${esc(search)}">
     <h2 class="place"><a href="${esc(countryPath(country.code))}">${esc(country.name)}</a></h2>
@@ -283,7 +284,7 @@ function resultNoteText(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolea
   if (phrases) {
     return `Showing only countries with ${phrases}${match}. ${listCount(visibleCount)} listed by name, without ranking one above another.${filterCaveats(mortgageOnly, costOnly, fxOnly)}`;
   }
-  return `${q ? `Showing countries that match “${esc(q)}”. ` : ''}Countries are listed by name, without ranking one above another. ${storedMortgageCount} ${storedMortgageCount === 1 ? 'country has' : 'countries have'} a stored published mortgage rate. ${storedFxCount} ${storedFxCount === 1 ? 'country has' : 'countries have'} a stored exchange rate against the US dollar. ${storedCostCount} ${storedCostCount === 1 ? 'country has' : 'countries have'} a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one.`;
+  return `${q ? `Showing countries that match “${esc(q)}”. ` : ''}Countries are listed by name, without ranking one above another. ${storedMortgageCount} ${storedMortgageCount === 1 ? 'country has' : 'countries have'} a stored published mortgage rate. ${storedFxCount} ${storedFxCount === 1 ? 'country has' : 'countries have'} a stored exchange rate against the US dollar. ${storedCostCount} ${storedCostCount === 1 ? 'country has' : 'countries have'} a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one. Each stored cost-of-living figure shows the measure and year used, and its source.`;
 }
 
 function shareHeading(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string): string {
@@ -345,7 +346,7 @@ ${skipLink()}
 <main class="wrap" id="content" tabindex="-1">
 <p class="kicker">Country list</p>
 <h1>Browse countries and their published mortgage rates.</h1>
-<p class="lead">Open a country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. A cost-of-living figure states the measure and year, keeps its source, and is a national comparison, not a precise personal budget.</p>
+<p class="lead">Open a country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source. That figure is a national comparison, not a precise personal budget.</p>
 <form class="tools" action="/countries" method="get" role="search">
 <label>Find a country or currency<input type="search" name="q" value="${esc(q)}" placeholder="Country or currency, like yen or Japan" aria-label="Search a country or currency" autocomplete="off"></label>
 <label class="filter"><input type="checkbox" name="mortgage" value="1"${mortgageOnly ? ' checked' : ''}> Show only countries with a stored published mortgage rate</label>
@@ -357,7 +358,7 @@ ${resultNote}
 ${sharePanel(sharePath, shareHeading(mortgageOnly, costOnly, fxOnly, q), shareNote(mortgageOnly, costOnly, fxOnly, q), context.origin)}
 <div class="rate-list" id="results">${cards || empty}<div class="empty live-empty" hidden>No countries match that search.</div></div>
 </main>
-<footer class="footer">PriceMCP shows official published figures with source, date, and terms. A stored mortgage figure is a published housing-loan rate, not a central-bank policy rate and not a personal mortgage offer. A stored exchange rate is a quoted conversion against the US dollar, not a bank’s customer price. A cost-of-living figure is a national comparison, not a precise personal budget. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+<footer class="footer">PriceMCP shows official published figures with source, date, and terms. A stored mortgage figure is a published housing-loan rate, not a central-bank policy rate and not a personal mortgage offer. A stored exchange rate is a quoted conversion against the US dollar, not a bank’s customer price. A cost-of-living figure shows the measure and year used, keeps its source, and is a national comparison, not a precise personal budget. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
 <script>
 (()=>{
   const form=document.querySelector('.tools');
