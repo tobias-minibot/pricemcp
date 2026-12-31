@@ -13,16 +13,18 @@ describe('consumer rates home screen', () => {
     const app = buildApp(setup(), { readOnly: true });
     const page = await app.inject({ url: '/' });
     expect(page.statusCode).toBe(200);
-    expect(page.body).toContain('Look up the rates that shape everyday money.');
+    expect(page.body).toContain('What your $100 is worth around the world.');
     expect(page.body).toContain('Search a country or currency');
     expect(page.body).toContain('Mortgage rates');
     expect(page.body).toContain('Exchange rates');
     expect(page.body).toContain('Inflation');
     expect(page.body).toContain('Cost of living');
-    expect(page.body).toContain('A few published rates to start with');
-    expect(page.body).toContain('US mortgage');
+    expect(page.body).toContain('What $100 is worth in purchasing power');
+    expect(page.body).toContain('Convert currency');
     expect(page.body).toContain('30-year fixed-rate mortgage');
     expect(page.body).toContain('Browse all mortgage rates by country');
+    expect(page.body).toContain('Countries are listed A to Z, without ranking one above another');
+    expect(page.body).toContain('not a precise personal budget');
     expect(page.body).toContain('lender survey');
     expect(page.body).toContain('Freddie Mac');
     expect(page.body).toContain('not central-bank policy rates');
@@ -99,8 +101,10 @@ describe('consumer rates home screen', () => {
   it('keeps the old Apple storefront on a secondary route', async () => {
     const app = buildApp(setup(), { readOnly: true });
     const home = await app.inject({ url: '/' });
-    expect(home.body).toContain('href="/apple"');
-    expect(home.body).toContain('href="/cheap-apples"');
+    expect(home.body).not.toContain('href="/apple"');
+    expect(home.body).not.toContain('href="/cheap-apples"');
+    expect(home.body).not.toContain('font-family:Georgia');
+    expect(home.body).toContain('#5b4dff');
     const apple = await app.inject({ url: '/apple' });
     expect(apple.statusCode).toBe(200);
     expect(apple.body).toContain('What do you need?');

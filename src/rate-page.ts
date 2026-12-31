@@ -1,4 +1,5 @@
-import { webMcpClientScript } from './webmcp.js';
+import {
+  webMcpClientScript } from './webmcp.js';
 import {
   downsamplePoints,
   findHistorySeries,
@@ -8,13 +9,20 @@ import {
   type RateHistorySeries,
   type RateHistorySnapshot
 } from './rate-history.js';
-import type { CostOfLivingQuote, ExchangeRateQuote, InflationQuote, MortgageRateQuote, RateQuote } from './rates.js';
-import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
+import type { CostOfLivingQuote,
+  ExchangeRateQuote,
+  InflationQuote,
+  MortgageRateQuote,
+  RateQuote } from './rates.js';
+import { favoritesClientScript,
+  favoritesCss,
+  followButton,
+  followRow } from './favorites.js';
 import { currencyName } from './currency-convert.js';
-import { freshnessCss, quoteFreshnessHtml } from './rates-freshness-html.js';
+import { freshnessCss,
+  quoteFreshnessHtml } from './rates-freshness-html.js';
 import type { RatesSnapshot } from './rates.js';
 import {
-  brandMark,
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
@@ -22,7 +30,11 @@ import {
   sharePanel,
   skipLink,
   sourceAnchor,
-  type ConsumerPageContext
+  type ConsumerPageContext,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
+  consumerThemeCss
 } from './consumer-chrome.js';
 
 const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
@@ -224,14 +236,15 @@ ${consumerNavCss}
 `;
 
 function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}): string {
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title, description, path: context.path || path, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title, description, path: context.path || path, origin: context.origin })}<style>${css}${consumerThemeCss}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+${consumerHeader('home')}
 ${body}
-<footer class="footer">PriceMCP shows official published figures with source, date, and terms. Charts use only observations the source published. This is general information, not personal financial advice.</footer>
+${consumerFooter()}
 ${favoritesClientScript}
 ${shareClientScript}
 ${webMcpClientScript}
+${consumerDock('home')}
 </body></html>`;
 }
 

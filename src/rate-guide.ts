@@ -1,13 +1,17 @@
-import { webMcpClientScript } from './webmcp.js';
 import {
-  brandMark,
+  webMcpClientScript } from './webmcp.js';
+import {
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
   shareClientScript,
   sharePanel,
   skipLink,
-  type ConsumerPageContext
+  type ConsumerPageContext,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
+  consumerThemeCss
 } from './consumer-chrome.js';
 
 export const RATE_GUIDE_PATH = '/guide';
@@ -56,9 +60,9 @@ function section(id: string, title: string, lead: string, items: string): string
 
 export function rateGuidePage(context: ConsumerPageContext = {}): string {
   const sharePath = context.path || RATE_GUIDE_PATH;
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: RATE_GUIDE_TITLE, description: RATE_GUIDE_DESCRIPTION, path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: RATE_GUIDE_TITLE, description: RATE_GUIDE_DESCRIPTION, path: sharePath, origin: context.origin })}<style>${css}${consumerThemeCss}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="${RATE_GUIDE_PATH}">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+${consumerHeader('guide')}
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Plain-language labels</p>
@@ -132,8 +136,9 @@ ${section(
 <p class="note">Confirm details with the original source before making a decision. PriceMCP does not give personalized financial advice.</p>
 <a class="back" href="/">Back to worldwide rates</a>
 </main>
-<footer class="footer">PriceMCP shows official published rates with source, date, and terms. This guide explains the labels already shown on those figures. It is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+${consumerFooter()}
 ${shareClientScript}
 ${webMcpClientScript}
+${consumerDock('guide')}
 </body></html>`;
 }

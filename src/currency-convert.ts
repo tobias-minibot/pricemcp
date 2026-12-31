@@ -1,11 +1,19 @@
-import { webMcpClientScript } from './webmcp.js';
-import { exchangeQuotes, isIsoCurrency, type ExchangeRateQuote, type RatesSnapshot } from './rates.js';
-import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
-import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
+import {
+  webMcpClientScript } from './webmcp.js';
+import { exchangeQuotes,
+  isIsoCurrency,
+  type ExchangeRateQuote,
+  type RatesSnapshot } from './rates.js';
+import { favoritesClientScript,
+  favoritesCss,
+  followButton,
+  followRow } from './favorites.js';
+import { freshnessCss,
+  quoteFreshnessHtml,
+  snapshotFreshnessHtml } from './rates-freshness-html.js';
 import { ratePath } from './rate-history.js';
 import { countriesUsingCurrency } from './rates-search.js';
 import {
-  brandMark,
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
@@ -14,7 +22,11 @@ import {
   sharePanel,
   skipLink,
   sourceAnchor,
-  type ConsumerPageContext
+  type ConsumerPageContext,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
+  consumerThemeCss
 } from './consumer-chrome.js';
 
 export const DEFAULT_CONVERT_AMOUNT = 100;
@@ -386,9 +398,9 @@ export function currencyConvertPage(snapshot: RatesSnapshot, query: ConvertQuery
   selectCurrencies.sort((a, b) => a.localeCompare(b));
 
   const sharePath = context.path || '/convert';
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Currency converter — PriceMCP', description: 'Convert an amount with the latest stored official exchange rate. Every conversion shows the reverse conversion, source, and date of that rate.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Currency converter — PriceMCP', description: 'Convert an amount with the latest stored official exchange rate. Every conversion shows the reverse conversion, source, and date of that rate.', path: sharePath, origin: context.origin })}<style>${css}${consumerThemeCss}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#currencies">Exchange rates</a></nav></div></header>
+${consumerHeader('convert')}
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Official exchange rates</p>
@@ -403,10 +415,10 @@ ${skipLink()}
 <p><a class="swap" href="${esc(swapHref)}">Swap currencies</a></p>
 ${errors.length ? `<p class="error" id="convert-error" role="alert">${esc(errors.join(' '))}</p>` : ''}
 ${snapshotFreshnessHtml(snapshot)}
-<div class="explain">
-<h2>What this conversion uses</h2>
+<details class="info-toggle explain">
+<summary>What this conversion uses</summary>
 <p>Each result uses a stored official quote for the pair you chose. The same stored quote is also used to show the reverse conversion. If a source published the opposite direction, the converter uses the inverse of that stored rate and says so. If two currencies are only published against a third currency, PriceMCP does not invent a cross rate. If no stored quote covers the pair, PriceMCP says so instead of inventing a reverse conversion. This is a quoted conversion, not a bank’s customer price, not purchasing power, and not financial advice.</p>
-</div>
+</details>
 ${resultNote}
 ${inputsValid && fromKnown && toKnown ? followRow([from.code, to.code].filter((code, index, all) => all.indexOf(code) === index).map((code) => followButton('currency', code, currencyName(code))).join('')) : ''}
 ${sharePanel(sharePath, 'Share this conversion', 'Anyone with this link can open the same stored official conversion, with source and date.', context.origin)}
@@ -414,10 +426,11 @@ ${sharePanel(sharePath, 'Share this conversion', 'Anyone with this link can open
 <div class="rate-list" id="results">${cards}</div>
 ${countriesPanel}
 </main>
-<footer class="footer">PriceMCP shows official published exchange rates with source, date, and terms. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+${consumerFooter()}
 ${favoritesClientScript}
 ${shareClientScript}
 ${scrollToResultsScript}
 ${webMcpClientScript}
+${consumerDock('convert')}
 </body></html>`;
 }

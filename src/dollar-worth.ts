@@ -1,10 +1,17 @@
-import { webMcpClientScript } from './webmcp.js';
-import { costOfLivingQuotes, type CostOfLivingQuote, type RatesSnapshot } from './rates.js';
-import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
-import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
+import {
+  webMcpClientScript } from './webmcp.js';
+import { costOfLivingQuotes,
+  type CostOfLivingQuote,
+  type RatesSnapshot } from './rates.js';
+import { favoritesClientScript,
+  favoritesCss,
+  followButton,
+  followRow } from './favorites.js';
+import { freshnessCss,
+  quoteFreshnessHtml,
+  snapshotFreshnessHtml } from './rates-freshness-html.js';
 import { ratePath } from './rate-history.js';
 import {
-  brandMark,
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
@@ -13,7 +20,11 @@ import {
   sharePanel,
   skipLink,
   sourceAnchor,
-  type ConsumerPageContext
+  type ConsumerPageContext,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
+  consumerThemeCss
 } from './consumer-chrome.js';
 import { countrySearchText, matchesRatesQuery, ratesSearchClientHelpers } from './rates-search.js';
 
@@ -224,9 +235,9 @@ export function dollarWorthPage(snapshot: RatesSnapshot, query: DollarWorthQuery
   const exampleAmount = parsed.valid ? parsed.amount : DEFAULT_USD_AMOUNT;
   const exampleWorth = exampleAmount * 1.45;
 
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'What a dollar is worth — PriceMCP', description: 'Enter a US dollar amount and see what it is worth in purchasing power in each country. Every figure keeps its source, year, and measure.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'What a dollar is worth — PriceMCP', description: 'Enter a US dollar amount and see what it is worth in purchasing power in each country. Every figure keeps its source, year, and measure.', path: sharePath, origin: context.origin })}<style>${css}${consumerThemeCss}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#cost-of-living">Cost of living</a></nav></div></header>
+${consumerHeader('dollar')}
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Purchasing power by country</p>
@@ -251,16 +262,16 @@ ${snapshotFreshnessHtml(snapshot)}
 <input type="hidden" name="amount" value="${esc(parsed.valid ? String(parsed.amount) : amountValue)}">
 <button type="submit">Browse</button>
 </form>
-<div class="explain">
-<h2>What this number means</h2>
+<details class="info-toggle explain">
+<summary>What this number means</summary>
 <p>If one US dollar is worth $1.45 of purchasing power in a country, then ${esc(formatUsd(exampleAmount))} is worth ${esc(formatUsd(exampleWorth))} there compared with the United States. This is not a currency conversion. Each figure uses a purchasing-power parity price level for the year on that card${yearText ? `, from official data for ${esc(yearText)}` : ''}. It is a national comparison, not a precise personal budget, and not financial advice. Read <a href="/guide#cost-of-living">what these labels mean</a>.</p>
-</div>
+</details>
 ${resultNote}
 ${sharePanel(sharePath, 'Share this page', 'Anyone with this link can open the same purchasing-power figures, with source, year, and measure.', context.origin)}
 </section>
 <div class="rate-list" id="results">${cards || empty}<div class="empty live-empty" hidden>No countries match that search.</div></div>
 </main>
-<footer class="footer">PriceMCP shows official published purchasing-power figures with source, year, and terms. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+${consumerFooter()}
 <script>
 (()=>{
   const amountInput=document.querySelector('.amount-form input[name=amount]');
@@ -307,5 +318,6 @@ ${favoritesClientScript}
 ${shareClientScript}
 ${scrollToResultsScript}
 ${webMcpClientScript}
+${consumerDock('dollar')}
 </body></html>`;
 }

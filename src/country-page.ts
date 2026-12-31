@@ -1,15 +1,23 @@
-import { webMcpClientScript } from './webmcp.js';
+import {
+  webMcpClientScript } from './webmcp.js';
 import {
   compareSharePath,
   storedCostQuotesForCountry,
   storedInflationQuotesForCountry,
   storedMortgageQuotesForCountry
 } from './compare.js';
-import { currencyName, DEFAULT_CONVERT_AMOUNT, DEFAULT_FROM_CURRENCY } from './currency-convert.js';
-import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
+import { currencyName,
+  DEFAULT_CONVERT_AMOUNT,
+  DEFAULT_FROM_CURRENCY } from './currency-convert.js';
+import { favoritesClientScript,
+  favoritesCss,
+  followButton,
+  followRow } from './favorites.js';
 import { ratePath } from './rate-history.js';
 import { quoteFreshness } from './rates-freshness.js';
-import { freshnessCss, quoteFreshnessHtml, ratesFreshnessBanner } from './rates-freshness-html.js';
+import { freshnessCss,
+  quoteFreshnessHtml,
+  ratesFreshnessBanner } from './rates-freshness-html.js';
 import {
   costOfLivingQuotes,
   exchangeQuotes,
@@ -23,7 +31,6 @@ import {
   type RatesSnapshot
 } from './rates.js';
 import {
-  brandMark,
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
@@ -31,7 +38,11 @@ import {
   sharePanel,
   skipLink,
   sourceAnchor,
-  type ConsumerPageContext
+  type ConsumerPageContext,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
+  consumerThemeCss
 } from './consumer-chrome.js';
 import { countryCurrencyCode } from './rates-search.js';
 
@@ -637,6 +648,10 @@ a{color:var(--teal-dark)}button,input{font:inherit}
 #webmcp-status{display:none!important}
 .wrap{max-width:800px;margin:auto;padding:22px 16px 72px}
 .kicker{margin:0;color:var(--teal);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.spot{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:16px 0 8px}
+.spot-card{padding:16px;background:linear-gradient(180deg,#fff,#f7f6ff)}
+.spot-value{margin:8px 0 0;font-size:clamp(32px,6vw,48px)}
+.glance-kicker{margin:0;color:var(--teal);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);line-height:1.05;letter-spacing:-.04em;margin:10px 0 12px}
 .lead,.note{margin:0;color:var(--muted);font-size:16px;line-height:1.5;max-width:42rem}
 .chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 4px} .chip{flex:0 0 auto;display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:10px 14px;text-decoration:none;font-size:14px;font-weight:750}
@@ -680,15 +695,16 @@ ${consumerNavCss}
 `;
 
 function shell(title: string, description: string, path: string, body: string, context: ConsumerPageContext = {}, compareHref = '/compare', convertHref = '/convert'): string {
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title, description, path: context.path || path, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title, description, path: context.path || path, origin: context.origin })}<style>${css}${consumerThemeCss}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/countries">Countries</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="${esc(compareHref)}">Compare</a><a href="/payment">Payment</a><a href="${esc(convertHref)}">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+${consumerHeader('countries', { compareHref, convertHref })}
 ${body}
-<footer class="footer">PriceMCP shows official published figures with source, date, and terms. This is general information, not personal financial advice. AI agents can still use the same data through <a href="/mcp">MCP</a> and the <a href="/developer">developer console</a>.</footer>
+${consumerFooter()}
 ${favoritesClientScript}
 ${shareClientScript}
 ${copyFiguresClientScript}
 ${webMcpClientScript}
+${consumerDock('countries')}
 </body></html>`;
 }
 
@@ -769,7 +785,8 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
   return shell(title, description, path, `<main class="wrap" id="content" tabindex="-1">
 <p class="kicker">Country rates</p>
 <h1>${esc(country.name)}</h1>
-<p class="lead">The local currency, official mortgage rates, the exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth here in purchasing power. Each figure keeps its source, date, and a label of what it measures. If a figure is missing, PriceMCP says so instead of inventing one. You can follow or unfollow this country here. Favorites stay in this browser, with no account.</p>
+<p class="lead">Mortgage rates, the US dollar rate, inflation, cost of living, and what $100 is worth here in purchasing power. Each figure keeps its source, date, and label. Missing figures are stated, not invented.</p>
+${purchasingPower.length ? `<section class="spot" aria-label="What $100 is worth here">${purchasingPower.map((quote) => `<article class="spot-card"><p class="glance-kicker">$100 purchasing power</p><p class="spot-value">${esc(formatPurchasingPower(100 * quote.usd_purchasing_power))}</p><p class="caption">${esc(/household|private consumption|actual individual consumption/i.test(quote.measure) ? 'Household consumption price level' : /GDP/i.test(quote.measure) ? 'GDP price level' : quote.measure.split('. One US dollar is worth')[0] || quote.measure)} · year ${esc(quote.period)} · ${sourceAnchor(quote.source_name, safeSourceUrl(quote.source_url))}</p></article>`).join('')}<p class="caption">National comparison, not a precise personal budget. Sources are listed without ranking one above another. <a href="/guide#cost-of-living">What the labels mean</a>.</p></section>` : `<p class="note">No stored purchasing-power figure is available for ${esc(country.name)}. PriceMCP does not invent one.</p>`}
 <nav class="chips" aria-label="Jump to a figure"><a class="chip" href="#local-currency">Local currency</a><a class="chip" href="#follow-country">Follow</a><a class="chip" href="#copy-figures">Copy figures</a><a class="chip" href="#compare-start">Compare</a><a class="chip" href="#convert-start">Convert</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="#exchange">US dollar rate</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="#dollar-worth">Dollar worth</a></nav>
 ${localCurrencyPanel(country, currency, fx)}
 <p class="note">This is general information, not personal financial advice. Cost of living is a national comparison, not a precise personal budget. Read <a href="/guide">what the rate labels mean</a>.</p>

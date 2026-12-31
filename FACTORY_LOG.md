@@ -191,3 +191,7 @@ When someone opens a shared country-list link that keeps a filter for countries 
 ## p48 — Show the inflation measure on the country list
 
 On the country list, anyone can now see what each stored inflation figure measures, together with its source and date. If a country has no stored inflation figure, PriceMCP still says plainly that none is available instead of inventing one.
+
+## redesign-1 — Bold consumer redesign
+
+PriceMCP now opens as a brighter consumer app, leading with what $100 is worth in purchasing power around the world and putting convert, mortgage, inflation, and cost-of-living tools one tap away. Every figure still keeps its source, date, and label, and missing rates are still stated instead of invented.

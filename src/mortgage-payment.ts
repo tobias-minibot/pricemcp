@@ -1,10 +1,18 @@
-import { webMcpClientScript } from './webmcp.js';
-import { mortgageQuotes, normalizeCountry, type MortgageRateQuote, type RatesSnapshot } from './rates.js';
-import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
-import { freshnessCss, quoteFreshnessHtml, snapshotFreshnessHtml } from './rates-freshness-html.js';
+import {
+  webMcpClientScript } from './webmcp.js';
+import { mortgageQuotes,
+  normalizeCountry,
+  type MortgageRateQuote,
+  type RatesSnapshot } from './rates.js';
+import { favoritesClientScript,
+  favoritesCss,
+  followButton,
+  followRow } from './favorites.js';
+import { freshnessCss,
+  quoteFreshnessHtml,
+  snapshotFreshnessHtml } from './rates-freshness-html.js';
 import { ratePath } from './rate-history.js';
 import {
-  brandMark,
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
@@ -12,7 +20,11 @@ import {
   sharePanel,
   skipLink,
   sourceAnchor,
-  type ConsumerPageContext
+  type ConsumerPageContext,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
+  consumerThemeCss
 } from './consumer-chrome.js';
 
 export const DEFAULT_PAYMENT_COUNTRY = 'US';
@@ -511,9 +523,9 @@ export function mortgagePaymentPage(
     : `<option value="">No published rate stored</option>`;
 
   const sharePath = context.path || '/payment';
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Mortgage payment calculator — PriceMCP', description: "Estimate a monthly mortgage payment with a selected country's stored official rate. The result is labeled as an estimate and explains what the rate represents.", path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Mortgage payment calculator — PriceMCP', description: "Estimate a monthly mortgage payment with a selected country's stored official rate. The result is labeled as an estimate and explains what the rate represents.", path: sharePath, origin: context.origin })}<style>${css}${consumerThemeCss}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a><a href="/#mortgages">Mortgage rates</a></nav></div></header>
+${consumerHeader('payment')}
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Official mortgage rates</p>
@@ -533,16 +545,16 @@ ${snapshotFreshnessHtml(snapshot)}
 ${resultNote}
 </section>
 <div class="rate-list" id="results">${cards}</div>
-<div class="explain">
-<h2>What this estimate uses</h2>
+<details class="info-toggle explain">
+<summary>What this estimate uses</summary>
 <p>The calculator uses a stored official mortgage rate for the country you chose. The selected rate is labeled by what it actually is, including term, whether it is fixed or variable, the source, and the date. A central-bank policy rate is never used as a mortgage rate. PriceMCP does not invent a missing rate. If no published mortgage rate is stored for the chosen country, PriceMCP says so. Read <a href="/guide#mortgages">what these labels mean</a>.</p>
 <p>The monthly figure is a standard principal-and-interest estimate. It is not a personal mortgage offer, not a complete housing cost, and not financial advice. Confirm details with the original source and a lender before making a decision.</p>
-</div>
+</details>
 ${estimate
     ? sharePanel(sharePath, 'Share this estimate', 'Anyone with this link can open the same estimate, using the stored official rate with its source and date.', context.origin)
     : sharePanel(sharePath, 'Share this page', 'Anyone with this link can open the same calculator page. If no published mortgage rate is stored for the chosen country, the page says so.', context.origin)}
 </main>
-<footer class="footer">PriceMCP shows official published mortgage rates with source, date, and terms. Figures can differ by product, period, and country. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+${consumerFooter()}
 <script>
 (()=>{
   const form=document.querySelector('.pay-form');
@@ -566,5 +578,6 @@ ${estimate
 ${favoritesClientScript}
 ${shareClientScript}
 ${webMcpClientScript}
+${consumerDock('payment')}
 </body></html>`;
 }

@@ -1,4 +1,5 @@
-import { webMcpClientScript } from './webmcp.js';
+import {
+  webMcpClientScript } from './webmcp.js';
 import {
   convertWithLatestStoredRates,
   currencyName,
@@ -6,11 +7,15 @@ import {
   type ConversionResult
 } from './currency-convert.js';
 import { ratePath } from './rate-history.js';
-import { favoritesClientScript, favoritesCss, followButton, followRow } from './favorites.js';
+import { favoritesClientScript,
+  favoritesCss,
+  followButton,
+  followRow } from './favorites.js';
 import { quoteFreshness } from './rates-freshness.js';
-import { freshnessCss, quoteFreshnessHtml, ratesFreshnessBanner } from './rates-freshness-html.js';
+import { freshnessCss,
+  quoteFreshnessHtml,
+  ratesFreshnessBanner } from './rates-freshness-html.js';
 import {
-  brandMark,
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
@@ -19,7 +24,11 @@ import {
   sharePanel,
   skipLink,
   sourceAnchor,
-  type ConsumerPageContext
+  type ConsumerPageContext,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
+  consumerThemeCss
 } from './consumer-chrome.js';
 import {
   costOfLivingQuotes,
@@ -950,9 +959,9 @@ export function comparePage(snapshots: CompareSnapshots, query: CompareQuery = {
   const shareNote = kind === 'currencies'
     ? `Anyone with this link can open this same comparison of ${currencyName(base)} against ${sharePlaces}. Each figure still shows its source, date, and terms.`
     : `Anyone with this link can open this same comparison of ${sharePlaces}. Each figure still shows its source, date, and what it measures.`;
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: shareTitle, description: shareDescription, path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: shareTitle, description: shareDescription, path: sharePath, origin: context.origin })}<style>${css}${consumerThemeCss}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+${consumerHeader('compare')}
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">Side-by-side official figures</p>
@@ -977,11 +986,12 @@ ${copyFiguresPanel(compareFiguresPlainText(snapshots, query))}
 </section>
 <div class="compare-grid" id="results">${cards}</div>
 </main>
-<footer class="footer">PriceMCP shows official published figures with source, date, and terms. Confirm details with the original source before making a decision. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+${consumerFooter()}
 ${favoritesClientScript}
 ${shareClientScript}
 ${copyFiguresClientScript}
 ${scrollToResultsScript}
 ${webMcpClientScript}
+${consumerDock('compare')}
 </body></html>`;
 }

@@ -1,12 +1,31 @@
-import { webMcpClientScript } from './webmcp.js';
-import { storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from './compare.js';
-import { currencyName } from './currency-convert.js';
-import { countryCurrency, countryPath, knownCountries, missingPublishedMortgageRateText, missingStoredCostOfLivingFigureText, missingStoredExchangeRateText, missingStoredInflationFigureText, usdExchangeQuotesForCurrency, type CountryIdentity, type CountryPageSnapshots } from './country-page.js';
-import { ratePath } from './rate-history.js';
-import { freshnessCss, quoteFreshnessHtml } from './rates-freshness-html.js';
-import { costOfLivingQuotes, inflationQuotes, mortgageQuotes, type CostOfLivingQuote, type ExchangeRateQuote, type InflationQuote, type MortgageRateQuote, type RatesSnapshot } from './rates.js';
 import {
-  brandMark,
+  webMcpClientScript } from './webmcp.js';
+import { storedCostQuotesForCountry,
+  storedInflationQuotesForCountry,
+  storedMortgageQuotesForCountry } from './compare.js';
+import { currencyName } from './currency-convert.js';
+import { countryCurrency,
+  countryPath,
+  knownCountries,
+  missingPublishedMortgageRateText,
+  missingStoredCostOfLivingFigureText,
+  missingStoredExchangeRateText,
+  missingStoredInflationFigureText,
+  usdExchangeQuotesForCurrency,
+  type CountryIdentity,
+  type CountryPageSnapshots } from './country-page.js';
+import { ratePath } from './rate-history.js';
+import { freshnessCss,
+  quoteFreshnessHtml } from './rates-freshness-html.js';
+import { costOfLivingQuotes,
+  inflationQuotes,
+  mortgageQuotes,
+  type CostOfLivingQuote,
+  type ExchangeRateQuote,
+  type InflationQuote,
+  type MortgageRateQuote,
+  type RatesSnapshot } from './rates.js';
+import {
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
@@ -14,7 +33,11 @@ import {
   sharePanel,
   skipLink,
   sourceAnchor,
-  type ConsumerPageContext
+  type ConsumerPageContext,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
+  consumerThemeCss
 } from './consumer-chrome.js';
 import {
   countrySearchText,
@@ -497,13 +520,14 @@ export function countryListPage(snapshots: CountryPageSnapshots, query: CountryL
     ? 'Countries — no matching countries — PriceMCP'
     : selectedFilter ? 'Countries — selected filter — PriceMCP' : 'Countries — PriceMCP';
 
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: pageTitle, description: shareDescription(mortgageOnly, costOnly, fxOnly, q, visible.length), path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: pageTitle, description: shareDescription(mortgageOnly, costOnly, fxOnly, q, visible.length), path: sharePath, origin: context.origin })}<style>${css}${consumerThemeCss}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/countries">Countries</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
+${consumerHeader('countries')}
 <main class="wrap" id="content" tabindex="-1">
 <p class="kicker">Country list</p>
 <h1>Browse countries and their published mortgage rates.</h1>
-<p class="lead">Open a country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a filter is selected, you can clear it and see every country again. If a shared country-list link keeps a filter that matches countries, PriceMCP shows how many countries match. If a shared country-list link keeps a filter that matches no countries, PriceMCP says that none match, and you can clear the filter. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. Next to each stored inflation figure, PriceMCP shows what it measures, its source, and its date. If no stored inflation figure is available, PriceMCP says so instead of inventing one. Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source. That figure is a national comparison, not a precise personal budget.</p>
+<p class="lead">Open a country to see its rates together. Missing figures are stated, not invented.</p>
+<details class="info-toggle"><summary>How this list labels figures</summary><div class="info-body"><p>You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a filter is selected, you can clear it and see every country again. If a shared country-list link keeps a filter that matches countries, PriceMCP shows how many countries match. If a shared country-list link keeps a filter that matches no countries, PriceMCP says that none match, and you can clear the filter. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. Next to each stored inflation figure, PriceMCP shows what it measures, its source, and its date. If no stored inflation figure is available, PriceMCP says so instead of inventing one. Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source. That figure is a national comparison, not a precise personal budget.</p></div></details>
 <form class="tools" action="/countries" method="get" role="search">
 <label>Find a country or currency<input type="search" name="q" value="${esc(q)}" placeholder="Country or currency, like yen or Japan" aria-label="Search a country or currency" autocomplete="off"></label>
 ${filterCheckbox('mortgage', mortgageOnly)}
@@ -519,7 +543,7 @@ ${resultNote}
 ${sharePanel(sharePath, shareHeading(mortgageOnly, costOnly, fxOnly, q), shareNote(mortgageOnly, costOnly, fxOnly, q, visible.length), context.origin)}
 <div class="rate-list" id="results">${cards || empty}<div class="empty live-empty" hidden>No countries match that search.</div></div>
 </main>
-<footer class="footer">PriceMCP shows official published figures with source, date, and terms. A stored mortgage figure is a published housing-loan rate, not a central-bank policy rate and not a personal mortgage offer. A stored exchange rate is a quoted conversion against the US dollar, not a bank’s customer price. An inflation figure shows what it measures, such as headline CPI year over year or an annual average, and keeps its source and date. A cost-of-living figure shows the measure and year used, keeps its source, and is a national comparison, not a precise personal budget. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+${consumerFooter()}
 <script>
 (()=>{
   const form=document.querySelector('.tools');
@@ -620,5 +644,6 @@ ${shareClientScript}
 })();
 </script>
 ${webMcpClientScript}
+${consumerDock('countries')}
 </body></html>`;
 }

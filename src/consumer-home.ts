@@ -35,10 +35,14 @@ import { freshnessCss, quoteFreshnessHtml, ratesFreshnessBanner } from './rates-
 import {
   CONSUMER_PRODUCT_DESCRIPTION,
   CONSUMER_PRODUCT_TITLE,
-  brandMark,
   consumerA11yCss,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
   consumerNavCss,
+  consumerThemeCss,
   consumerHead,
+  infoToggle,
   scrollToResultsScript,
   shareClientScript,
   sharePanel,
@@ -345,6 +349,30 @@ function section(id: string, title: string, lead: string, cards: string, empty: 
   return `<section class="rates-section" id="${id}" aria-labelledby="${id}-title"><div class="section-head"><h2 id="${id}-title">${title}</h2><p>${lead}</p></div>${content}</section>`;
 }
 
+const HOOK_AMOUNT = 100;
+const HOOK_COUNTRIES = ['AU', 'BR', 'DE', 'IN', 'JP', 'US'];
+
+function shortMeasure(measure: string) {
+  if (/household|private consumption|actual individual consumption/i.test(measure)) return 'Household consumption price level';
+  if (/GDP/i.test(measure)) return 'GDP price level';
+  return measure.split('. One US dollar is worth')[0] || measure;
+}
+
+function hookCard(quotes: CostOfLivingQuote[], snapshot: RatesSnapshot) {
+  const quote = quotes[0]!;
+  const worth = HOOK_AMOUNT * quote.usd_purchasing_power;
+  const extra = quotes.length > 1 ? ` · ${quotes.length} stored sources` : '';
+  return `<article class="hook-card"><p class="hook-place"><a href="${esc(countryPath(quote.country))}">${esc(quote.country_name)}</a></p>
+      <p class="hook-value">${esc(formatPurchasingPower(worth))}</p>
+      <p class="caption">${esc(shortMeasure(quote.measure))} · year ${esc(quote.period)} · ${sourceAnchor(quote.source_name, safeSourceUrl(quote.source_url))} · ${esc(formatDate(quote.observed_at))}${esc(extra)}</p>
+      ${quoteFreshnessHtml(snapshot, quote)}
+    </article>`;
+}
+
+function entryTile(href: string, kicker: string, title: string, detail: string) {
+  return `<a class="entry-tile" href="${esc(href)}"><p class="glance-kicker">${esc(kicker)}</p><p class="entry-title">${esc(title)}</p><p class="glance-detail">${esc(detail)}</p></a>`;
+}
+
 function glanceCard(title: string, value: string, detail: string, source: string, date: string, href: string, notice: string | null = null) {
   const meta = source && date ? `<p class="meta">${esc(source)} · ${esc(formatDate(date))}</p>` : '';
   const freshness = notice ? `<p class="freshness">${esc(notice)}</p>` : '';
@@ -352,51 +380,52 @@ function glanceCard(title: string, value: string, detail: string, source: string
 }
 
 const css = `
-:root{--ink:#1d2433;--muted:#5d6778;--line:#e4ddd2;--paper:#fffaf3;--bg:#f3eee6;--teal:#0f6e6b;--teal-dark:#0b4f4d;--coral:#c45c26;--card:#fffdf9}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI",ui-sans-serif,system-ui,sans-serif}
-a{color:var(--teal-dark)}button,input{font:inherit}
-.top{position:sticky;top:0;z-index:8;background:#123c3b;color:#f7f1e8}
-.top-inner{max-width:1080px;margin:auto;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;letter-spacing:-.04em;font-size:22px}
-.mark{width:34px;height:34px;border-radius:12px;background:#f0c36a;color:#123c3b;display:grid;place-items:center;font-size:18px}
-.top nav{display:flex;gap:14px;flex-wrap:wrap} .top nav a{color:#d7ebe8;text-decoration:none;font-size:14px;font-weight:700;white-space:nowrap}
-#webmcp-status{display:none!important}
-.wrap{max-width:1080px;margin:auto;padding:22px 16px 72px}
-.hero{padding:18px 0 8px} .kicker{margin:0;color:var(--teal);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
-h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(34px,8vw,58px);line-height:1.02;letter-spacing:-.04em;margin:10px 0 12px}
+.hero{padding:8px 0 8px}
 .lead{margin:0;color:var(--muted);font-size:18px;line-height:1.5;max-width:40rem}
-.search{display:flex;gap:8px;margin:22px 0 12px;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 28px #1d243314}
+.search{display:flex;gap:8px;margin:18px 0 12px;padding:8px}
 .search input{flex:1;min-width:0;border:0;background:transparent;padding:14px 12px;font-size:16px}
-.search input:focus{outline:0} .search:focus-within{outline:3px solid #0f6e6b55;outline-offset:2px}
-.search button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer}
-.chips{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 8px} .chip{flex:0 0 auto;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:10px 14px;text-decoration:none;font-size:14px;font-weight:750}
-.note{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.5}
-.glance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0 8px}.glance[hidden]{display:none}
-.glance-card{display:block;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-decoration:none;color:inherit}
+.search input:focus{outline:0}
+.search button{border:0;border-radius:14px;background:var(--teal);color:#fff;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer}
+.amount-form{display:flex;gap:8px;margin:18px 0 8px;padding:8px;align-items:stretch}
+.amount-form label{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0;padding:8px 10px;font-size:13px;font-weight:800;color:var(--teal-dark)}
+.amount-form input{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-size:18px;min-height:48px}
+.amount-form button{border:0;border-radius:14px;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer;white-space:nowrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 8px} .chip{flex:0 0 auto;padding:10px 14px;text-decoration:none;font-size:14px;font-weight:750}
+.note{margin:8px 0 0;font-size:14px;line-height:1.5}
+.hook{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 8px}
+.hook[hidden],.entries[hidden]{display:none}
+.hook-card{display:block;padding:18px;text-decoration:none;color:inherit;background:linear-gradient(180deg,#fff,#f7f6ff)}
+.hook-place{margin:0;font-size:15px;font-weight:850}
+.hook-value{margin:8px 0 0;font-size:clamp(28px,5vw,40px);font-weight:850;letter-spacing:-.06em}
+.hook-row+.hook-row{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.entries{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 8px}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 8px}.glance[hidden]{display:none}
+.glance-card{display:block;padding:16px;text-decoration:none;color:inherit}
+.glance-value{margin:8px 0 0;font-size:28px}
+.entry-tile{display:block;padding:16px;text-decoration:none;color:inherit;background:#fff}
+.entry-title{margin:8px 0 0;font-size:20px;font-weight:850;letter-spacing:-.04em}
 .glance-kicker{margin:0;color:var(--teal);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-.glance-value{margin:8px 0 0;font-size:28px;font-weight:850;letter-spacing:-.04em}
 .glance-detail{margin:6px 0 0;color:var(--muted);font-size:14px;line-height:1.4}
 .browse{margin-top:8px} .browse summary{cursor:pointer;font-weight:800;padding:12px 0}
-@media(max-width:900px){.glance{grid-template-columns:1fr 1fr}}
-.rates-section,#results{margin-top:34px;scroll-margin-top:88px} .section-head h2{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(26px,5vw,36px);margin:0 0 8px;letter-spacing:-.03em}
-.section-head p{margin:0 0 14px;color:var(--muted);line-height:1.5}
-.rate-list{display:grid;gap:10px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.rates-section,#results{margin-top:34px;scroll-margin-top:88px} .section-head h2{font-size:clamp(26px,5vw,36px);margin:0 0 8px}
+.section-head p{margin:0 0 14px;line-height:1.5}
+.rate-list{display:grid;gap:10px} .rate-card{padding:16px}
 .rate-card[hidden]{display:none} .quote-row{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)} .quote-row:first-of-type{border-top:0;margin-top:8px;padding-top:0}
 .rate-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .place{margin:0;font-weight:800;font-size:18px} .product{margin:4px 0 0;color:var(--muted);font-size:14px}
 h3.place{font-size:18px}
-.figure{margin:0;font-size:28px;font-weight:850;letter-spacing:-.04em;white-space:nowrap}
+.figure{margin:0;font-size:32px;white-space:nowrap}
 .label{margin:12px 0 0;font-size:13px;font-weight:800;color:var(--teal-dark);text-transform:capitalize}
 .measure,.meta{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45} .meta a,.product a,.place a{font-weight:750;color:inherit;text-decoration:none} .product a:hover,.place a:hover{text-decoration:underline}
 .history-link{margin:10px 0 0;font-size:14px;font-weight:750}
-.empty{padding:18px;border:1px dashed #c9c0b2;border-radius:16px;color:var(--muted);background:#fffaf3}.empty[hidden]{display:none}
-.footer{max-width:1080px;margin:auto;padding:28px 16px 40px;color:var(--muted);font-size:13px;line-height:1.55}
-.footer a{color:var(--teal-dark)}
+.empty{padding:18px}.empty[hidden]{display:none}
 ${favoritesCss}
 ${freshnessCss}
 ${consumerA11yCss}
 ${consumerNavCss}
-@media(max-width:640px){.search{flex-direction:column}.search button{width:100%}.figure,.glance-value{font-size:24px}.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.glance{grid-template-columns:1fr}.chips{padding-bottom:4px}.rates-section{scroll-margin-top:108px}}
+${consumerThemeCss}
+@media(max-width:900px){.hook,.glance{grid-template-columns:1fr 1fr}.entries{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.search,.amount-form{flex-direction:column}.search button,.amount-form button{width:100%}.figure{font-size:28px}.hook,.glance,.entries{grid-template-columns:1fr}.chips{padding-bottom:4px}.rates-section{scroll-margin-top:108px}}
 `;
 
 export function consumerHomePage(snapshots: ConsumerHomeSnapshots, query = '', context: ConsumerPageContext = {}) {
@@ -413,8 +442,6 @@ export function consumerHomePage(snapshots: ConsumerHomeSnapshots, query = '', c
   const cost = costOfLivingQuotes(snapshots.costOfLiving)
     .slice()
     .sort((a, b) => a.country_name.localeCompare(b.country_name) || a.source.localeCompare(b.source) || a.period.localeCompare(b.period));
-  const usdFx = fx.filter((quote) => quote.base === 'USD' || quote.quote === 'USD');
-
   const mortgageHits = mortgages.filter((quote) => matchesRatesQuery([countrySearchText(quote.country, quote.country_name), quote.product, quote.loan_type, quote.rate_type, quote.figure_kind, quote.measure, quote.source_name].join(' '), q, quote.country));
   const fxHits = fx.filter((quote) => matchesRatesQuery(fxSearchText(quote), q));
   const inflationHits = inflation.filter((quote) => matchesRatesQuery([countrySearchText(quote.country, quote.country_name), quote.index, quote.measure, quote.period, quote.source_name].join(' '), q, quote.country));
@@ -437,46 +464,64 @@ export function consumerHomePage(snapshots: ConsumerHomeSnapshots, query = '', c
   const inflationEmpty = inflation.length ? noMatch('inflation figures', q) : emptyState('inflation');
   const costEmpty = cost.length ? noMatch('cost-of-living figures', q) : emptyState('cost-of-living');
 
+  const usdFx = fx.filter((quote) => quote.base === 'USD' || quote.quote === 'USD');
   const usMortgage = mortgages.find((quote) => quote.country === 'US' && /30-year/i.test(quote.product)) || mortgages.find((quote) => quote.country === 'US');
   const usdEur = usdFx.find((quote) => (quote.base === 'EUR' && quote.quote === 'USD') || (quote.base === 'USD' && quote.quote === 'EUR'));
   const usInflation = inflation.find((quote) => quote.country === 'US' && /year over year|year-over-year/i.test(quote.measure)) || inflation.find((quote) => quote.country === 'US');
-  const usCost = cost.find((quote) => quote.country === 'US');
   const glance = q ? '' : `<section class="glance" aria-label="A few published rates to start with">
     ${usMortgage ? glanceCard('US mortgage', formatPercent(usMortgage.rate), `${usMortgage.product} · ${usMortgage.rate_type} · ${FIGURE_KIND_LABEL[usMortgage.figure_kind] || usMortgage.figure_kind}`, usMortgage.source_name, usMortgage.observed_at, ratePath(usMortgage), quoteFreshness(snapshots.mortgages, usMortgage).notice) : ''}
     ${usdEur ? glanceCard('US dollar / euro', formatRate(usdEur.rate), `1 ${usdEur.base} = ${formatRate(usdEur.rate)} ${usdEur.quote}`, usdEur.source_name, usdEur.observed_at, ratePath(usdEur), quoteFreshness(snapshots.fx, usdEur).notice) : ''}
     ${usInflation ? glanceCard('US inflation', usInflation.unit === 'percent' ? formatPercent(usInflation.value) : formatRate(usInflation.value), `Headline CPI, year over year · ${usInflation.period}`, usInflation.source_name, usInflation.observed_at, ratePath(usInflation), quoteFreshness(snapshots.inflation, usInflation).notice) : ''}
-    ${usCost ? glanceCard('Dollar worth', 'Enter an amount', 'See what your US dollars are worth in purchasing power in each country. A national comparison, not a personal budget.', '', '', '/dollar') : ''}
   </section>`;
+  const hookGroups = HOOK_COUNTRIES
+    .map((code) => cost.filter((quote) => quote.country === code))
+    .filter((quotes) => quotes.length)
+    .sort((a, b) => a[0]!.country_name.localeCompare(b[0]!.country_name));
+  const hookYears = [...new Set(hookGroups.flat().map((quote) => quote.period))].sort();
+  const hookYearText = hookYears.length === 1 ? hookYears[0]! : hookYears.length ? `${hookYears[0]}–${hookYears.at(-1)}` : '';
+  const hook = q || !hookGroups.length ? '' : `<section class="hook" aria-label="What $100 is worth in purchasing power">
+    ${hookGroups.map((quotes) => hookCard(quotes, snapshots.costOfLiving)).join('')}
+  </section>
+  <p class="caption">Countries are listed A to Z, without ranking one above another. Each figure is a national purchasing-power comparison${hookYearText ? ` for ${esc(hookYearText)}` : ''}, not a currency conversion and not a precise personal budget. <a href="/guide#cost-of-living">What the labels mean</a>.</p>`;
+  const entries = q ? '' : `<nav class="entries" aria-label="Start with a tool">
+    ${entryTile('/convert', 'Exchange rates', 'Convert currency', 'Use a stored official rate, with source and date.')}
+    ${entryTile('/payment', 'Mortgage rates', 'Mortgage payment', 'Estimate a payment from a labeled stored rate.')}
+    ${entryTile('/#inflation', 'Prices', 'Inflation', 'See the published measure for each country.')}
+    ${entryTile('/dollar?amount=100', 'Purchasing power', 'Cost of living', 'See what your dollars are worth by country.')}
+  </nav>`;
 
   const resultNote = q
     ? matchCount
       ? `<p class="note" id="search-status" role="status" aria-live="polite">Showing official rates that match “${esc(q)}”. Countries and currencies are listed without ranking one above another.</p>`
       : `<p class="note" id="search-status" role="status" aria-live="polite">No official rates matched “${esc(q)}”. PriceMCP does not invent missing rates.</p>`
-    : `<p class="note" id="search-status" role="status" aria-live="polite">Official published figures from central banks and statistics agencies. Each rate keeps its source and date. This is general information, not personal financial advice.</p>`;
+    : `<p class="note" id="search-status" role="status" aria-live="polite">Official published figures. Each rate keeps its source and date. General information, not personal financial advice.</p>`;
   const sharePath = context.path || (q ? `/?q=${encodeURIComponent(q)}` : '/');
 
   return `<!doctype html><html lang="en"><head>${consumerHead({ title: CONSUMER_PRODUCT_TITLE, description: CONSUMER_PRODUCT_DESCRIPTION, path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="#favorites">Favorites</a><a href="/countries">Countries</a><a href="/guide">Labels</a><a href="#mortgages">Mortgages</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="#currencies">Currencies</a><a href="/convert">Convert</a><a href="#inflation">Inflation</a><a href="#cost-of-living">Cost of living</a><a href="/dollar">Dollar worth</a></nav></div></header>
+${consumerHeader('home')}
 <main class="wrap" id="content" tabindex="-1">
-<section class="hero"><p class="kicker">Worldwide official rates</p><h1>Look up the rates that shape everyday money.</h1><p class="lead">Search a country or currency to compare mortgage rates, exchange rates, inflation, and what one US dollar is worth in purchasing power. Every figure shows its date and source.</p>
+<section class="hero"><p class="kicker">Purchasing power worldwide</p><h1>What your $100 is worth around the world.</h1><p class="lead">See how far $100 goes in purchasing power, then convert currency, check mortgage rates, or look up inflation. Every figure shows its source and date.</p>
+<form class="amount-form" action="/dollar" method="get"><label>Amount in US dollars<input name="amount" inputmode="decimal" value="100" aria-label="Amount in US dollars" autocomplete="off"></label><button type="submit">See what it’s worth</button></form>
+${hook}${glance}${entries}
 <form class="search" action="/" method="get" role="search"><label class="visually-hidden" for="rate-search">Search a country or currency</label><input id="rate-search" name="q" value="${esc(q)}" placeholder="Country or currency, like yen or Japan" autocomplete="off"><button type="submit">Search</button></form>
 <nav class="chips" aria-label="Jump to a rate type"><a class="chip" href="#favorites">Favorites</a><a class="chip" href="/countries">Browse countries</a><a class="chip" href="#mortgages">Mortgage rates</a><a class="chip" href="/compare">Compare countries</a><a class="chip" href="/payment">Mortgage payment</a><a class="chip" href="#currencies">Exchange rates</a><a class="chip" href="/convert">Convert currency</a><a class="chip" href="#inflation">Inflation</a><a class="chip" href="#cost-of-living">Cost of living</a><a class="chip" href="/dollar">What a dollar is worth</a><a class="chip" href="/guide">What the labels mean</a></nav>
-${resultNote}${countryLinks}${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}${glance}${favoritesHomeSection()}${sharePanel(sharePath, 'Share these rates', 'Anyone with this link can open the same official figures, with source and date.', context.origin)}</section>
+${resultNote}${countryLinks}${ratesFreshnessBanner([snapshots.fx, snapshots.mortgages, snapshots.inflation, snapshots.costOfLiving])}${favoritesHomeSection()}${sharePanel(sharePath, 'Share these rates', 'Anyone with this link can open the same official figures, with source and date.', context.origin)}</section>
 <div id="results">
-${section('mortgages', 'Mortgage rates', 'These are published housing-loan figures, labeled by term, whether they are fixed or variable, and whether they are a national average, survey, or posted rate. They are not central-bank policy rates and not a personal mortgage offer. Read <a href="/guide#mortgages">what these labels mean</a>. To estimate a monthly payment with a selected country’s stored rate, open <a href="/payment">the mortgage payment calculator</a>.', mortgageCards, mortgageEmpty, 'Browse all mortgage rates by country', Boolean(q))}
-${section('currencies', 'Exchange rates', q ? 'Published currency quotes from official sources. Pairs are listed without ranking one source above another. Read <a href="/guide#exchange">what these labels mean</a>. To convert an amount, open <a href="/convert">the currency converter</a>.' : 'US dollar quotes are shown here so you can see common conversions quickly. Search a currency to see other published pairs. Sources are listed without ranking one above another. Read <a href="/guide#exchange">what these labels mean</a>. To convert an amount with a stored rate, open <a href="/convert">the currency converter</a>.', fxCards, fxEmpty, 'Browse US dollar exchange rates', Boolean(q))}
-${section('inflation', 'Inflation', 'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers. Read <a href="/guide#inflation">what these labels mean</a>.', inflationCards, inflationEmpty, 'Browse inflation by country', Boolean(q))}
-${section('cost-of-living', 'Cost of living', 'For each country, this shows what one US dollar is worth in purchasing power, using a stated purchasing-power price level and year. It is a national comparison, not a precise personal budget. Read <a href="/guide#cost-of-living">what these labels mean</a>. To enter your own dollar amount and browse every country, open <a href="/dollar">what a dollar is worth</a>.', costCards, costEmpty, 'Browse cost of living by country', Boolean(q))}
+${section('mortgages', 'Mortgage rates', `Published housing-loan figures, labeled by term, fixed or variable, and national average, survey, or posted rate. They are not central-bank policy rates. ${infoToggle('About these mortgage labels', 'These figures are not a personal mortgage offer. Read <a href="/guide#mortgages">what these labels mean</a>. To estimate a monthly payment, open <a href="/payment">the mortgage payment calculator</a>.')}`, mortgageCards, mortgageEmpty, 'Browse all mortgage rates by country', Boolean(q))}
+${section('currencies', 'Exchange rates', q ? 'Published currency quotes from official sources. Pairs are listed without ranking one source above another. <a href="/convert">Convert an amount</a>.' : 'US dollar quotes are shown here for common conversions. Search a currency to see other published pairs. Sources are listed without ranking one above another. <a href="/convert">Convert an amount</a>.', fxCards, fxEmpty, 'Browse US dollar exchange rates', Boolean(q))}
+${section('inflation', 'Inflation', 'Each figure is labeled by what it measures, such as headline CPI year over year or an annual average, and the period it covers. <a href="/guide#inflation">What the labels mean</a>.', inflationCards, inflationEmpty, 'Browse inflation by country', Boolean(q))}
+${section('cost-of-living', 'Cost of living', 'What one US dollar is worth in purchasing power, with the measure and year. A national comparison, not a precise personal budget. <a href="/dollar">What a dollar is worth</a>.', costCards, costEmpty, 'Browse cost of living by country', Boolean(q))}
 </div>
 </main>
-<footer class="footer">PriceMCP shows official published rates with source, date, and terms. Figures can differ by product, period, and country. Read <a href="/guide">what the rate labels mean</a>. Confirm details with the original source before making a decision. AI agents can still use the same data through <a href="/mcp">MCP</a> and the <a href="/developer">developer console</a>. The earlier Apple price pages remain at <a href="/apple">/apple</a> and <a href="/cheap-apples">Cheap Apples</a>.</footer>
+${consumerFooter()}
+${consumerDock('home')}
 <script>
 (()=>{
   const form=document.querySelector('.search'),input=form&&form.querySelector('input[name=q]'),cards=[...document.querySelectorAll('.rate-card')],status=document.getElementById('search-status');
   if(!form||!input)return;
   ${ratesSearchClientHelpers}
-  const apply=()=>{const query=input.value.trim();let visible=0;cards.forEach(card=>{const usdOnly=!query&&card.dataset.kind==='fx'&&card.dataset.usd!=='1';const show=!usdOnly&&matches(card.dataset.search||'',query);card.hidden=!show;if(show)visible++});document.querySelectorAll('details.browse').forEach(details=>{details.open=Boolean(query)});const glance=document.querySelector('.glance');if(glance)glance.hidden=Boolean(query);document.querySelectorAll('.rates-section').forEach(section=>{const sectionCards=[...section.querySelectorAll('.rate-card')],empty=section.querySelector('.live-empty');if(empty)empty.hidden=!(query&&sectionCards.length&&sectionCards.every(card=>card.hidden));});if(status)status.textContent=query?(visible?('Showing '+visible+' official rate'+(visible===1?'':'s')+' that match “'+query+'”. Countries and currencies are listed without ranking one above another.'):('No official rates matched “'+query+'”. PriceMCP does not invent missing rates.')):'';};
+  const apply=()=>{const query=input.value.trim();let visible=0;cards.forEach(card=>{const usdOnly=!query&&card.dataset.kind==='fx'&&card.dataset.usd!=='1';const show=!usdOnly&&matches(card.dataset.search||'',query);card.hidden=!show;if(show)visible++});document.querySelectorAll('details.browse').forEach(details=>{details.open=Boolean(query)});const hook=document.querySelector('.hook');if(hook)hook.hidden=Boolean(query);const glance=document.querySelector('.glance');if(glance)glance.hidden=Boolean(query);const entries=document.querySelector('.entries');if(entries)entries.hidden=Boolean(query);document.querySelectorAll('.rates-section').forEach(section=>{const sectionCards=[...section.querySelectorAll('.rate-card')],empty=section.querySelector('.live-empty');if(empty)empty.hidden=!(query&&sectionCards.length&&sectionCards.every(card=>card.hidden));});if(status)status.textContent=query?(visible?('Showing '+visible+' official rate'+(visible===1?'':'s')+' that match “'+query+'”. Countries and currencies are listed without ranking one above another.'):('No official rates matched “'+query+'”. PriceMCP does not invent missing rates.')):'';};
   input.addEventListener('input',apply);
   const openTarget=()=>{const id=location.hash.slice(1);const section=id&&document.getElementById(id);const details=section&&section.querySelector('details.browse');if(details)details.open=true};
   document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{const id=link.getAttribute('href').slice(1);const section=document.getElementById(id);const details=section&&section.querySelector('details.browse');if(details)details.open=true}));

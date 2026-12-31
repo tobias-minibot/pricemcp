@@ -231,7 +231,7 @@ export const favoritesCss = `
 .follow[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
 .follow:focus-visible,.unfollow:focus-visible{outline:3px solid #0f6e6b55;outline-offset:2px}
 .favorites{margin:22px 0 8px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;scroll-margin-top:88px}
-.favorites h2{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(24px,5vw,32px);margin:0 0 8px;letter-spacing:-.03em}
+.favorites h2{font-family:inherit;font-size:clamp(24px,5vw,32px);margin:0 0 8px;letter-spacing:-.04em;font-weight:850}
 .favorites .note{margin:0 0 12px}
 .favorites-list{display:grid;gap:10px}
 .favorite-card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
@@ -246,7 +246,7 @@ export const favoritesCss = `
 .favorite-missing{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.45}
 .favorites .copy-figures{margin:16px 0 0;padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:16px;scroll-margin-top:88px}
 .favorites .copy-figures[hidden]{display:none}
-.favorites .copy-figures h3{font-family:Georgia,"Iowan Old Style",serif;font-size:22px;margin:0 0 8px;letter-spacing:-.03em}
+.favorites .copy-figures h3{font-family:inherit;font-size:22px;margin:0 0 8px;letter-spacing:-.04em;font-weight:850}
 .favorites .copy-figures .note{margin:0}
 .favorites .copy-figures-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .favorites .copy-figures-button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:10px 14px;font:inherit;font-weight:800;min-height:44px;cursor:pointer}
@@ -274,7 +274,8 @@ export function favoritesCatalogJson(catalog: FavoritesCatalog): string {
 export function favoritesHomeSection(): string {
   return `<section class="favorites" id="favorites" aria-labelledby="favorites-title">
 <h2 id="favorites-title">Your favorites</h2>
-<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. If a followed country has no stored cost-of-living figure, PriceMCP says so instead of inventing one. When a cost-of-living figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest, or copy the followed figures as plain text.</p>
+<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Favorites stay in this browser. No account is needed.</p>
+<details class="info-toggle"><summary>How favorites work</summary><div class="info-body"><p>Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. If a followed country has no stored cost-of-living figure, PriceMCP says so instead of inventing one. When a cost-of-living figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget. You can later unfollow one country or currency without clearing the rest, or copy the followed figures as plain text.</p></div></details>
 <div class="favorites-list" id="favorites-list"></div>
 <div class="copy-figures" id="favorites-copy" data-favorites-copy hidden>
 <h3 id="favorites-copy-title">Copy these figures</h3>
@@ -470,7 +471,7 @@ export const favoritesClientScript = `<script>
     list.replaceChildren();
     const hasAny=state.countries.length||state.currencies.length;
     if(!hasAny){
-      setStatus('Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. If a followed country has no stored cost-of-living figure, PriceMCP says so instead of inventing one. When a cost-of-living figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest, or copy the followed figures as plain text.');
+      setStatus('Follow a country or currency to see it first when you come back. Favorites stay in this browser. No account is needed.');
       syncCopy(state);
       return;
     }

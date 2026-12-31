@@ -1,4 +1,5 @@
-import { webMcpClientScript } from './webmcp.js';
+import {
+  webMcpClientScript } from './webmcp.js';
 import {
   costOfLivingQuotes,
   exchangeQuotes,
@@ -8,13 +9,16 @@ import {
   type RatesSnapshot
 } from './rates.js';
 import {
-  brandMark,
   consumerA11yCss,
   consumerNavCss,
   consumerHead,
   skipLink,
   sourceAnchor,
-  type ConsumerPageContext
+  type ConsumerPageContext,
+  consumerDock,
+  consumerFooter,
+  consumerHeader,
+  consumerThemeCss
 } from './consumer-chrome.js';
 
 export interface DeveloperSnapshots {
@@ -187,9 +191,9 @@ export function developerPage(snapshots: DeveloperSnapshots, context: ConsumerPa
   const inflationSources = uniqueSources(inflationQuotes(snapshots.inflation));
   const costSources = uniqueSources(costOfLivingQuotes(snapshots.costOfLiving));
 
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Developer onboarding — PriceMCP rates over MCP', description: 'Connect an AI agent to PriceMCP over MCP and query official exchange rates, mortgage rates, inflation, and cost of living, with sources and attribution.', path: context.path || '/developer', origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Developer onboarding — PriceMCP rates over MCP', description: 'Connect an AI agent to PriceMCP over MCP and query official exchange rates, mortgage rates, inflation, and cost of living, with sources and attribution.', path: context.path || '/developer', origin: context.origin })}<style>${css}${consumerThemeCss}</style></head><body>
 ${skipLink()}
-<header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Developer sections"><a href="/">Rates</a><a href="#connect">Connect</a><a href="#tools">Tools</a><a href="#examples">Examples</a><a href="#sources">Sources</a></nav></div></header>
+${consumerHeader('developer')}
 <main class="wrap" id="content" tabindex="-1">
 <section class="hero">
 <p class="kicker">For agent builders</p>
@@ -257,7 +261,7 @@ ${sourceSection('sources-mortgages', 'Mortgage-rate sources', 'Each mortgage fig
 ${sourceSection('sources-inflation', 'Inflation sources', 'Each inflation figure is labeled by the index and period the source published, such as headline CPI year over year.', inflationSources)}
 ${sourceSection('sources-cost', 'Cost-of-living sources', 'Each cost-of-living figure states the purchasing-power measure and year. It is a national comparison, not a precise personal budget.', costSources)}
 </main>
-<footer class="footer">PriceMCP shows official published rates with source, date, and terms. Confirm details with the original source before making a decision. This page is for connecting agents; people can look up the same figures on the <a href="/">rates home screen</a>. The earlier Apple price pages remain at <a href="/apple">/apple</a> and <a href="/cheap-apples">Cheap Apples</a>.</footer>
+${consumerFooter()}
 <script>
 (()=>{
   const origin=location.origin;
@@ -322,5 +326,6 @@ ${sourceSection('sources-cost', 'Cost-of-living sources', 'Each cost-of-living f
 })();
 </script>
 ${webMcpClientScript}
+${consumerDock('developer')}
 </body></html>`;
 }
