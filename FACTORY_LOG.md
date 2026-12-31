@@ -179,3 +179,7 @@ When someone opens a shared country-list link that keeps a filter for countries 
 ## p45 — Let people clear a country-list filter opened from a shared link
 
 When someone opens a shared country-list link that keeps a filter for countries with a stored published mortgage rate, a stored exchange rate against the US dollar, or a stored cost-of-living figure, they can now clear that filter and see every country again. Each shown figure still keeps its source, date, and what it measures. PriceMCP still does not invent a missing figure after the filter is cleared.
+
+## p46 — Say when a shared country-list filter matches no countries
+
+If someone opens a shared country-list link that keeps a filter matching no countries, PriceMCP now says plainly that none match. The visitor can clear that filter and see every country again. PriceMCP still does not invent a missing figure for an empty shared filtered list.
