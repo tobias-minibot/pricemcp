@@ -6,7 +6,7 @@ import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import { compareSharePath, storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
-import { countryComparePath, countryConvertPath, countryCurrencyComparePath, countryFiguresPlainText, countryPage, missingStoredCostOfLivingFigureText, missingStoredInflationFigureText, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
+import { countryComparePath, countryConvertPath, countryCurrencyComparePath, countryFiguresPlainText, countryPage, missingStoredCostOfLivingFigureText, missingStoredInflationFigureText, missingStoredPurchasingPowerFigureText, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
 import { formatMoney, latestStoredQuotesForPair } from '../src/currency-convert.js';
 import { FAVORITES_STORAGE_KEY, favoritesClientScript } from '../src/favorites.js';
 import { ratePath } from '../src/rate-history.js';
@@ -853,6 +853,131 @@ describe('country rates page', () => {
     const missing = await app.inject({ url: '/country/Narnia' });
     expect(missing.statusCode).toBe(404);
     expect(missing.body).not.toContain(missingStoredCostOfLivingFigureText('Narnia'));
+    await app.close();
+  });
+
+  it('says plainly when a country has no stored purchasing-power figure, and keeps measure, year, and source when a figure is shown', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'SS')).toEqual([]);
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'VE')).toEqual([]);
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'US').length).toBeGreaterThan(0);
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'JP').length).toBeGreaterThan(0);
+    expect(resolveCountry(data, 'SS')?.name).toBe('South Sudan');
+    expect(resolveCountry(data, 'VE')?.name).toBe('Venezuela, RB');
+
+    const dollarSection = (html: string) => {
+      const match = html.match(/<section class="rates-section" id="dollar-worth"[\s\S]*?<\/section>/);
+      return match ? match[0] : '';
+    };
+    const unescape = (value: string) => value
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
+    const copiedText = (html: string) => {
+      const match = html.match(/<textarea[^>]*id="country-figures-text"[^>]*>([\s\S]*?)<\/textarea>/);
+      return match ? unescape(match[1]!) : '';
+    };
+    const formatWorth = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value);
+
+    const southSudanPage = await app.inject({ url: '/country/SS' });
+    expect(southSudanPage.statusCode).toBe(200);
+    expect(southSudanPage.body).toContain('South Sudan');
+    expect(southSudanPage.body).toContain(missingStoredPurchasingPowerFigureText('South Sudan'));
+    expect(southSudanPage.body).toContain('No stored purchasing-power figure is available for South Sudan');
+    expect(southSudanPage.body).toContain('PriceMCP does not invent one');
+    expect(southSudanPage.body).toContain('If no stored purchasing-power figure is available, PriceMCP says so instead of inventing one');
+    expect(dollarSection(southSudanPage.body)).toContain(missingStoredPurchasingPowerFigureText('South Sudan'));
+    expect(dollarSection(southSudanPage.body)).not.toContain('What 1 US dollar is worth here');
+    expect(dollarSection(southSudanPage.body)).not.toContain('Purchasing power compared with the United States');
+    expect(dollarSection(southSudanPage.body)).not.toMatch(/\$\d/);
+    expect(copiedText(southSudanPage.body)).toContain(missingStoredPurchasingPowerFigureText('South Sudan'));
+    expect(countryFiguresPlainText(data, 'SS')).toContain(missingStoredPurchasingPowerFigureText('South Sudan'));
+    expect(southSudanPage.body).toContain('not personal financial advice');
+    expect(southSudanPage.body).not.toContain('Bloomberg');
+
+    const venezuelaPage = await app.inject({ url: '/country/VE' });
+    expect(venezuelaPage.statusCode).toBe(200);
+    expect(venezuelaPage.body).toContain('Venezuela, RB');
+    expect(venezuelaPage.body).toContain(missingStoredPurchasingPowerFigureText('Venezuela, RB'));
+    expect(dollarSection(venezuelaPage.body)).not.toContain('What 1 US dollar is worth here');
+    expect(dollarSection(venezuelaPage.body)).not.toMatch(/\$\d/);
+    expect(copiedText(venezuelaPage.body)).toContain(missingStoredPurchasingPowerFigureText('Venezuela, RB'));
+
+    const usPage = await app.inject({ url: '/country/US' });
+    const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
+    expect(usPage.statusCode).toBe(200);
+    expect(usPage.body).not.toContain(missingStoredPurchasingPowerFigureText('United States'));
+    expect(dollarSection(usPage.body)).toContain(usCost.measure);
+    expect(dollarSection(usPage.body)).toContain(`year ${usCost.period}`);
+    expect(dollarSection(usPage.body)).toContain(usCost.source_name);
+    expect(dollarSection(usPage.body)).toContain(formatWorth(usCost.usd_purchasing_power));
+    expect(dollarSection(usPage.body)).toContain('not a precise personal budget');
+    expect(copiedText(usPage.body)).toContain(`What this measures: ${usCost.measure}`);
+    expect(copiedText(usPage.body)).toContain(`Year: ${usCost.period}`);
+    expect(copiedText(usPage.body)).toContain(`Source: ${usCost.source_name}`);
+    expect(copiedText(usPage.body)).toContain('not a precise personal budget');
+    expect(copiedText(usPage.body)).not.toContain(missingStoredPurchasingPowerFigureText('United States'));
+
+    const japanPage = await app.inject({ url: '/country/JP' });
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    expect(japanPage.statusCode).toBe(200);
+    expect(japanPage.body).not.toContain(missingStoredPurchasingPowerFigureText('Japan'));
+    expect(dollarSection(japanPage.body)).toContain(japanCost.measure);
+    expect(dollarSection(japanPage.body)).toContain(`year ${japanCost.period}`);
+    expect(dollarSection(japanPage.body)).toContain(japanCost.source_name);
+    expect(dollarSection(japanPage.body)).toContain(formatWorth(japanCost.usd_purchasing_power));
+    expect(dollarSection(japanPage.body)).toContain('not a precise personal budget');
+    expect(japanPage.body).toContain('Each figure states the measure and year, keeps its source, and is not a precise personal budget');
+
+    const withoutCost = {
+      ...data,
+      costOfLiving: { generated_at: data.costOfLiving.generated_at, quotes: data.costOfLiving.quotes.filter((quote) => !('country' in quote) || quote.country !== 'US') }
+    };
+    const stripped = countryPage(withoutCost, 'US');
+    expect(stripped).toBeTruthy();
+    expect(stripped).toContain(missingStoredPurchasingPowerFigureText('United States'));
+    expect(stripped).toContain('No stored purchasing-power figure is available for United States');
+    expect(dollarSection(stripped!)).not.toContain(usCost.source_name);
+    expect(dollarSection(stripped!)).not.toContain('What 1 US dollar is worth here');
+    expect(dollarSection(stripped!)).not.toMatch(/\$\d/);
+    const strippedText = countryFiguresPlainText(withoutCost, 'US') || '';
+    const dollarPlain = strippedText.split('\nWhat one US dollar is worth here\n')[1] || '';
+    expect(strippedText).toContain(missingStoredPurchasingPowerFigureText('United States'));
+    expect(dollarPlain).toContain(missingStoredPurchasingPowerFigureText('United States'));
+    expect(dollarPlain).not.toContain(usCost.measure);
+    expect(dollarPlain).not.toContain(`Source: ${usCost.source_name}`);
+    expect(dollarPlain).not.toContain(`Year: ${usCost.period}`);
+    expect(dollarPlain).not.toMatch(/\$\d/);
+
+    const withoutPurchasingPower = {
+      ...data,
+      costOfLiving: {
+        generated_at: data.costOfLiving.generated_at,
+        quotes: data.costOfLiving.quotes.map((quote) => (
+          'country' in quote && quote.country === 'US' && quote.kind === 'cost_of_living'
+            ? { ...quote, usd_purchasing_power: Number.NaN }
+            : quote
+        ))
+      }
+    };
+    const missingPower = countryPage(withoutPurchasingPower, 'US');
+    expect(missingPower).toBeTruthy();
+    expect(dollarSection(missingPower!)).toContain(missingStoredPurchasingPowerFigureText('United States'));
+    expect(dollarSection(missingPower!)).not.toContain('What 1 US dollar is worth here');
+    expect(dollarSection(missingPower!)).not.toMatch(/\$\d/);
+    expect(dollarSection(missingPower!)).not.toContain('$NaN');
+    const missingPowerText = countryFiguresPlainText(withoutPurchasingPower, 'US') || '';
+    const missingPowerPlain = missingPowerText.split('\nWhat one US dollar is worth here\n')[1] || '';
+    expect(missingPowerPlain).toContain(missingStoredPurchasingPowerFigureText('United States'));
+    expect(missingPowerPlain).not.toContain('Purchasing power:');
+    expect(missingPowerPlain).not.toMatch(/\$\d/);
+
+    const missing = await app.inject({ url: '/country/Narnia' });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).not.toContain(missingStoredPurchasingPowerFigureText('Narnia'));
     await app.close();
   });
 });

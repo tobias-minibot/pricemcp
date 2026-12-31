@@ -110,6 +110,14 @@ export function missingStoredCostOfLivingFigureText(countryName: string): string
   return `No stored cost-of-living figure is available for ${countryName}. PriceMCP does not invent one.`;
 }
 
+export function missingStoredPurchasingPowerFigureText(countryName: string): string {
+  return `No stored purchasing-power figure is available for ${countryName}. PriceMCP does not invent one.`;
+}
+
+export function storedPurchasingPowerQuotes(quotes: CostOfLivingQuote[]): CostOfLivingQuote[] {
+  return quotes.filter((quote) => Number.isFinite(quote.usd_purchasing_power) && quote.usd_purchasing_power > 0);
+}
+
 export function countryCurrency(code: string): string | null {
   return countryCurrencyCode(code) || null;
 }
@@ -183,6 +191,9 @@ const missingInflationFigure = (countryName: string) =>
 
 const missingCostOfLivingFigure = (countryName: string) =>
   `<div class="empty">${esc(missingStoredCostOfLivingFigureText(countryName))}</div>`;
+
+const missingPurchasingPowerFigure = (countryName: string) =>
+  `<div class="empty">${esc(missingStoredPurchasingPowerFigureText(countryName))}</div>`;
 
 function mortgageQuote(quote: MortgageRateQuote, snapshot: RatesSnapshot) {
   return `<div class="quote-row">
@@ -404,6 +415,10 @@ function missingCostOfLivingPlainText(countryName: string) {
   return missingStoredCostOfLivingFigureText(countryName);
 }
 
+function missingPurchasingPowerPlainText(countryName: string) {
+  return missingStoredPurchasingPowerFigureText(countryName);
+}
+
 function localCurrencyPlainText(country: CountryIdentity, currency: string | null, fx: ExchangeRateQuote[]) {
   if (!currency) {
     return `PriceMCP does not have a stored local currency for ${country.name}, and it does not invent one.`;
@@ -435,6 +450,7 @@ export function countryFiguresPlainText(snapshots: CountryPageSnapshots, raw: st
   const mortgages = storedMortgageQuotesForCountry(snapshots.mortgages, country.code);
   const inflation = storedInflationQuotesForCountry(snapshots.inflation, country.code);
   const cost = storedCostQuotesForCountry(snapshots.costOfLiving, country.code);
+  const purchasingPower = storedPurchasingPowerQuotes(cost);
   const currency = countryCurrency(country.code);
   const fx = currency ? usdExchangeQuotesForCurrency(snapshots.fx, currency) : [];
 
@@ -447,9 +463,9 @@ export function countryFiguresPlainText(snapshots: CountryPageSnapshots, raw: st
   const costBlock = cost.length
     ? cost.map((quote) => costPlainText(quote, snapshots.costOfLiving)).join('\n\n')
     : missingCostOfLivingPlainText(country.name);
-  const dollarBlock = cost.length
-    ? cost.map((quote) => dollarWorthPlainText(quote, snapshots.costOfLiving)).join('\n\n')
-    : missingPlainText('purchasing-power figure', country.name);
+  const dollarBlock = purchasingPower.length
+    ? purchasingPower.map((quote) => dollarWorthPlainText(quote, snapshots.costOfLiving)).join('\n\n')
+    : missingPurchasingPowerPlainText(country.name);
 
   let fxBlock: string;
   if (!currency) {
@@ -491,7 +507,9 @@ export function countryFiguresPlainText(snapshots: CountryPageSnapshots, raw: st
     costBlock,
     '',
     'What one US dollar is worth here',
-    'This uses the same official purchasing-power figures as cost of living. It shows what one US dollar is worth in this country compared with the United States. It is not a currency conversion and not a precise personal budget.',
+    purchasingPower.length
+      ? 'This uses the same official purchasing-power figures as cost of living. It shows what one US dollar is worth in this country compared with the United States. Each figure states the measure and year, keeps its source, and is not a precise personal budget.'
+      : 'If no stored purchasing-power figure is available, PriceMCP says so instead of inventing one.',
     dollarBlock
   ].join('\n');
 }
@@ -688,6 +706,7 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
   const mortgages = storedMortgageQuotesForCountry(snapshots.mortgages, country.code);
   const inflation = storedInflationQuotesForCountry(snapshots.inflation, country.code);
   const cost = storedCostQuotesForCountry(snapshots.costOfLiving, country.code);
+  const purchasingPower = storedPurchasingPowerQuotes(cost);
   const currency = countryCurrency(country.code);
   const fx = currency ? usdExchangeQuotesForCurrency(snapshots.fx, currency) : [];
   const path = countryPath(country.code);
@@ -716,9 +735,12 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
   const costBody = cost.length
     ? cost.map((quote) => costQuote(quote, snapshots.costOfLiving)).join('')
     : missingCostOfLivingFigure(country.name);
-  const dollarBody = cost.length
-    ? cost.map((quote) => dollarWorthQuote(quote, snapshots.costOfLiving)).join('')
-    : missingFigure('purchasing-power figure', country.name);
+  const dollarLead = purchasingPower.length
+    ? 'This uses the same official purchasing-power figures as cost of living. It shows what one US dollar is worth in this country compared with the United States. Each figure states the measure and year, keeps its source, and is not a precise personal budget.'
+    : 'If no stored purchasing-power figure is available, PriceMCP says so instead of inventing one.';
+  const dollarBody = purchasingPower.length
+    ? purchasingPower.map((quote) => dollarWorthQuote(quote, snapshots.costOfLiving)).join('')
+    : missingPurchasingPowerFigure(country.name);
 
   let fxLead = 'Published official exchange rates against the US dollar. If more than one source covers the pair, every stored quote is listed without ranking one above another.';
   let fxBody: string;
@@ -757,7 +779,7 @@ ${section('mortgages', 'Mortgage rates', 'These are published housing-loan figur
 ${section('exchange', 'Exchange rate against the US dollar', fxLead, fxBody)}
 ${section('inflation', 'Inflation', inflationLead, inflationBody)}
 ${section('cost-of-living', 'Cost of living', costLead, costBody)}
-${section('dollar-worth', 'What one US dollar is worth here', 'This uses the same official purchasing-power figures as cost of living. It shows what one US dollar is worth in this country compared with the United States. It is not a currency conversion and not a precise personal budget.', dollarBody)}
+${section('dollar-worth', 'What one US dollar is worth here', dollarLead, dollarBody)}
 <a class="back" href="/countries">Back to the country list</a>
 <a class="back" href="/">Back to worldwide rates</a>
 </main>`, { ...context, path: sharePath }, compareHref, convertHref);
