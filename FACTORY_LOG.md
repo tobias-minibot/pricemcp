@@ -147,3 +147,7 @@ On the mortgage payment calculator, anyone can now see what the stored rate actu
 ## p37 — Say when a country has no stored inflation figure
 
 On a country page, anyone can now see a plain statement when no stored inflation figure is available, instead of an invented number. When a stored inflation figure is shown, the page still labels what it measures, and it keeps the source and date. The same missing-figure statement appears in the copied country figures.
+
+## p38 — Say when a country has no stored cost-of-living figure
+
+On the country list, anyone can now show only countries that have a stored cost-of-living figure. If a country has none, PriceMCP says plainly that no stored cost-of-living figure is available, instead of inventing one. When a figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget.

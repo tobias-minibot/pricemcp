@@ -106,6 +106,10 @@ export function missingStoredInflationFigureText(countryName: string): string {
   return `No stored inflation figure is available for ${countryName}. PriceMCP does not invent one.`;
 }
 
+export function missingStoredCostOfLivingFigureText(countryName: string): string {
+  return `No stored cost-of-living figure is available for ${countryName}. PriceMCP does not invent one.`;
+}
+
 export function countryCurrency(code: string): string | null {
   return countryCurrencyCode(code) || null;
 }
@@ -177,6 +181,9 @@ const missingMortgageFigure = (countryName: string) =>
 const missingInflationFigure = (countryName: string) =>
   `<div class="empty">${esc(missingStoredInflationFigureText(countryName))}</div>`;
 
+const missingCostOfLivingFigure = (countryName: string) =>
+  `<div class="empty">${esc(missingStoredCostOfLivingFigureText(countryName))}</div>`;
+
 function mortgageQuote(quote: MortgageRateQuote, snapshot: RatesSnapshot) {
   return `<div class="quote-row">
     <div class="rate-top"><div><p class="product"><a href="${esc(ratePath(quote))}">${esc(quote.product)}</a></p></div><p class="figure">${esc(formatPercent(quote.rate))}</p></div>
@@ -216,10 +223,11 @@ function inflationQuote(quote: InflationQuote, snapshot: RatesSnapshot) {
 }
 
 function costQuote(quote: CostOfLivingQuote, snapshot: RatesSnapshot) {
+  const budgetNote = quote.measure.includes('not a precise personal budget') ? '' : ' This is a national comparison, not a precise personal budget.';
   return `<div class="quote-row">
     <div class="rate-top"><div><p class="product"><a href="${esc(ratePath(quote))}">Purchasing-power price level · ${esc(quote.period)}</a></p></div><p class="figure">${esc(new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(quote.price_level_index))}</p></div>
     <p class="label">Cost of living · year ${esc(quote.period)}</p>
-    <p class="measure">${esc(quote.measure)}</p>
+    <p class="measure">${esc(quote.measure)}${esc(budgetNote)}</p>
     ${sourceLine(quote.source_name, quote.source_url, quote.observed_at, `year ${quote.period}`)}
     <p class="terms">${esc(quote.attribution)} ${esc(quote.terms)}</p>
     ${quoteFreshnessHtml(snapshot, quote)}
@@ -351,11 +359,12 @@ function inflationPlainText(quote: InflationQuote, snapshot: RatesSnapshot) {
 }
 
 function costPlainText(quote: CostOfLivingQuote, snapshot: RatesSnapshot) {
+  const budgetNote = quote.measure.includes('not a precise personal budget') ? '' : ' This is a national comparison, not a precise personal budget.';
   return textLine(
     `Purchasing-power price level · ${quote.period}`,
     `Price level: ${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(quote.price_level_index)}`,
     `Cost of living · year ${quote.period}`,
-    `What this measures: ${quote.measure}`,
+    `What this measures: ${quote.measure}${budgetNote}`,
     'This is a national comparison, not a precise personal budget.',
     sourceText(quote.source_name, quote.source_url, quote.observed_at, `Year: ${quote.period}`),
     quote.attribution ? `Attribution: ${quote.attribution}` : null,
@@ -389,6 +398,10 @@ function missingMortgagePlainText(countryName: string) {
 
 function missingInflationPlainText(countryName: string) {
   return missingStoredInflationFigureText(countryName);
+}
+
+function missingCostOfLivingPlainText(countryName: string) {
+  return missingStoredCostOfLivingFigureText(countryName);
 }
 
 function localCurrencyPlainText(country: CountryIdentity, currency: string | null, fx: ExchangeRateQuote[]) {
@@ -433,7 +446,7 @@ export function countryFiguresPlainText(snapshots: CountryPageSnapshots, raw: st
     : missingInflationPlainText(country.name);
   const costBlock = cost.length
     ? cost.map((quote) => costPlainText(quote, snapshots.costOfLiving)).join('\n\n')
-    : missingPlainText('cost-of-living figure', country.name);
+    : missingCostOfLivingPlainText(country.name);
   const dollarBlock = cost.length
     ? cost.map((quote) => dollarWorthPlainText(quote, snapshots.costOfLiving)).join('\n\n')
     : missingPlainText('purchasing-power figure', country.name);
@@ -472,7 +485,9 @@ export function countryFiguresPlainText(snapshots: CountryPageSnapshots, raw: st
     inflationBlock,
     '',
     'Cost of living',
-    'Each figure states the purchasing-power measure and year, such as a purchasing-power parity price level. It is a national comparison, not a precise personal budget.',
+    cost.length
+      ? 'Each figure states the purchasing-power measure and year, such as a purchasing-power parity price level. It is a national comparison, not a precise personal budget. Each stored figure keeps its source.'
+      : 'If no stored cost-of-living figure is available, PriceMCP says so instead of inventing one.',
     costBlock,
     '',
     'What one US dollar is worth here',
@@ -695,9 +710,12 @@ export function countryPage(snapshots: CountryPageSnapshots, raw: string, contex
   const inflationBody = inflation.length
     ? inflation.map((quote) => inflationQuote(quote, snapshots.inflation)).join('')
     : missingInflationFigure(country.name);
+  const costLead = cost.length
+    ? 'Each figure states the purchasing-power measure and year, such as a purchasing-power parity price level. It is a national comparison, not a precise personal budget. Each stored figure keeps its source.'
+    : 'If no stored cost-of-living figure is available, PriceMCP says so instead of inventing one.';
   const costBody = cost.length
     ? cost.map((quote) => costQuote(quote, snapshots.costOfLiving)).join('')
-    : missingFigure('cost-of-living figure', country.name);
+    : missingCostOfLivingFigure(country.name);
   const dollarBody = cost.length
     ? cost.map((quote) => dollarWorthQuote(quote, snapshots.costOfLiving)).join('')
     : missingFigure('purchasing-power figure', country.name);
@@ -738,7 +756,7 @@ ${copyFiguresPanel(figuresText)}
 ${section('mortgages', 'Mortgage rates', 'These are published housing-loan figures, labeled by term, whether they are fixed or variable, and whether they are a national average, survey, or posted rate. They are not central-bank policy rates and not a personal mortgage offer.', mortgageBody)}
 ${section('exchange', 'Exchange rate against the US dollar', fxLead, fxBody)}
 ${section('inflation', 'Inflation', inflationLead, inflationBody)}
-${section('cost-of-living', 'Cost of living', 'Each figure states the purchasing-power measure and year, such as a purchasing-power parity price level. It is a national comparison, not a precise personal budget.', costBody)}
+${section('cost-of-living', 'Cost of living', costLead, costBody)}
 ${section('dollar-worth', 'What one US dollar is worth here', 'This uses the same official purchasing-power figures as cost of living. It shows what one US dollar is worth in this country compared with the United States. It is not a currency conversion and not a precise personal budget.', dollarBody)}
 <a class="back" href="/countries">Back to the country list</a>
 <a class="back" href="/">Back to worldwide rates</a>

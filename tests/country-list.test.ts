@@ -5,10 +5,10 @@ import { loadCostOfLivingSnapshot } from '../src/cost-of-living-snapshot.js';
 import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
-import { storedMortgageQuotesForCountry } from '../src/compare.js';
-import { countryListPage, countryListPath, countriesWithStoredMortgageRates, parseMortgageOnlyFilter } from '../src/country-list.js';
-import { knownCountries, missingPublishedMortgageRateText } from '../src/country-page.js';
-import { mortgageQuotes } from '../src/rates.js';
+import { storedCostQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
+import { countryListPage, countryListPath, countriesWithStoredCostOfLivingFigures, countriesWithStoredMortgageRates, parseCostOnlyFilter, parseMortgageOnlyFilter } from '../src/country-list.js';
+import { knownCountries, missingPublishedMortgageRateText, missingStoredCostOfLivingFigureText } from '../src/country-page.js';
+import { costOfLivingQuotes, mortgageQuotes } from '../src/rates.js';
 
 const setup = () => {
   const db = openDatabase(':memory:');
@@ -33,6 +33,13 @@ describe('country list helpers', () => {
     expect(countryListPath({ q: 'Japan' })).toBe('/countries?q=Japan');
     expect(countryListPath({ mortgage: '1' })).toBe('/countries?mortgage=1');
     expect(countryListPath({ q: 'yen', mortgage: '1' })).toBe('/countries?q=yen&mortgage=1');
+    expect(parseCostOnlyFilter('1')).toBe(true);
+    expect(parseCostOnlyFilter('only')).toBe(true);
+    expect(parseCostOnlyFilter('')).toBe(false);
+    expect(parseCostOnlyFilter('no')).toBe(false);
+    expect(countryListPath({ cost: '1' })).toBe('/countries?cost=1');
+    expect(countryListPath({ q: 'Japan', cost: '1' })).toBe('/countries?q=Japan&cost=1');
+    expect(countryListPath({ q: 'yen', mortgage: '1', cost: '1' })).toBe('/countries?q=yen&mortgage=1&cost=1');
   });
 });
 
@@ -140,6 +147,91 @@ describe('country list consumer view', () => {
     expect(home.body).toContain('Browse countries');
     const rendered = countryListPage(snapshots());
     expect(rendered).toContain('/countries');
+    await app.close();
+  });
+
+  it('says plainly when no stored cost-of-living figure is available, and keeps measure, year, and source when one is shown', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const withCost = countriesWithStoredCostOfLivingFigures(data.costOfLiving);
+    expect(withCost.has('SS')).toBe(false);
+    expect(withCost.has('VE')).toBe(false);
+    expect(withCost.has('US')).toBe(true);
+    expect(withCost.has('JP')).toBe(true);
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'SS')).toEqual([]);
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'VE')).toEqual([]);
+
+    const page = await app.inject({ url: '/countries' });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Show only countries with a stored cost-of-living figure');
+    expect(page.body).toContain('data-country="SS"');
+    expect(page.body).toContain('data-country="VE"');
+    expect(page.body).toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(page.body).toContain(missingStoredCostOfLivingFigureText('Venezuela, RB'));
+    expect(page.body).toContain('A stored cost-of-living figure is available for United States.');
+    const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
+    expect(page.body).toContain(usCost.measure);
+    expect(page.body).toContain(`year ${usCost.period}`);
+    expect(page.body).toContain(usCost.source_name);
+    expect(page.body).toContain('not a precise personal budget');
+    expect(page.body).toContain('without ranking one above another');
+    expect(page.body).toContain('not personal financial advice');
+    expect(page.body).not.toContain('Bloomberg');
+    await app.close();
+  });
+
+  it('lets someone show only countries that have a stored cost-of-living figure', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const withCost = [...countriesWithStoredCostOfLivingFigures(data.costOfLiving)].sort();
+    const page = await app.inject({ url: '/countries?cost=1' });
+
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('name="cost" value="1" checked');
+    expect(page.body).toContain('Showing only countries with a stored cost-of-living figure');
+    expect(page.body).toContain('data-country="US"');
+    expect(page.body).toContain('data-country="JP"');
+    expect(page.body).not.toContain('data-country="SS"');
+    expect(page.body).not.toContain('data-country="VE"');
+    expect(page.body).not.toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(page.body).not.toContain('href="/country/SS"');
+    for (const code of withCost) {
+      expect(page.body).toContain(`data-country="${code}"`);
+    }
+    const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
+    expect(page.body).toContain(usCost.measure);
+    expect(page.body).toContain(`year ${usCost.period}`);
+    expect(page.body).toContain(usCost.source_name);
+    expect(page.body).toContain('not a precise personal budget');
+    expect(costOfLivingQuotes(data.costOfLiving).every((quote) => quote.kind === 'cost_of_living')).toBe(true);
+    await app.close();
+  });
+
+  it('keeps the missing cost-of-living statement on a searched country that has no stored figure', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const southSudan = await app.inject({ url: '/countries?q=South%20Sudan' });
+    expect(southSudan.statusCode).toBe(200);
+    expect(southSudan.body).toContain('data-country="SS"');
+    expect(southSudan.body).toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(southSudan.body).not.toContain('data-country="US"');
+    expect(southSudan.body).not.toContain('World Bank');
+
+    const filteredSouthSudan = await app.inject({ url: '/countries?q=South%20Sudan&cost=1' });
+    expect(filteredSouthSudan.statusCode).toBe(200);
+    expect(filteredSouthSudan.body).toContain('No countries with a stored cost-of-living figure matched “South Sudan”');
+    expect(filteredSouthSudan.body).toContain('PriceMCP does not invent a missing figure');
+    expect(filteredSouthSudan.body).not.toContain('data-country="SS"');
+
+    const japan = await app.inject({ url: '/countries?q=Japan&cost=1' });
+    const data = snapshots();
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    expect(japan.statusCode).toBe(200);
+    expect(japan.body).toContain('data-country="JP"');
+    expect(japan.body).toContain(japanCost.measure);
+    expect(japan.body).toContain(`year ${japanCost.period}`);
+    expect(japan.body).toContain(japanCost.source_name);
+    expect(japan.body).toContain('not a precise personal budget');
+    expect(japan.body).not.toContain(missingStoredCostOfLivingFigureText('Japan'));
     await app.close();
   });
 });

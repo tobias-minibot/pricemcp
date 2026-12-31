@@ -6,7 +6,7 @@ import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import { compareSharePath, storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
-import { countryComparePath, countryConvertPath, countryCurrencyComparePath, countryFiguresPlainText, countryPage, missingStoredInflationFigureText, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
+import { countryComparePath, countryConvertPath, countryCurrencyComparePath, countryFiguresPlainText, countryPage, missingStoredCostOfLivingFigureText, missingStoredInflationFigureText, resolveCountry, usdExchangeQuotesForCurrency } from '../src/country-page.js';
 import { formatMoney, latestStoredQuotesForPair } from '../src/currency-convert.js';
 import { FAVORITES_STORAGE_KEY, favoritesClientScript } from '../src/favorites.js';
 import { ratePath } from '../src/rate-history.js';
@@ -758,6 +758,101 @@ describe('country rates page', () => {
     const missing = await app.inject({ url: '/country/Narnia' });
     expect(missing.statusCode).toBe(404);
     expect(missing.body).not.toContain(missingStoredInflationFigureText('Narnia'));
+    await app.close();
+  });
+
+  it('says plainly when a country has no stored cost-of-living figure, and keeps measure, year, and source when a figure is shown', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'SS')).toEqual([]);
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'VE')).toEqual([]);
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'US').length).toBeGreaterThan(0);
+    expect(storedCostQuotesForCountry(data.costOfLiving, 'JP').length).toBeGreaterThan(0);
+    expect(resolveCountry(data, 'SS')?.name).toBe('South Sudan');
+    expect(resolveCountry(data, 'VE')?.name).toBe('Venezuela, RB');
+
+    const costSection = (html: string) => {
+      const match = html.match(/<section class="rates-section" id="cost-of-living"[\s\S]*?<\/section>/);
+      return match ? match[0] : '';
+    };
+    const unescape = (value: string) => value
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
+    const copiedText = (html: string) => {
+      const match = html.match(/<textarea[^>]*id="country-figures-text"[^>]*>([\s\S]*?)<\/textarea>/);
+      return match ? unescape(match[1]!) : '';
+    };
+
+    const southSudanPage = await app.inject({ url: '/country/SS' });
+    expect(southSudanPage.statusCode).toBe(200);
+    expect(southSudanPage.body).toContain('South Sudan');
+    expect(southSudanPage.body).toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(southSudanPage.body).toContain('No stored cost-of-living figure is available for South Sudan');
+    expect(southSudanPage.body).toContain('PriceMCP does not invent one');
+    expect(southSudanPage.body).toContain('If no stored cost-of-living figure is available, PriceMCP says so instead of inventing one');
+    expect(costSection(southSudanPage.body)).toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(costSection(southSudanPage.body)).not.toContain('Purchasing-power price level');
+    expect(costSection(southSudanPage.body)).not.toContain('Cost of living · year');
+    expect(copiedText(southSudanPage.body)).toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(countryFiguresPlainText(data, 'SS')).toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(southSudanPage.body).toContain('not personal financial advice');
+    expect(southSudanPage.body).not.toContain('Bloomberg');
+
+    const venezuelaPage = await app.inject({ url: '/country/VE' });
+    expect(venezuelaPage.statusCode).toBe(200);
+    expect(venezuelaPage.body).toContain('Venezuela, RB');
+    expect(venezuelaPage.body).toContain(missingStoredCostOfLivingFigureText('Venezuela, RB'));
+    expect(costSection(venezuelaPage.body)).not.toContain('Purchasing-power price level');
+    expect(copiedText(venezuelaPage.body)).toContain(missingStoredCostOfLivingFigureText('Venezuela, RB'));
+
+    const usPage = await app.inject({ url: '/country/US' });
+    const usCost = storedCostQuotesForCountry(data.costOfLiving, 'US')[0]!;
+    expect(usPage.statusCode).toBe(200);
+    expect(usPage.body).not.toContain(missingStoredCostOfLivingFigureText('United States'));
+    expect(costSection(usPage.body)).toContain(usCost.measure);
+    expect(costSection(usPage.body)).toContain(`year ${usCost.period}`);
+    expect(costSection(usPage.body)).toContain(usCost.source_name);
+    expect(costSection(usPage.body)).toContain('not a precise personal budget');
+    expect(copiedText(usPage.body)).toContain(`What this measures: ${usCost.measure}`);
+    expect(copiedText(usPage.body)).toContain(`Year: ${usCost.period}`);
+    expect(copiedText(usPage.body)).toContain(`Source: ${usCost.source_name}`);
+    expect(copiedText(usPage.body)).toContain('not a precise personal budget');
+    expect(copiedText(usPage.body)).not.toContain(missingStoredCostOfLivingFigureText('United States'));
+
+    const japanPage = await app.inject({ url: '/country/JP' });
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    expect(japanPage.statusCode).toBe(200);
+    expect(japanPage.body).not.toContain(missingStoredCostOfLivingFigureText('Japan'));
+    expect(costSection(japanPage.body)).toContain(japanCost.measure);
+    expect(costSection(japanPage.body)).toContain(`year ${japanCost.period}`);
+    expect(costSection(japanPage.body)).toContain(japanCost.source_name);
+    expect(costSection(japanPage.body)).toContain('not a precise personal budget');
+    expect(japanPage.body).toContain('Each stored figure keeps its source');
+
+    const withoutCost = {
+      ...data,
+      costOfLiving: { generated_at: data.costOfLiving.generated_at, quotes: data.costOfLiving.quotes.filter((quote) => !('country' in quote) || quote.country !== 'US') }
+    };
+    const stripped = countryPage(withoutCost, 'US');
+    expect(stripped).toBeTruthy();
+    expect(stripped).toContain(missingStoredCostOfLivingFigureText('United States'));
+    expect(stripped).toContain('No stored cost-of-living figure is available for United States');
+    expect(costSection(stripped!)).not.toContain(usCost.source_name);
+    expect(costSection(stripped!)).not.toContain('Purchasing-power price level');
+    const strippedText = countryFiguresPlainText(withoutCost, 'US') || '';
+    const costPlain = strippedText.split('\nCost of living\n')[1]?.split('\nWhat one US dollar is worth here\n')[0] || '';
+    expect(strippedText).toContain(missingStoredCostOfLivingFigureText('United States'));
+    expect(costPlain).toContain(missingStoredCostOfLivingFigureText('United States'));
+    expect(costPlain).not.toContain(usCost.measure);
+    expect(costPlain).not.toContain(`Source: ${usCost.source_name}`);
+    expect(costPlain).not.toContain(`Year: ${usCost.period}`);
+
+    const missing = await app.inject({ url: '/country/Narnia' });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).not.toContain(missingStoredCostOfLivingFigureText('Narnia'));
     await app.close();
   });
 });
