@@ -121,7 +121,9 @@ describe('favorite countries and currencies', () => {
       .sort((a, b) => a.source.localeCompare(b.source) || a.period.localeCompare(b.period))[0]!;
     expect(unitedStates?.inflation?.label).toContain(inflation.measure);
     const cost = costOfLivingQuotes(loadCostOfLivingSnapshot()).find((quote) => quote.country === 'JP')!;
-    expect(japan?.cost?.label).toContain(cost.period);
+    expect(japan?.cost?.label).toContain(cost.measure);
+    expect(japan?.cost?.label).toContain(`year ${cost.period}`);
+    expect(japan?.cost?.source).toBe(cost.source_name);
     const fx = exchangeQuotes(loadFxSnapshot()).find((quote) => (quote.base === 'USD' && quote.quote === 'JPY') || (quote.base === 'JPY' && quote.quote === 'USD'))!;
     expect(yen?.usd?.source).toBe(fx.source_name);
 
@@ -408,11 +410,13 @@ describe('favorite countries and currencies', () => {
     expect(followedText).toContain('year over year');
     expect(followedText).toContain(`Source: ${unitedStates.inflation!.source}`);
     expect(followedText).toContain(`Date: ${unitedStates.inflation!.date}`);
+    expect(followedText).toContain('Cost of living');
     expect(followedText).toContain(`Figure: ${japan.cost!.value}`);
     expect(followedText).toContain(`What this measures: ${japan.cost!.label}`);
     expect(followedText).toContain('not a precise personal budget');
     expect(followedText).toContain(`Source: ${japan.cost!.source}`);
     expect(followedText).toContain(`Date: ${japan.cost!.date}`);
+    expect(japan.cost!.label).toContain('year ');
     expect(followedText).toContain(`What this measures: ${yen.usd!.label}`);
     expect(followedText).toContain(`Source: ${yen.usd!.source}`);
     expect(followedText).toContain(`Date: ${yen.usd!.date}`);
@@ -437,10 +441,10 @@ describe('favorite countries and currencies', () => {
     const missingText = favoritesFiguresPlainText(missingCatalog, { countries: ['JP'], currencies: ['JPY'] });
     expect(missingText).toContain('No stored official mortgage rate is available for Japan');
     expect(missingText).toContain('No stored official inflation figure is available for Japan');
-    expect(missingText).toContain('No stored official cost-of-living figure is available for Japan');
+    expect(missingText).toContain('No stored cost-of-living figure is available for Japan');
+    expect(missingText).toContain('PriceMCP does not invent one');
     expect(missingText).toContain('No stored official US dollar quote is available for JPY');
     expect(missingText).toContain('PriceMCP does not invent missing rates');
-    expect(missingText).toContain('PriceMCP does not invent missing figures');
     expect(missingText).not.toMatch(/Figure: /);
     expect(missingText).not.toMatch(/Source: /);
 
@@ -464,7 +468,8 @@ describe('favorite countries and currencies', () => {
     expect(favoritesClientScript).toContain('navigator.clipboard.writeText');
     expect(favoritesClientScript).toContain('No stored official mortgage rate is available for ');
     expect(favoritesClientScript).toContain('No stored official inflation figure is available for ');
-    expect(favoritesClientScript).toContain('No stored official cost-of-living figure is available for ');
+    expect(favoritesClientScript).toContain('No stored cost-of-living figure is available for ');
+    expect(favoritesClientScript).toContain('PriceMCP does not invent one');
     expect(favoritesClientScript).toContain('No stored official US dollar quote is available for ');
     expect(favoritesClientScript).toContain('What this measures: ');
     expect(favoritesClientScript).toContain('Source: ');
@@ -473,6 +478,74 @@ describe('favorite countries and currencies', () => {
     expect(favoritesClientScript).toContain('not a precise personal budget');
     expect(favoritesClientScript).not.toContain('fetch(');
     expect(home.body).not.toContain('Bloomberg');
+    await app.close();
+  });
+
+  it('says plainly when a followed country has no stored cost-of-living figure, and keeps measure, year, and source when one is shown', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const catalog = favoritesCatalog(data);
+    const southSudan = catalog.countries.find((entry) => entry.code === 'SS');
+    const venezuela = catalog.countries.find((entry) => entry.code === 'VE');
+    const japan = catalog.countries.find((entry) => entry.code === 'JP');
+    const unitedStates = catalog.countries.find((entry) => entry.code === 'US');
+    const japanCost = costOfLivingQuotes(data.costOfLiving).find((quote) => quote.country === 'JP')!;
+    const usCost = costOfLivingQuotes(data.costOfLiving).find((quote) => quote.country === 'US')!;
+
+    expect(costOfLivingQuotes(data.costOfLiving).some((quote) => quote.country === 'SS')).toBe(false);
+    expect(costOfLivingQuotes(data.costOfLiving).some((quote) => quote.country === 'VE')).toBe(false);
+    expect(southSudan?.name).toBe('South Sudan');
+    expect(venezuela?.name).toBe('Venezuela, RB');
+    expect(southSudan?.cost).toBeNull();
+    expect(venezuela?.cost).toBeNull();
+    expect(southSudan?.inflation?.source).toBeTruthy();
+    expect(japan?.cost?.label).toContain(japanCost.measure);
+    expect(japan?.cost?.label).toContain(`year ${japanCost.period}`);
+    expect(japan?.cost?.source).toBe(japanCost.source_name);
+    expect(japan?.cost?.label).toContain('not a precise personal budget');
+    expect(unitedStates?.cost?.label).toContain(usCost.measure);
+    expect(unitedStates?.cost?.label).toContain(`year ${usCost.period}`);
+    expect(unitedStates?.cost?.source).toBe(usCost.source_name);
+    expect(unitedStates?.cost?.label).toContain('not a precise personal budget');
+
+    const missingText = favoritesFiguresPlainText(catalog, { countries: ['SS', 'VE', 'JP'], currencies: [] });
+    expect(missingText).toContain('South Sudan');
+    expect(missingText).toContain('No stored cost-of-living figure is available for South Sudan');
+    expect(missingText).toContain('No stored cost-of-living figure is available for Venezuela, RB');
+    expect(missingText).toContain('PriceMCP does not invent one');
+    expect(missingText).toContain('Cost of living');
+    expect(missingText).toContain(`What this measures: ${japan!.cost!.label}`);
+    expect(missingText).toContain(`year ${japanCost.period}`);
+    expect(missingText).toContain(`Source: ${japan!.cost!.source}`);
+    expect(missingText).toContain('not a precise personal budget');
+    expect(missingText).not.toContain('No stored cost-of-living figure is available for Japan');
+    const southSudanBlock = missingText.slice(missingText.indexOf('\nSouth Sudan\n'), missingText.indexOf('\nVenezuela, RB\n'));
+    expect(southSudanBlock).toContain('No stored cost-of-living figure is available for South Sudan');
+    expect(southSudanBlock).not.toMatch(/Cost of living\nFigure: /);
+    expect(southSudanBlock).not.toContain(japanCost.measure);
+
+    const home = await app.inject({ url: '/' });
+    expect(home.statusCode).toBe(200);
+    expect(home.body).toContain('Your favorites');
+    expect(home.body).toContain('"code":"SS"');
+    expect(home.body).toContain('"code":"VE"');
+    expect(home.body).toContain('If a followed country has no stored cost-of-living figure, PriceMCP says so instead of inventing one');
+    expect(home.body).toContain('When a cost-of-living figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget');
+    expect(favoritesClientScript).toContain("addFigure(card,'Cost of living',entry.cost)");
+    expect(favoritesClientScript).toContain('No stored cost-of-living figure is available for ');
+    expect(favoritesClientScript).toContain('PriceMCP does not invent one');
+    expect(favoritesClientScript).toContain('figure.label');
+    expect(favoritesClientScript).toContain('figure.source');
+    expect(favoritesClientScript).toContain('not a precise personal budget');
+    expect(favoritesClientScript).not.toContain('No stored official cost-of-living figure is available');
+    expect(favoritesClientScript).not.toContain('fetch(');
+    expect(home.body).not.toContain('Bloomberg');
+    expect(home.body).toContain('not personal financial advice');
+
+    const southSudanPage = await app.inject({ url: '/country/SS' });
+    expect(southSudanPage.statusCode).toBe(200);
+    expect(southSudanPage.body).toContain('Follow South Sudan');
+    expect(southSudanPage.body).toContain('No stored cost-of-living figure is available for South Sudan');
     await app.close();
   });
 });

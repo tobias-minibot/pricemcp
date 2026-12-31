@@ -191,9 +191,9 @@ export function favoritesFiguresPlainText(catalog: FavoritesCatalog, state: Favo
       ? undefined
       : 'This is a national comparison, not a precise personal budget.';
     blocks.push(favoriteFigurePlainText(
-      'What 1 US dollar is worth here',
+      'Cost of living',
       entry.cost,
-      `No stored official cost-of-living figure is available for ${name}. PriceMCP does not invent missing figures.`,
+      `No stored cost-of-living figure is available for ${name}. PriceMCP does not invent one.`,
       budgetNote
     ));
   }
@@ -274,7 +274,7 @@ export function favoritesCatalogJson(catalog: FavoritesCatalog): string {
 export function favoritesHomeSection(): string {
   return `<section class="favorites" id="favorites" aria-labelledby="favorites-title">
 <h2 id="favorites-title">Your favorites</h2>
-<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest, or copy the followed figures as plain text.</p>
+<p class="note" id="favorites-status" role="status" aria-live="polite">Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. If a followed country has no stored cost-of-living figure, PriceMCP says so instead of inventing one. When a cost-of-living figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest, or copy the followed figures as plain text.</p>
 <div class="favorites-list" id="favorites-list"></div>
 <div class="copy-figures" id="favorites-copy" data-favorites-copy hidden>
 <h3 id="favorites-copy-title">Copy these figures</h3>
@@ -355,7 +355,7 @@ export const favoritesClientScript = `<script>
       blocks.push(figureText('Inflation',entry.inflation,'No stored official inflation figure is available for '+name+'. PriceMCP does not invent missing rates.'));
       blocks.push('');
       const budgetNote=entry.cost&&String(entry.cost.label||'').includes('not a precise personal budget')?'':'This is a national comparison, not a precise personal budget.';
-      blocks.push(figureText('What 1 US dollar is worth here',entry.cost,'No stored official cost-of-living figure is available for '+name+'. PriceMCP does not invent missing figures.',budgetNote));
+      blocks.push(figureText('Cost of living',entry.cost,'No stored cost-of-living figure is available for '+name+'. PriceMCP does not invent one.',budgetNote));
     });
     state.currencies.forEach(code=>{
       const entry=currencyByCode.get(code)||{code,name:code,usd:null};
@@ -470,11 +470,11 @@ export const favoritesClientScript = `<script>
     list.replaceChildren();
     const hasAny=state.countries.length||state.currencies.length;
     if(!hasAny){
-      setStatus('Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest, or copy the followed figures as plain text.');
+      setStatus('Follow a country or currency to see it first when you come back. Open a followed country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Each stored figure shows its source, date, and how it changed from the previous published observation, when that earlier figure is stored. If a followed country has no stored cost-of-living figure, PriceMCP says so instead of inventing one. When a cost-of-living figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget. Favorites stay in this browser. No account is needed. You can later unfollow one country or currency without clearing the rest, or copy the followed figures as plain text.');
       syncCopy(state);
       return;
     }
-    setStatus('These are the countries and currencies you follow. Open a followed country name to see that country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Use Unfollow on a card to remove that one country or currency. The rest stay in this browser. You can copy the followed figures as plain text. Each stored figure shows its source, date, and how it changed from the previous published observation. If no earlier observation is stored, PriceMCP says so instead of inventing a change. If a figure is missing, the copied text says so instead of inventing one. Favorites stay in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
+    setStatus('These are the countries and currencies you follow. Open a followed country name to see that country’s mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power together. Use Unfollow on a card to remove that one country or currency. The rest stay in this browser. You can copy the followed figures as plain text. Each stored figure shows its source, date, and how it changed from the previous published observation. If no earlier observation is stored, PriceMCP says so instead of inventing a change. If a followed country has no stored cost-of-living figure, PriceMCP says so instead of inventing one. When a cost-of-living figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget. If a figure is missing, the copied text says so instead of inventing one. Favorites stay in this browser only, and they appear first when you come back. This is general information, not personal financial advice.');
     state.countries.forEach(code=>{
       const entry=countryByCode.get(code)||{code,name:code,mortgage:null,inflation:null,cost:null};
       const card=document.createElement('article');
@@ -489,7 +489,7 @@ export const favoritesClientScript = `<script>
       card.appendChild(heading);
       if(!addFigure(card,'Mortgage rate',entry.mortgage))addText(card,'p','No stored official mortgage rate is available for this country. PriceMCP does not invent missing rates.','favorite-missing');
       if(!addFigure(card,'Inflation',entry.inflation))addText(card,'p','No stored official inflation figure is available for this country. PriceMCP does not invent missing rates.','favorite-missing');
-      if(!addFigure(card,'What 1 US dollar is worth here',entry.cost))addText(card,'p','No stored official cost-of-living figure is available for this country. PriceMCP does not invent missing figures.','favorite-missing');
+      if(!addFigure(card,'Cost of living',entry.cost))addText(card,'p','No stored cost-of-living figure is available for '+(entry.name||code)+'. PriceMCP does not invent one.','favorite-missing');
       const search=document.createElement('a');
       search.href=countryHref;
       search.textContent='See rates for '+(entry.name||code)+' together';

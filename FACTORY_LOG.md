@@ -159,3 +159,7 @@ On a country page, anyone can now see a plain statement when no stored purchasin
 ## p40 — Let people show only countries with a stored exchange rate
 
 On the country list, anyone can now show only countries that have a stored exchange rate against the US dollar. If a country has none, PriceMCP says plainly that no stored exchange rate is available, instead of inventing one. When a rate is shown, it keeps its source and date.
+
+## p41 — Say when a followed country has no stored cost-of-living figure
+
+On the followed countries list, if a followed country has no stored cost-of-living figure, PriceMCP now says plainly that no stored cost-of-living figure is available instead of inventing one. When a figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget. The same missing-figure statement appears in the copied followed figures.

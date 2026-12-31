@@ -303,7 +303,7 @@ export function favoritesCatalog(snapshots: ConsumerHomeSnapshots, history: Rate
     const budgetNote = quote.measure.includes('not a precise personal budget') ? '' : ' This is a national comparison, not a precise personal budget.';
     entry.cost = figureFromQuote(
       formatPurchasingPower(quote.usd_purchasing_power),
-      `${quote.measure}${budgetNote}`,
+      `${quote.measure} · year ${quote.period}${budgetNote}`,
       quote.source_name,
       quote.observed_at,
       ratePath(quote),
