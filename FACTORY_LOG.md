@@ -175,3 +175,7 @@ On the country list, anyone can now see the measure and year used, and the sourc
 ## p44 — Show which country-list filter a shared link opened
 
 When someone opens a shared country-list link that keeps a filter for countries with a stored published mortgage rate, a stored exchange rate against the US dollar, or a stored cost-of-living figure, PriceMCP now shows which filter is selected. Each shown figure still keeps its source, date, and what it measures. PriceMCP still does not invent a missing figure for a shared filtered list.
+
+## p45 — Let people clear a country-list filter opened from a shared link
+
+When someone opens a shared country-list link that keeps a filter for countries with a stored published mortgage rate, a stored exchange rate against the US dollar, or a stored cost-of-living figure, they can now clear that filter and see every country again. Each shown figure still keeps its source, date, and what it measures. PriceMCP still does not invent a missing figure after the filter is cleared.

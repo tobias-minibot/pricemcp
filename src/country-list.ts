@@ -86,6 +86,10 @@ export function countryListPath(query: CountryListQuery = {}): string {
   return search ? `/countries?${search}` : '/countries';
 }
 
+export function countryListClearFilterPath(): string {
+  return '/countries';
+}
+
 export function countriesWithStoredMortgageRates(snapshot: RatesSnapshot): Set<string> {
   return new Set(mortgageQuotes(snapshot).map((quote) => quote.country).filter(Boolean));
 }
@@ -198,7 +202,10 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 .tools .filter input{width:20px;height:20px;accent-color:var(--teal)}
 .tools .filter.selected{background:#e7f3f2;border-color:var(--teal);font-weight:800}
 .filter-state{margin-left:auto;font-size:12px;font-weight:800;color:var(--teal-dark);letter-spacing:.06em;text-transform:uppercase}
-.selected-filter{margin:12px 0 0;padding:12px 14px;background:#e7f3f2;border:1px solid #b7d4d2;border-radius:14px;color:var(--teal-dark);font-size:15px;font-weight:750;line-height:1.45}
+.selected-filter-wrap{margin:12px 0 0}
+.selected-filter{margin:0;padding:12px 14px;background:#e7f3f2;border:1px solid #b7d4d2;border-radius:14px;color:var(--teal-dark);font-size:15px;font-weight:750;line-height:1.45}
+.clear-filter{margin:10px 0 0}
+.clear-filter a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border-radius:12px;background:var(--teal);color:#fff;font-weight:800;text-decoration:none}
 .tools button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer}
 .note{font-size:14px;margin:8px 0 0}
 .rate-list{display:grid;gap:10px;margin-top:16px;scroll-margin-top:88px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0;max-width:100%}
@@ -219,8 +226,8 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 ${freshnessCss}
 ${consumerA11yCss}
 ${consumerNavCss}
-.selected-filter{overflow-wrap:anywhere}
-@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.tools button{width:100%}.tools .filter{flex-wrap:wrap}.filter-state{margin-left:30px}.rate-list{scroll-margin-top:108px}}
+.selected-filter,.clear-filter{overflow-wrap:anywhere}
+@media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.tools button,.clear-filter a{width:100%}.tools .filter{flex-wrap:wrap}.filter-state{margin-left:30px}.rate-list{scroll-margin-top:108px}}
 `;
 
 const listCount = (count: number) => `${count} ${count === 1 ? 'country is' : 'countries are'}`;
@@ -261,9 +268,19 @@ export function selectedCountryListFilterText(mortgageOnly: boolean, costOnly: b
   return `${lead}: ${joinSelectedFilterLabels(mortgageOnly, costOnly, fxOnly)}. Each shown figure keeps its source, date, and what it measures.`;
 }
 
+export function clearCountryListFilterText(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean): string {
+  const selected = [mortgageOnly, costOnly, fxOnly].filter(Boolean).length;
+  if (!selected) return '';
+  return selected === 1
+    ? 'Clear this filter and show every country'
+    : 'Clear these filters and show every country';
+}
+
 function selectedFilterNotice(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean): string {
   const text = selectedCountryListFilterText(mortgageOnly, costOnly, fxOnly);
-  return text ? `<p class="selected-filter" id="selected-filter" role="status">${esc(text)}</p>` : '';
+  if (!text) return '';
+  const clearText = clearCountryListFilterText(mortgageOnly, costOnly, fxOnly);
+  return `<div class="selected-filter-wrap" id="selected-filter-wrap"><p class="selected-filter" id="selected-filter" role="status">${esc(text)}</p><p class="clear-filter"><a id="clear-filter" href="${esc(countryListClearFilterPath())}">${esc(clearText)}</a></p></div>`;
 }
 
 function filterCheckbox(name: 'mortgage' | 'fx' | 'cost', selected: boolean): string {
@@ -390,7 +407,7 @@ ${skipLink()}
 <main class="wrap" id="content" tabindex="-1">
 <p class="kicker">Country list</p>
 <h1>Browse countries and their published mortgage rates.</h1>
-<p class="lead">Open a country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source. That figure is a national comparison, not a precise personal budget.</p>
+<p class="lead">Open a country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a filter is selected, you can clear it and see every country again. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source. That figure is a national comparison, not a precise personal budget.</p>
 <form class="tools" action="/countries" method="get" role="search">
 <label>Find a country or currency<input type="search" name="q" value="${esc(q)}" placeholder="Country or currency, like yen or Japan" aria-label="Search a country or currency" autocomplete="off"></label>
 ${filterCheckbox('mortgage', mortgageOnly)}
@@ -475,14 +492,16 @@ ${shareClientScript}
 <script>
 (()=>{
   if(!location.search)return;
+  const wrap=document.getElementById('selected-filter-wrap');
   const selected=document.getElementById('selected-filter');
-  const target=selected||document.getElementById('results')||document.getElementById('search-status')||document.getElementById('definition-flag');
+  const target=wrap||selected||document.getElementById('results')||document.getElementById('search-status')||document.getElementById('definition-flag');
   if(!target)return;
   const header=document.querySelector('.top');
   const offset=(header?header.getBoundingClientRect().height:0)+12;
   const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-offset);
   window.scrollTo({top,behavior:'smooth'});
-  if(typeof target.focus==='function')target.setAttribute('tabindex','-1'),target.focus({preventScroll:true});
+  const focusTarget=selected||target;
+  if(typeof focusTarget.focus==='function')focusTarget.setAttribute('tabindex','-1'),focusTarget.focus({preventScroll:true});
 })();
 </script>
 ${webMcpClientScript}
