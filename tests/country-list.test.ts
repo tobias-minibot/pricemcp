@@ -6,9 +6,9 @@ import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import { storedCostQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
-import { countryListPage, countryListPath, countriesWithStoredCostOfLivingFigures, countriesWithStoredMortgageRates, parseCostOnlyFilter, parseMortgageOnlyFilter } from '../src/country-list.js';
-import { knownCountries, missingPublishedMortgageRateText, missingStoredCostOfLivingFigureText } from '../src/country-page.js';
-import { costOfLivingQuotes, mortgageQuotes } from '../src/rates.js';
+import { countryListPage, countryListPath, countriesWithStoredCostOfLivingFigures, countriesWithStoredMortgageRates, countriesWithStoredUsdExchangeRates, parseCostOnlyFilter, parseFxOnlyFilter, parseMortgageOnlyFilter, storedUsdExchangeQuotesForCountry } from '../src/country-list.js';
+import { knownCountries, missingPublishedMortgageRateText, missingStoredCostOfLivingFigureText, missingStoredExchangeRateText } from '../src/country-page.js';
+import { costOfLivingQuotes, exchangeQuotes, mortgageQuotes } from '../src/rates.js';
 
 const setup = () => {
   const db = openDatabase(':memory:');
@@ -40,6 +40,13 @@ describe('country list helpers', () => {
     expect(countryListPath({ cost: '1' })).toBe('/countries?cost=1');
     expect(countryListPath({ q: 'Japan', cost: '1' })).toBe('/countries?q=Japan&cost=1');
     expect(countryListPath({ q: 'yen', mortgage: '1', cost: '1' })).toBe('/countries?q=yen&mortgage=1&cost=1');
+    expect(parseFxOnlyFilter('1')).toBe(true);
+    expect(parseFxOnlyFilter('only')).toBe(true);
+    expect(parseFxOnlyFilter('')).toBe(false);
+    expect(parseFxOnlyFilter('no')).toBe(false);
+    expect(countryListPath({ fx: '1' })).toBe('/countries?fx=1');
+    expect(countryListPath({ q: 'Japan', fx: '1' })).toBe('/countries?q=Japan&fx=1');
+    expect(countryListPath({ q: 'yen', mortgage: '1', cost: '1', fx: '1' })).toBe('/countries?q=yen&mortgage=1&cost=1&fx=1');
   });
 });
 
@@ -232,6 +239,103 @@ describe('country list consumer view', () => {
     expect(japan.body).toContain(japanCost.source_name);
     expect(japan.body).toContain('not a precise personal budget');
     expect(japan.body).not.toContain(missingStoredCostOfLivingFigureText('Japan'));
+    await app.close();
+  });
+
+  it('says plainly when no stored exchange rate is available, and keeps source and date when a rate is shown', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const withFx = countriesWithStoredUsdExchangeRates(data);
+    expect(withFx.has('US')).toBe(false);
+    expect(withFx.has('AR')).toBe(false);
+    expect(withFx.has('SS')).toBe(false);
+    expect(withFx.has('JP')).toBe(true);
+    expect(withFx.has('VE')).toBe(true);
+    expect(storedUsdExchangeQuotesForCountry(data.fx, 'US')).toEqual([]);
+    expect(storedUsdExchangeQuotesForCountry(data.fx, 'AR')).toEqual([]);
+    expect(storedUsdExchangeQuotesForCountry(data.fx, 'JP').length).toBeGreaterThan(0);
+
+    const page = await app.inject({ url: '/countries' });
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Show only countries with a stored exchange rate against the US dollar');
+    expect(page.body).toContain('data-country="US"');
+    expect(page.body).toContain('data-country="AR"');
+    expect(page.body).toContain('data-country="SS"');
+    expect(page.body).toContain(missingStoredExchangeRateText('United States'));
+    expect(page.body).toContain(missingStoredExchangeRateText('Argentina'));
+    expect(page.body).toContain(missingStoredExchangeRateText('South Sudan'));
+    expect(page.body).toContain('A stored exchange rate against the US dollar is available for Japan.');
+    const japanFx = storedUsdExchangeQuotesForCountry(data.fx, 'JP')[0]!;
+    const japanDate = new Date(japanFx.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    expect(page.body).toContain(`${japanFx.base} → ${japanFx.quote}`);
+    expect(page.body).toContain(japanFx.source_name);
+    expect(page.body).toContain(japanDate);
+    expect(page.body).toContain('quoted conversion, not a bank’s customer price');
+    expect(page.body).toContain('without ranking one above another');
+    expect(page.body).toContain('not personal financial advice');
+    expect(page.body).not.toContain('Bloomberg');
+    await app.close();
+  });
+
+  it('lets someone show only countries that have a stored exchange rate against the US dollar', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const withFx = [...countriesWithStoredUsdExchangeRates(data)].sort();
+    const page = await app.inject({ url: '/countries?fx=1' });
+
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('name="fx" value="1" checked');
+    expect(page.body).toContain('Showing only countries with a stored exchange rate against the US dollar');
+    expect(page.body).toContain('data-country="JP"');
+    expect(page.body).toContain('data-country="DE"');
+    expect(page.body).toContain('data-country="VE"');
+    expect(page.body).not.toContain('data-country="US"');
+    expect(page.body).not.toContain('data-country="AR"');
+    expect(page.body).not.toContain('data-country="SS"');
+    expect(page.body).not.toContain(missingStoredExchangeRateText('United States'));
+    expect(page.body).not.toContain('href="/country/US"');
+    for (const code of withFx) {
+      expect(page.body).toContain(`data-country="${code}"`);
+    }
+    const japanFx = storedUsdExchangeQuotesForCountry(data.fx, 'JP')[0]!;
+    const japanDate = new Date(japanFx.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    expect(page.body).toContain(japanFx.source_name);
+    expect(page.body).toContain(japanDate);
+    expect(exchangeQuotes(data.fx).every((quote) => quote.kind === 'exchange_rate')).toBe(true);
+    await app.close();
+  });
+
+  it('keeps the missing exchange-rate statement on a searched country that has no stored rate', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const argentina = await app.inject({ url: '/countries?q=Argentina' });
+    expect(argentina.statusCode).toBe(200);
+    expect(argentina.body).toContain('data-country="AR"');
+    expect(argentina.body).toContain(missingStoredExchangeRateText('Argentina'));
+    expect(argentina.body).not.toContain('data-country="JP"');
+    expect(argentina.body).not.toContain('USD → JPY');
+
+    const filteredArgentina = await app.inject({ url: '/countries?q=Argentina&fx=1' });
+    expect(filteredArgentina.statusCode).toBe(200);
+    expect(filteredArgentina.body).toContain('No countries with a stored exchange rate against the US dollar matched “Argentina”');
+    expect(filteredArgentina.body).toContain('PriceMCP does not invent a missing exchange rate');
+    expect(filteredArgentina.body).not.toContain('data-country="AR"');
+
+    const unitedStates = await app.inject({ url: '/countries?q=United%20States' });
+    expect(unitedStates.statusCode).toBe(200);
+    expect(unitedStates.body).toContain('data-country="US"');
+    expect(unitedStates.body).toContain(missingStoredExchangeRateText('United States'));
+    expect(unitedStates.body).not.toContain('data-country="JP"');
+
+    const japan = await app.inject({ url: '/countries?q=Japan&fx=1' });
+    const data = snapshots();
+    const japanFx = storedUsdExchangeQuotesForCountry(data.fx, 'JP')[0]!;
+    const japanDate = new Date(japanFx.observed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    expect(japan.statusCode).toBe(200);
+    expect(japan.body).toContain('data-country="JP"');
+    expect(japan.body).toContain(`${japanFx.base} → ${japanFx.quote}`);
+    expect(japan.body).toContain(japanFx.source_name);
+    expect(japan.body).toContain(japanDate);
+    expect(japan.body).not.toContain(missingStoredExchangeRateText('Japan'));
     await app.close();
   });
 });

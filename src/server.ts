@@ -134,8 +134,8 @@ export function buildApp(db=openDatabase(),options:{readOnly?:boolean}={}){
     reply.type('text/html').send(rateGuidePage(pageContext(req)));
   });
   app.get('/countries',async(req,reply)=>{
-    const query=req.query as {q?:string;mortgage?:string;cost?:string};
-    reply.type('text/html').send(countryListPage(rateSnapshots(),{q:query.q,mortgage:query.mortgage,cost:query.cost},pageContext(req)));
+    const query=req.query as {q?:string;mortgage?:string;cost?:string;fx?:string};
+    reply.type('text/html').send(countryListPage(rateSnapshots(),{q:query.q,mortgage:query.mortgage,cost:query.cost,fx:query.fx},pageContext(req)));
   });
   app.get('/country/:code',async(req,reply)=>{
     const code=String((req.params as {code?:string}).code||'');

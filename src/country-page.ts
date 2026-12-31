@@ -114,6 +114,10 @@ export function missingStoredPurchasingPowerFigureText(countryName: string): str
   return `No stored purchasing-power figure is available for ${countryName}. PriceMCP does not invent one.`;
 }
 
+export function missingStoredExchangeRateText(countryName: string): string {
+  return `No stored exchange rate is available for ${countryName}. PriceMCP does not invent one.`;
+}
+
 export function storedPurchasingPowerQuotes(quotes: CostOfLivingQuote[]): CostOfLivingQuote[] {
   return quotes.filter((quote) => Number.isFinite(quote.usd_purchasing_power) && quote.usd_purchasing_power > 0);
 }
