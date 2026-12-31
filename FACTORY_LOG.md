@@ -183,3 +183,7 @@ When someone opens a shared country-list link that keeps a filter for countries 
 ## p46 — Say when a shared country-list filter matches no countries
 
 If someone opens a shared country-list link that keeps a filter matching no countries, PriceMCP now says plainly that none match. The visitor can clear that filter and see every country again. PriceMCP still does not invent a missing figure for an empty shared filtered list.
+
+## p47 — Show how many countries match a shared country-list filter
+
+When someone opens a shared country-list link that keeps a filter for countries with a stored published mortgage rate, a stored exchange rate against the US dollar, or a stored cost-of-living figure, PriceMCP now shows how many countries match. Each shown figure still keeps its source, date, and what it measures. If none match, PriceMCP still says so instead of inventing a missing figure.

@@ -6,7 +6,7 @@ import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
 import { storedCostQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
-import { clearCountryListFilterText, countryListClearFilterPath, countryListPage, countryListPath, countriesWithStoredCostOfLivingFigures, countriesWithStoredMortgageRates, countriesWithStoredUsdExchangeRates, parseCostOnlyFilter, parseFxOnlyFilter, parseMortgageOnlyFilter, selectedCountryListFilterText, sharedCountryListFilterNoneMatchText, storedUsdExchangeQuotesForCountry } from '../src/country-list.js';
+import { clearCountryListFilterText, countryListClearFilterPath, countryListPage, countryListPath, countriesWithStoredCostOfLivingFigures, countriesWithStoredMortgageRates, countriesWithStoredUsdExchangeRates, parseCostOnlyFilter, parseFxOnlyFilter, parseMortgageOnlyFilter, selectedCountryListFilterText, sharedCountryListFilterMatchCountText, sharedCountryListFilterNoneMatchText, storedUsdExchangeQuotesForCountry } from '../src/country-list.js';
 import { knownCountries, missingPublishedMortgageRateText, missingStoredCostOfLivingFigureText, missingStoredExchangeRateText } from '../src/country-page.js';
 import { costOfLivingQuotes, exchangeQuotes, mortgageQuotes } from '../src/rates.js';
 
@@ -781,6 +781,123 @@ describe('country list consumer view', () => {
     expect(cleared.body).toContain('without ranking one above another');
     expect(cleared.body).toContain('not personal financial advice');
     expect(cleared.body).not.toContain('Bloomberg');
+    await app.close();
+  });
+
+  it('shows how many countries match a shared stored-figure country-list filter', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const catalog = knownCountries(data);
+    const formatShownDate = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const matchingCount = (query: { q?: string; mortgage?: boolean; cost?: boolean; fx?: boolean }) => {
+      const withMortgage = countriesWithStoredMortgageRates(data.mortgages);
+      const withCost = countriesWithStoredCostOfLivingFigures(data.costOfLiving);
+      const withFx = countriesWithStoredUsdExchangeRates(data);
+      const q = String(query.q ?? '').trim().toLowerCase();
+      return catalog.filter((country) => {
+        if (query.mortgage && !withMortgage.has(country.code)) return false;
+        if (query.cost && !withCost.has(country.code)) return false;
+        if (query.fx && !withFx.has(country.code)) return false;
+        if (!q) return true;
+        return `${country.code} ${country.name}`.toLowerCase().includes(q);
+      }).length;
+    };
+
+    expect(sharedCountryListFilterMatchCountText(false, false, false, 4)).toBe('');
+    expect(sharedCountryListFilterMatchCountText(true, false, false, 0)).toBe('');
+    expect(sharedCountryListFilterMatchCountText(true, false, false, 1)).toBe('1 country matches this shared country-list filter. Showing only countries with a stored published mortgage rate. Each shown figure keeps its source, date, and what it measures.');
+    expect(sharedCountryListFilterMatchCountText(true, true, true, 3, 'Germany')).toBe('3 countries match these shared country-list filters. Showing only countries with a stored published mortgage rate, a stored cost-of-living figure, and a stored exchange rate against the US dollar that match “Germany”. Each shown figure keeps its source, date, and what it measures.');
+
+    const unfiltered = await app.inject({ url: '/countries' });
+    expect(unfiltered.statusCode).toBe(200);
+    expect(unfiltered.body).not.toContain('id="shared-filter-count"');
+    expect(unfiltered.body).not.toContain('countries match this shared country-list filter');
+    expect(unfiltered.body).not.toContain('country matches this shared country-list filter');
+
+    const searchedOnly = await app.inject({ url: '/countries?q=Japan' });
+    expect(searchedOnly.statusCode).toBe(200);
+    expect(searchedOnly.body).not.toContain('id="shared-filter-count"');
+
+    const mortgageCount = matchingCount({ mortgage: true });
+    expect(mortgageCount).toBeGreaterThan(1);
+    const sharedMortgage = await app.inject({ url: countryListPath({ mortgage: '1' }), headers: { host: 'pricemcp.test' } });
+    expect(sharedMortgage.statusCode).toBe(200);
+    expect(sharedMortgage.body).toContain('id="shared-filter-count"');
+    expect(sharedMortgage.body).toContain(`data-match-count="${mortgageCount}"`);
+    expect(sharedMortgage.body).toContain(sharedCountryListFilterMatchCountText(true, false, false, mortgageCount));
+    expect(sharedMortgage.body).toContain(`${mortgageCount} countries match this shared country-list filter`);
+    expect(sharedMortgage.body).toContain('If a shared country-list link keeps a filter that matches countries, PriceMCP shows how many countries match.');
+    expect(sharedMortgage.body).toContain(selectedCountryListFilterText(true, false, false));
+    expect(sharedMortgage.body).toContain('data-country="US"');
+    expect(sharedMortgage.body).not.toContain('data-country="JP"');
+    expect(sharedMortgage.body).not.toContain('id="shared-filter-none"');
+    const usMortgage = storedMortgageQuotesForCountry(data.mortgages, 'US')[0]!;
+    expect(sharedMortgage.body).toContain(usMortgage.product);
+    expect(sharedMortgage.body).toContain(usMortgage.source_name);
+    expect(sharedMortgage.body).toContain(formatShownDate(usMortgage.observed_at));
+    expect(sharedMortgage.body).toContain(usMortgage.measure);
+    expect(sharedMortgage.body).toContain('lender survey');
+    expect(sharedMortgage.body).toContain('not a central-bank policy rate');
+    expect(sharedMortgage.body).not.toMatch(/policy rate[^<]{0,40}\d+\.\d+%/i);
+    expect(sharedMortgage.body).not.toContain('Bloomberg');
+
+    const fxCount = matchingCount({ fx: true });
+    expect(fxCount).toBeGreaterThan(1);
+    const sharedFx = await app.inject({ url: countryListPath({ fx: '1' }) });
+    expect(sharedFx.body).toContain(sharedCountryListFilterMatchCountText(false, false, true, fxCount));
+    expect(sharedFx.body).toContain(`data-match-count="${fxCount}"`);
+    expect(sharedFx.body).toContain('data-country="JP"');
+    expect(sharedFx.body).not.toContain('data-country="US"');
+    const japanFx = storedUsdExchangeQuotesForCountry(data.fx, 'JP')[0]!;
+    expect(sharedFx.body).toContain(`${japanFx.base} → ${japanFx.quote}`);
+    expect(sharedFx.body).toContain(japanFx.source_name);
+    expect(sharedFx.body).toContain(formatShownDate(japanFx.observed_at));
+    expect(sharedFx.body).toContain('quoted conversion, not a bank’s customer price');
+
+    const costCount = matchingCount({ cost: true });
+    expect(costCount).toBeGreaterThan(1);
+    const sharedCost = await app.inject({ url: countryListPath({ cost: '1' }) });
+    expect(sharedCost.body).toContain(sharedCountryListFilterMatchCountText(false, true, false, costCount));
+    expect(sharedCost.body).toContain(`data-match-count="${costCount}"`);
+    expect(sharedCost.body).toContain('data-country="JP"');
+    expect(sharedCost.body).not.toContain('data-country="SS"');
+    const japanCost = storedCostQuotesForCountry(data.costOfLiving, 'JP')[0]!;
+    expect(sharedCost.body).toContain(`Measure used: ${japanCost.measure}`);
+    expect(sharedCost.body).toContain(`Year used: ${japanCost.period}`);
+    expect(sharedCost.body).toContain(japanCost.source_name);
+    expect(sharedCost.body).toContain(formatShownDate(japanCost.observed_at));
+    expect(sharedCost.body).toContain('not a precise personal budget');
+
+    const combinedCount = matchingCount({ mortgage: true, cost: true, fx: true });
+    expect(combinedCount).toBeGreaterThan(0);
+    const sharedCombined = await app.inject({ url: countryListPath({ mortgage: '1', cost: '1', fx: '1' }) });
+    expect(sharedCombined.body).toContain(sharedCountryListFilterMatchCountText(true, true, true, combinedCount));
+    expect(sharedCombined.body).toContain(`data-match-count="${combinedCount}"`);
+    expect(sharedCombined.body).toContain(combinedCount === 1 ? '1 country matches these shared country-list filters' : `${combinedCount} countries match these shared country-list filters`);
+    expect(sharedCombined.body).toContain('Each shown figure keeps its source, date, and what it measures.');
+
+    const japanCostCount = matchingCount({ q: 'Japan', cost: true });
+    expect(japanCostCount).toBe(1);
+    const sharedJapanCost = await app.inject({ url: countryListPath({ q: 'Japan', cost: '1' }) });
+    expect(sharedJapanCost.body).toContain(sharedCountryListFilterMatchCountText(false, true, false, 1, 'Japan'));
+    expect(sharedJapanCost.body).toContain('1 country matches this shared country-list filter');
+    expect(sharedJapanCost.body).toContain('data-country="JP"');
+    expect(sharedJapanCost.body).toContain(`Measure used: ${japanCost.measure}`);
+    expect(sharedJapanCost.body).toContain(`Year used: ${japanCost.period}`);
+    expect(sharedJapanCost.body).toContain(japanCost.source_name);
+    expect(sharedJapanCost.body).toContain(formatShownDate(japanCost.observed_at));
+
+    const emptyShared = await app.inject({ url: countryListPath({ q: 'Japan', mortgage: '1' }) });
+    expect(emptyShared.body).not.toContain('id="shared-filter-count"');
+    expect(emptyShared.body).toContain('id="shared-filter-none"');
+    expect(emptyShared.body).toContain('No countries match this shared country-list filter');
+    expect(emptyShared.body).toContain('PriceMCP does not invent a missing rate');
+    expect(emptyShared.body).not.toContain('data-country="JP"');
+    expect(emptyShared.body).not.toContain('Freddie Mac');
+
+    const rendered = countryListPage(data, { mortgage: '1' });
+    expect(rendered).toContain(sharedCountryListFilterMatchCountText(true, false, false, mortgageCount));
+    expect(rendered).toContain('Each shown figure keeps its source, date, and what it measures.');
     await app.close();
   });
 });

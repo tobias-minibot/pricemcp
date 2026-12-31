@@ -204,6 +204,8 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 .filter-state{margin-left:auto;font-size:12px;font-weight:800;color:var(--teal-dark);letter-spacing:.06em;text-transform:uppercase}
 .selected-filter-wrap{margin:12px 0 0}
 .selected-filter{margin:0;padding:12px 14px;background:#e7f3f2;border:1px solid #b7d4d2;border-radius:14px;color:var(--teal-dark);font-size:15px;font-weight:750;line-height:1.45}
+.match-count-wrap{margin:12px 0 0}
+.match-count{margin:0;padding:12px 14px;background:#e7f3f2;border:1px solid #b7d4d2;border-radius:14px;color:var(--teal-dark);font-size:15px;font-weight:750;line-height:1.45}
 .none-match-wrap{margin:12px 0 0}
 .none-match{margin:0;padding:12px 14px;background:#fffaf3;border:1px dashed #c9c0b2;border-radius:14px;color:var(--ink);font-size:15px;font-weight:750;line-height:1.45}
 .clear-filter{margin:10px 0 0}
@@ -211,7 +213,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 .tools button{border:0;border-radius:12px;background:var(--teal);color:#fff;padding:0 18px;font-weight:800;min-height:48px;cursor:pointer}
 .note{font-size:14px;margin:8px 0 0}
 .rate-list{display:grid;gap:10px;margin-top:16px;scroll-margin-top:88px} .rate-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0;max-width:100%}
-.rate-card[hidden]{display:none} .quote-row{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.rate-card[hidden],.match-count-wrap[hidden]{display:none} .quote-row{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
 .rate-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .rate-top>div{min-width:0}
 .place{margin:0;font-weight:800;font-size:18px} h2.place{font-size:18px} .product{margin:4px 0 0;color:var(--muted);font-size:14px}
@@ -228,7 +230,7 @@ h1{font-family:Georgia,"Iowan Old Style",serif;font-size:clamp(30px,7vw,46px);li
 ${freshnessCss}
 ${consumerA11yCss}
 ${consumerNavCss}
-.selected-filter,.none-match,.clear-filter{overflow-wrap:anywhere}
+.selected-filter,.match-count,.none-match,.clear-filter{overflow-wrap:anywhere}
 @media(max-width:640px){.top-inner{align-items:flex-start;flex-direction:column;padding:10px 14px;gap:8px}.figure{font-size:24px}.tools button,.clear-filter a{width:100%}.tools .filter{flex-wrap:wrap}.filter-state{margin-left:30px}.rate-list{scroll-margin-top:108px}}
 `;
 
@@ -293,6 +295,18 @@ export function sharedCountryListFilterNoneMatchText(mortgageOnly: boolean, cost
     ? 'This shared country-list link keeps a filter that matches no countries.'
     : 'This shared country-list link keeps filters that match no countries.';
   return `${lead} ${none} ${missingInventText(mortgageOnly, costOnly, fxOnly)} ${clear}`;
+}
+
+export function sharedCountryListFilterMatchCountText(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, matchCount: number, q = ''): string {
+  const selected = [mortgageOnly, costOnly, fxOnly].filter(Boolean).length;
+  const count = Number(matchCount);
+  if (!selected || !Number.isFinite(count) || count <= 0) return '';
+  const query = String(q ?? '').trim();
+  const phrases = joinFilterPhrases(mortgageOnly, costOnly, fxOnly);
+  const countries = count === 1 ? '1 country matches' : `${count} countries match`;
+  const filterWord = selected === 1 ? 'this shared country-list filter' : 'these shared country-list filters';
+  const match = query ? ` that match “${query}”` : '';
+  return `${countries} ${filterWord}. Showing only countries with ${phrases}${match}. Each shown figure keeps its source, date, and what it measures.`;
 }
 
 function clearFilterControl(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean): string {
@@ -383,15 +397,27 @@ function noneMatchNotice(mortgageOnly: boolean, costOnly: boolean, fxOnly: boole
   return `<div class="none-match-wrap" id="none-match-wrap"><p class="none-match" id="shared-filter-none" role="status">${esc(text)}</p></div>`;
 }
 
+function matchCountNotice(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string, visibleCount: number): string {
+  const text = sharedCountryListFilterMatchCountText(mortgageOnly, costOnly, fxOnly, visibleCount, q);
+  if (!text) return '';
+  return `<div class="match-count-wrap" id="match-count-wrap"><p class="match-count" id="shared-filter-count" role="status" data-match-count="${esc(String(visibleCount))}">${esc(text)}</p></div>`;
+}
+
 function shareHeading(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string): string {
   return mortgageOnly || costOnly || fxOnly || q ? 'Share this filtered country list' : 'Share this country list';
 }
 
-function shareNote(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string): string {
+function shareNote(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string, visibleCount = 1): string {
   const phrases = joinFilterPhrases(mortgageOnly, costOnly, fxOnly);
   const match = q ? ` that match “${q}”` : '';
+  if (phrases && visibleCount === 0) {
+    return `Anyone with this link can open the same filtered country list, showing only countries with ${phrases}${match}. PriceMCP says plainly that none match. Each shown figure keeps its source, date, and what it measures.`;
+  }
   if (phrases) {
-    return `Anyone with this link can open the same filtered country list, showing only countries with ${phrases}${match}. Each shown figure keeps its source, date, and what it measures.`;
+    const selected = [mortgageOnly, costOnly, fxOnly].filter(Boolean).length;
+    const count = visibleCount === 1 ? '1 country matches' : `${visibleCount} countries match`;
+    const filterWord = selected === 1 ? 'this shared country-list filter' : 'these shared country-list filters';
+    return `Anyone with this link can open the same filtered country list, showing only countries with ${phrases}${match}. ${count} ${filterWord}. Each shown figure keeps its source, date, and what it measures.`;
   }
   if (q) {
     return `Anyone with this link can open the same country list, showing countries that match “${q}”. Each shown figure keeps its source, date, and what it measures.`;
@@ -406,7 +432,8 @@ function shareDescription(mortgageOnly: boolean, costOnly: boolean, fxOnly: bool
     return sharedCountryListFilterNoneMatchText(mortgageOnly, costOnly, fxOnly, q);
   }
   if (phrases) {
-    return `Countries with ${phrases}${match}. Each shown figure keeps its source, date, and what it measures.`;
+    const countText = sharedCountryListFilterMatchCountText(mortgageOnly, costOnly, fxOnly, visibleCount, q);
+    return countText || `Countries with ${phrases}${match}. Each shown figure keeps its source, date, and what it measures.`;
   }
   if (q) {
     return `Countries that match “${q}”. Each shown figure keeps its source, date, and what it measures.`;
@@ -439,6 +466,7 @@ export function countryListPage(snapshots: CountryPageSnapshots, query: CountryL
   const resultNote = `<p class="note" id="list-status" role="status" aria-live="polite">${resultNoteText(mortgageOnly, costOnly, fxOnly, q, visible.length, storedMortgageCount, storedCostCount, storedFxCount)}</p>`;
   const sharePath = countryListPath({ q, mortgage: mortgageOnly ? '1' : '', cost: costOnly ? '1' : '', fx: fxOnly ? '1' : '' });
   const noneMatch = noneMatchNotice(mortgageOnly, costOnly, fxOnly, q, visible.length);
+  const matchCount = noneMatch ? '' : matchCountNotice(mortgageOnly, costOnly, fxOnly, q, visible.length);
   const selectedFilter = selectedFilterNotice(mortgageOnly, costOnly, fxOnly, !noneMatch);
   const emptyClear = noneMatch ? clearFilterControl(mortgageOnly, costOnly, fxOnly) : '';
   const pageTitle = noneMatch
@@ -451,7 +479,7 @@ ${skipLink()}
 <main class="wrap" id="content" tabindex="-1">
 <p class="kicker">Country list</p>
 <h1>Browse countries and their published mortgage rates.</h1>
-<p class="lead">Open a country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a filter is selected, you can clear it and see every country again. If a shared country-list link keeps a filter that matches no countries, PriceMCP says that none match, and you can clear the filter. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source. That figure is a national comparison, not a precise personal budget.</p>
+<p class="lead">Open a country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a filter is selected, you can clear it and see every country again. If a shared country-list link keeps a filter that matches countries, PriceMCP shows how many countries match. If a shared country-list link keeps a filter that matches no countries, PriceMCP says that none match, and you can clear the filter. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source. That figure is a national comparison, not a precise personal budget.</p>
 <form class="tools" action="/countries" method="get" role="search">
 <label>Find a country or currency<input type="search" name="q" value="${esc(q)}" placeholder="Country or currency, like yen or Japan" aria-label="Search a country or currency" autocomplete="off"></label>
 ${filterCheckbox('mortgage', mortgageOnly)}
@@ -460,10 +488,11 @@ ${filterCheckbox('cost', costOnly)}
 <button type="submit">Show countries</button>
 </form>
 ${selectedFilter}
+${matchCount}
 ${noneMatch}
 ${emptyClear}
 ${resultNote}
-${sharePanel(sharePath, shareHeading(mortgageOnly, costOnly, fxOnly, q), shareNote(mortgageOnly, costOnly, fxOnly, q), context.origin)}
+${sharePanel(sharePath, shareHeading(mortgageOnly, costOnly, fxOnly, q), shareNote(mortgageOnly, costOnly, fxOnly, q, visible.length), context.origin)}
 <div class="rate-list" id="results">${cards || empty}<div class="empty live-empty" hidden>No countries match that search.</div></div>
 </main>
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. A stored mortgage figure is a published housing-loan rate, not a central-bank policy rate and not a personal mortgage offer. A stored exchange rate is a quoted conversion against the US dollar, not a bank’s customer price. A cost-of-living figure shows the measure and year used, keeps its source, and is a national comparison, not a precise personal budget. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
@@ -522,6 +551,20 @@ ${sharePanel(sharePath, shareHeading(mortgageOnly, costOnly, fxOnly, q), shareNo
     });
     const empty=document.querySelector('.live-empty');
     if(empty)empty.hidden=!(query&&cards.length&&visible===0);
+    const countWrap=document.getElementById('match-count-wrap');
+    const countText=document.getElementById('shared-filter-count');
+    const selectedCount=((onlyMortgage?1:0)+(onlyCost?1:0)+(onlyFx?1:0));
+    if(countWrap&&countText&&selectedCount){
+      if(visible){
+        const phrases=joinPhrases(onlyMortgage,onlyCost,onlyFx);
+        const match=query?(' that match “'+query+'”'):'';
+        countText.setAttribute('data-match-count',String(visible));
+        countText.textContent=(visible===1?'1 country matches ':(visible+' countries match '))+(selectedCount===1?'this shared country-list filter':'these shared country-list filters')+'. Showing only countries with '+phrases+match+'. Each shown figure keeps its source, date, and what it measures.';
+        countWrap.hidden=false;
+      }else{
+        countWrap.hidden=true;
+      }
+    }
     if(status&&query){
       const phrases=joinPhrases(onlyMortgage,onlyCost,onlyFx);
       if(phrases)status.textContent=visible?('Showing only countries with '+phrases+' that match “'+query+'”. '+visible+' '+(visible===1?'country is':'countries are')+' listed by name, without ranking one above another.'+caveats(onlyMortgage,onlyCost,onlyFx)):('No countries match '+(((onlyMortgage?1:0)+(onlyCost?1:0)+(onlyFx?1:0)===1)?'this shared country-list filter':'these shared country-list filters')+'. No countries with '+phrases+' matched “'+query+'”. '+inventText(onlyMortgage,onlyCost,onlyFx)+' You can clear '+(((onlyMortgage?1:0)+(onlyCost?1:0)+(onlyFx?1:0)===1)?'this filter':'these filters')+' and show every country.');
