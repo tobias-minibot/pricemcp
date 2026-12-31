@@ -163,3 +163,7 @@ On the country list, anyone can now show only countries that have a stored excha
 ## p41 — Say when a followed country has no stored cost-of-living figure
 
 On the followed countries list, if a followed country has no stored cost-of-living figure, PriceMCP now says plainly that no stored cost-of-living figure is available instead of inventing one. When a figure is shown, it keeps the measure and year, its source, and the note that it is a national comparison, not a precise personal budget. The same missing-figure statement appears in the copied followed figures.
+
+## p42 — Keep a country-list filter in a shared link
+
+When someone shows only countries that have a stored published mortgage rate, a stored exchange rate against the US dollar, or a stored cost-of-living figure, they can now copy or share a link that opens the same filtered country list. Opening that link shows the same countries, and each shown figure still keeps its source, date, and what it measures. PriceMCP still does not invent a missing figure for a shared filtered list.

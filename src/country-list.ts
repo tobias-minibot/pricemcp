@@ -286,6 +286,34 @@ function resultNoteText(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolea
   return `${q ? `Showing countries that match “${esc(q)}”. ` : ''}Countries are listed by name, without ranking one above another. ${storedMortgageCount} ${storedMortgageCount === 1 ? 'country has' : 'countries have'} a stored published mortgage rate. ${storedFxCount} ${storedFxCount === 1 ? 'country has' : 'countries have'} a stored exchange rate against the US dollar. ${storedCostCount} ${storedCostCount === 1 ? 'country has' : 'countries have'} a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one.`;
 }
 
+function shareHeading(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string): string {
+  return mortgageOnly || costOnly || fxOnly || q ? 'Share this filtered country list' : 'Share this country list';
+}
+
+function shareNote(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string): string {
+  const phrases = joinFilterPhrases(mortgageOnly, costOnly, fxOnly);
+  const match = q ? ` that match “${q}”` : '';
+  if (phrases) {
+    return `Anyone with this link can open the same filtered country list, showing only countries with ${phrases}${match}. Each shown figure keeps its source, date, and what it measures.`;
+  }
+  if (q) {
+    return `Anyone with this link can open the same country list, showing countries that match “${q}”. Each shown figure keeps its source, date, and what it measures.`;
+  }
+  return 'Anyone with this link can open the same country list. Each shown figure keeps its source, date, and what it measures.';
+}
+
+function shareDescription(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string): string {
+  const phrases = joinFilterPhrases(mortgageOnly, costOnly, fxOnly);
+  const match = q ? ` that match “${q}”` : '';
+  if (phrases) {
+    return `Countries with ${phrases}${match}. Each shown figure keeps its source, date, and what it measures.`;
+  }
+  if (q) {
+    return `Countries that match “${q}”. Each shown figure keeps its source, date, and what it measures.`;
+  }
+  return 'Browse countries with stored official mortgage rates, exchange rates, inflation, and cost of living. Show only countries that have a stored published mortgage rate, a stored exchange rate against the US dollar, or a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one.';
+}
+
 export function countryListPage(snapshots: CountryPageSnapshots, query: CountryListQuery = {}, context: ConsumerPageContext = {}): string {
   const q = String(query.q ?? '').trim();
   const mortgageOnly = parseMortgageOnlyFilter(query.mortgage);
@@ -309,9 +337,9 @@ export function countryListPage(snapshots: CountryPageSnapshots, query: CountryL
   const storedCostCount = catalog.filter((country) => withCost.has(country.code)).length;
   const storedFxCount = catalog.filter((country) => withFx.has(country.code)).length;
   const resultNote = `<p class="note" id="list-status" role="status" aria-live="polite">${resultNoteText(mortgageOnly, costOnly, fxOnly, q, visible.length, storedMortgageCount, storedCostCount, storedFxCount)}</p>`;
-  const sharePath = context.path || countryListPath({ q, mortgage: mortgageOnly ? '1' : '', cost: costOnly ? '1' : '', fx: fxOnly ? '1' : '' });
+  const sharePath = countryListPath({ q, mortgage: mortgageOnly ? '1' : '', cost: costOnly ? '1' : '', fx: fxOnly ? '1' : '' });
 
-  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Countries — PriceMCP', description: 'Browse countries with stored official mortgage rates, exchange rates, inflation, and cost of living. Show only countries that have a stored published mortgage rate, a stored exchange rate against the US dollar, or a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one.', path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
+  return `<!doctype html><html lang="en"><head>${consumerHead({ title: 'Countries — PriceMCP', description: shareDescription(mortgageOnly, costOnly, fxOnly, q), path: sharePath, origin: context.origin })}<style>${css}</style></head><body>
 ${skipLink()}
 <header class="top"><div class="top-inner"><a class="brand" href="/">${brandMark()}PriceMCP</a><nav aria-label="Rate sections"><a href="/">Rates</a><a href="/countries">Countries</a><a href="/guide">Labels</a><a href="/#favorites">Favorites</a><a href="/compare">Compare</a><a href="/payment">Payment</a><a href="/convert">Convert</a><a href="/dollar">Dollar worth</a></nav></div></header>
 <main class="wrap" id="content" tabindex="-1">
@@ -326,7 +354,7 @@ ${skipLink()}
 <button type="submit">Show countries</button>
 </form>
 ${resultNote}
-${sharePanel(sharePath, 'Share this country list', 'Anyone with this link can open the same country list, including whether a published mortgage rate, an exchange rate against the US dollar, or a cost-of-living figure is stored.', context.origin)}
+${sharePanel(sharePath, shareHeading(mortgageOnly, costOnly, fxOnly, q), shareNote(mortgageOnly, costOnly, fxOnly, q), context.origin)}
 <div class="rate-list" id="results">${cards || empty}<div class="empty live-empty" hidden>No countries match that search.</div></div>
 </main>
 <footer class="footer">PriceMCP shows official published figures with source, date, and terms. A stored mortgage figure is a published housing-loan rate, not a central-bank policy rate and not a personal mortgage offer. A stored exchange rate is a quoted conversion against the US dollar, not a bank’s customer price. A cost-of-living figure is a national comparison, not a precise personal budget. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
