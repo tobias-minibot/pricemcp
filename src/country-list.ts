@@ -1,10 +1,10 @@
 import { webMcpClientScript } from './webmcp.js';
-import { storedCostQuotesForCountry, storedMortgageQuotesForCountry } from './compare.js';
+import { storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from './compare.js';
 import { currencyName } from './currency-convert.js';
-import { countryCurrency, countryPath, knownCountries, missingPublishedMortgageRateText, missingStoredCostOfLivingFigureText, missingStoredExchangeRateText, usdExchangeQuotesForCurrency, type CountryIdentity, type CountryPageSnapshots } from './country-page.js';
+import { countryCurrency, countryPath, knownCountries, missingPublishedMortgageRateText, missingStoredCostOfLivingFigureText, missingStoredExchangeRateText, missingStoredInflationFigureText, usdExchangeQuotesForCurrency, type CountryIdentity, type CountryPageSnapshots } from './country-page.js';
 import { ratePath } from './rate-history.js';
 import { freshnessCss, quoteFreshnessHtml } from './rates-freshness-html.js';
-import { costOfLivingQuotes, mortgageQuotes, type CostOfLivingQuote, type ExchangeRateQuote, type MortgageRateQuote, type RatesSnapshot } from './rates.js';
+import { costOfLivingQuotes, inflationQuotes, mortgageQuotes, type CostOfLivingQuote, type ExchangeRateQuote, type InflationQuote, type MortgageRateQuote, type RatesSnapshot } from './rates.js';
 import {
   brandMark,
   consumerA11yCss,
@@ -98,6 +98,10 @@ export function countriesWithStoredCostOfLivingFigures(snapshot: RatesSnapshot):
   return new Set(costOfLivingQuotes(snapshot).map((quote) => quote.country).filter(Boolean));
 }
 
+export function countriesWithStoredInflationFigures(snapshot: RatesSnapshot): Set<string> {
+  return new Set(inflationQuotes(snapshot).map((quote) => quote.country).filter(Boolean));
+}
+
 export function storedUsdExchangeQuotesForCountry(snapshot: RatesSnapshot, countryCode: string): ExchangeRateQuote[] {
   const currency = countryCurrency(countryCode);
   if (!currency) return [];
@@ -121,6 +125,18 @@ function mortgageQuote(quote: MortgageRateQuote, snapshot: RatesSnapshot) {
   return `<div class="quote-row">
     <div class="rate-top"><div><p class="product"><a href="${esc(ratePath(quote))}">${esc(quote.product)}</a></p></div><p class="figure">${esc(formatPercent(quote.rate))}</p></div>
     <p class="label">${esc(RATE_TYPE_LABEL[quote.rate_type] || quote.rate_type)} · ${esc(FIGURE_KIND_LABEL[quote.figure_kind] || quote.figure_kind.replace(/_/g, ' '))} · ${esc(quote.loan_type)}</p>
+    <p class="measure">${esc(quote.measure)}</p>
+    ${sourceLine(quote.source_name, quote.source_url, quote.observed_at)}
+    <p class="terms">${esc(quote.attribution)} ${esc(quote.terms)}</p>
+    ${quoteFreshnessHtml(snapshot, quote)}
+  </div>`;
+}
+
+function inflationQuote(quote: InflationQuote, snapshot: RatesSnapshot) {
+  const value = quote.unit === 'percent' ? formatPercent(quote.value) : formatRate(quote.value);
+  return `<div class="quote-row" data-inflation-source="${esc(quote.source)}" data-inflation-period="${esc(quote.period)}">
+    <div class="rate-top"><div><p class="product"><a href="${esc(ratePath(quote))}">${esc(quote.index)} · ${esc(quote.period)}</a></p></div><p class="figure">${esc(value)}</p></div>
+    <p class="label">What this measures</p>
     <p class="measure">${esc(quote.measure)}</p>
     ${sourceLine(quote.source_name, quote.source_url, quote.observed_at)}
     <p class="terms">${esc(quote.attribution)} ${esc(quote.terms)}</p>
@@ -156,11 +172,13 @@ function costQuote(quote: CostOfLivingQuote, snapshot: RatesSnapshot) {
 function countryCard(country: CountryIdentity, snapshots: CountryPageSnapshots) {
   const mortgages = storedMortgageQuotesForCountry(snapshots.mortgages, country.code);
   const fx = storedUsdExchangeQuotesForCountry(snapshots.fx, country.code);
+  const inflation = storedInflationQuotesForCountry(snapshots.inflation, country.code);
   const cost = storedCostQuotesForCountry(snapshots.costOfLiving, country.code);
   const search = [
     countrySearchText(country.code, country.name),
     ...mortgages.map((quote) => [quote.product, quote.loan_type, quote.rate_type, quote.figure_kind, quote.measure, quote.source_name].join(' ')),
     ...fx.map((quote) => [quote.base, quote.quote, quote.source_name].join(' ')),
+    ...inflation.map((quote) => [quote.index, quote.measure, quote.period, quote.source_name].join(' ')),
     ...cost.map((quote) => [quote.measure, quote.period, quote.source_name].join(' '))
   ].join(' ');
   const mortgageBody = mortgages.length
@@ -169,13 +187,17 @@ function countryCard(country: CountryIdentity, snapshots: CountryPageSnapshots) 
   const fxBody = fx.length
     ? `<p class="stored">A stored exchange rate against the US dollar is available for ${esc(country.name)}. Each rate keeps its source and date.</p>${fx.map((quote) => fxQuote(quote, snapshots.fx)).join('')}`
     : `<div class="empty">${esc(missingStoredExchangeRateText(country.name))}</div>`;
+  const inflationBody = inflation.length
+    ? `<p class="stored">A stored inflation figure is available for ${esc(country.name)}. Each figure shows what it measures, its source, and its date.</p>${inflation.map((quote) => inflationQuote(quote, snapshots.inflation)).join('')}`
+    : `<div class="empty">${esc(missingStoredInflationFigureText(country.name))}</div>`;
   const costBody = cost.length
     ? `<p class="stored">A stored cost-of-living figure is available for ${esc(country.name)}. Each figure shows the measure and year used, and its source. This is a national comparison, not a precise personal budget.</p>${cost.map((quote) => costQuote(quote, snapshots.costOfLiving)).join('')}`
     : `<div class="empty">${esc(missingStoredCostOfLivingFigureText(country.name))}</div>`;
-  return `<article class="rate-card" data-country="${esc(country.code)}" data-name="${esc(country.name)}" data-mortgage="${mortgages.length ? '1' : '0'}" data-fx="${fx.length ? '1' : '0'}" data-cost="${cost.length ? '1' : '0'}" data-search="${esc(search)}">
+  return `<article class="rate-card" data-country="${esc(country.code)}" data-name="${esc(country.name)}" data-mortgage="${mortgages.length ? '1' : '0'}" data-fx="${fx.length ? '1' : '0'}" data-inflation="${inflation.length ? '1' : '0'}" data-cost="${cost.length ? '1' : '0'}" data-search="${esc(search)}">
     <h2 class="place"><a href="${esc(countryPath(country.code))}">${esc(country.name)}</a></h2>
     ${mortgageBody}
     ${fxBody}
+    ${inflationBody}
     ${costBody}
     <p class="history-link"><a href="${esc(countryPath(country.code))}">See rates for ${esc(country.name)} together</a></p>
   </article>`;
@@ -377,7 +399,7 @@ function emptyFilterText(mortgageOnly: boolean, costOnly: boolean, fxOnly: boole
   return `No countries matched “${esc(q)}”. PriceMCP does not invent a missing rate.`;
 }
 
-function resultNoteText(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string, visibleCount: number, storedMortgageCount: number, storedCostCount: number, storedFxCount: number): string {
+function resultNoteText(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string, visibleCount: number, storedMortgageCount: number, storedCostCount: number, storedFxCount: number, storedInflationCount: number): string {
   const match = q ? ` that match “${esc(q)}”` : '';
   const phrases = joinFilterPhrases(mortgageOnly, costOnly, fxOnly);
   if (phrases && visibleCount === 0) {
@@ -387,7 +409,7 @@ function resultNoteText(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolea
   if (phrases) {
     return `Showing only countries with ${phrases}${match}. ${listCount(visibleCount)} listed by name, without ranking one above another.${filterCaveats(mortgageOnly, costOnly, fxOnly)}`;
   }
-  return `${q ? `Showing countries that match “${esc(q)}”. ` : ''}Countries are listed by name, without ranking one above another. ${storedMortgageCount} ${storedMortgageCount === 1 ? 'country has' : 'countries have'} a stored published mortgage rate. ${storedFxCount} ${storedFxCount === 1 ? 'country has' : 'countries have'} a stored exchange rate against the US dollar. ${storedCostCount} ${storedCostCount === 1 ? 'country has' : 'countries have'} a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one. Each stored cost-of-living figure shows the measure and year used, and its source.`;
+  return `${q ? `Showing countries that match “${esc(q)}”. ` : ''}Countries are listed by name, without ranking one above another. ${storedMortgageCount} ${storedMortgageCount === 1 ? 'country has' : 'countries have'} a stored published mortgage rate. ${storedFxCount} ${storedFxCount === 1 ? 'country has' : 'countries have'} a stored exchange rate against the US dollar. ${storedInflationCount} ${storedInflationCount === 1 ? 'country has' : 'countries have'} a stored inflation figure. ${storedCostCount} ${storedCostCount === 1 ? 'country has' : 'countries have'} a stored cost-of-living figure. If a country has none, PriceMCP says so instead of inventing one. Each stored inflation figure shows what it measures, its source, and its date. Each stored cost-of-living figure shows the measure and year used, and its source.`;
 }
 
 function noneMatchNotice(mortgageOnly: boolean, costOnly: boolean, fxOnly: boolean, q: string, visibleCount: number): string {
@@ -449,6 +471,7 @@ export function countryListPage(snapshots: CountryPageSnapshots, query: CountryL
   const withMortgage = countriesWithStoredMortgageRates(snapshots.mortgages);
   const withCost = countriesWithStoredCostOfLivingFigures(snapshots.costOfLiving);
   const withFx = countriesWithStoredUsdExchangeRates(snapshots);
+  const withInflation = countriesWithStoredInflationFigures(snapshots.inflation);
   const catalog = knownCountries(snapshots);
   const visible = catalog.filter((country) => {
     if (mortgageOnly && !withMortgage.has(country.code)) return false;
@@ -463,7 +486,8 @@ export function countryListPage(snapshots: CountryPageSnapshots, query: CountryL
   const storedMortgageCount = catalog.filter((country) => withMortgage.has(country.code)).length;
   const storedCostCount = catalog.filter((country) => withCost.has(country.code)).length;
   const storedFxCount = catalog.filter((country) => withFx.has(country.code)).length;
-  const resultNote = `<p class="note" id="list-status" role="status" aria-live="polite">${resultNoteText(mortgageOnly, costOnly, fxOnly, q, visible.length, storedMortgageCount, storedCostCount, storedFxCount)}</p>`;
+  const storedInflationCount = catalog.filter((country) => withInflation.has(country.code)).length;
+  const resultNote = `<p class="note" id="list-status" role="status" aria-live="polite">${resultNoteText(mortgageOnly, costOnly, fxOnly, q, visible.length, storedMortgageCount, storedCostCount, storedFxCount, storedInflationCount)}</p>`;
   const sharePath = countryListPath({ q, mortgage: mortgageOnly ? '1' : '', cost: costOnly ? '1' : '', fx: fxOnly ? '1' : '' });
   const noneMatch = noneMatchNotice(mortgageOnly, costOnly, fxOnly, q, visible.length);
   const matchCount = noneMatch ? '' : matchCountNotice(mortgageOnly, costOnly, fxOnly, q, visible.length);
@@ -479,7 +503,7 @@ ${skipLink()}
 <main class="wrap" id="content" tabindex="-1">
 <p class="kicker">Country list</p>
 <h1>Browse countries and their published mortgage rates.</h1>
-<p class="lead">Open a country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a filter is selected, you can clear it and see every country again. If a shared country-list link keeps a filter that matches countries, PriceMCP shows how many countries match. If a shared country-list link keeps a filter that matches no countries, PriceMCP says that none match, and you can clear the filter. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source. That figure is a national comparison, not a precise personal budget.</p>
+<p class="lead">Open a country to see its mortgage rates, exchange rate against the US dollar, inflation, cost of living, and what one US dollar is worth there in purchasing power. You can show only countries that have a stored published mortgage rate, only countries that have a stored exchange rate against the US dollar, or only countries that have a stored cost-of-living figure. If a filter is selected, you can clear it and see every country again. If a shared country-list link keeps a filter that matches countries, PriceMCP shows how many countries match. If a shared country-list link keeps a filter that matches no countries, PriceMCP says that none match, and you can clear the filter. If a country has none, PriceMCP says so instead of inventing one. A stored mortgage rate is not a central-bank policy rate. A stored exchange rate keeps its source and date. Next to each stored inflation figure, PriceMCP shows what it measures, its source, and its date. If no stored inflation figure is available, PriceMCP says so instead of inventing one. Next to each stored cost-of-living figure, PriceMCP shows the measure and year used and its source. That figure is a national comparison, not a precise personal budget.</p>
 <form class="tools" action="/countries" method="get" role="search">
 <label>Find a country or currency<input type="search" name="q" value="${esc(q)}" placeholder="Country or currency, like yen or Japan" aria-label="Search a country or currency" autocomplete="off"></label>
 ${filterCheckbox('mortgage', mortgageOnly)}
@@ -495,7 +519,7 @@ ${resultNote}
 ${sharePanel(sharePath, shareHeading(mortgageOnly, costOnly, fxOnly, q), shareNote(mortgageOnly, costOnly, fxOnly, q, visible.length), context.origin)}
 <div class="rate-list" id="results">${cards || empty}<div class="empty live-empty" hidden>No countries match that search.</div></div>
 </main>
-<footer class="footer">PriceMCP shows official published figures with source, date, and terms. A stored mortgage figure is a published housing-loan rate, not a central-bank policy rate and not a personal mortgage offer. A stored exchange rate is a quoted conversion against the US dollar, not a bank’s customer price. A cost-of-living figure shows the measure and year used, keeps its source, and is a national comparison, not a precise personal budget. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
+<footer class="footer">PriceMCP shows official published figures with source, date, and terms. A stored mortgage figure is a published housing-loan rate, not a central-bank policy rate and not a personal mortgage offer. A stored exchange rate is a quoted conversion against the US dollar, not a bank’s customer price. An inflation figure shows what it measures, such as headline CPI year over year or an annual average, and keeps its source and date. A cost-of-living figure shows the measure and year used, keeps its source, and is a national comparison, not a precise personal budget. This is general information, not personal financial advice. Back to <a href="/">worldwide rates</a>.</footer>
 <script>
 (()=>{
   const form=document.querySelector('.tools');
@@ -568,7 +592,7 @@ ${sharePanel(sharePath, shareHeading(mortgageOnly, costOnly, fxOnly, q), shareNo
     if(status&&query){
       const phrases=joinPhrases(onlyMortgage,onlyCost,onlyFx);
       if(phrases)status.textContent=visible?('Showing only countries with '+phrases+' that match “'+query+'”. '+visible+' '+(visible===1?'country is':'countries are')+' listed by name, without ranking one above another.'+caveats(onlyMortgage,onlyCost,onlyFx)):('No countries match '+(((onlyMortgage?1:0)+(onlyCost?1:0)+(onlyFx?1:0)===1)?'this shared country-list filter':'these shared country-list filters')+'. No countries with '+phrases+' matched “'+query+'”. '+inventText(onlyMortgage,onlyCost,onlyFx)+' You can clear '+(((onlyMortgage?1:0)+(onlyCost?1:0)+(onlyFx?1:0)===1)?'this filter':'these filters')+' and show every country.');
-      else status.textContent=visible?('Showing countries that match “'+query+'”. Countries are listed by name, without ranking one above another. If a country has no stored published mortgage rate, no stored exchange rate against the US dollar, or no stored cost-of-living figure, PriceMCP says so instead of inventing one.'):('No countries matched “'+query+'”. PriceMCP does not invent a missing rate.');
+      else status.textContent=visible?('Showing countries that match “'+query+'”. Countries are listed by name, without ranking one above another. If a country has no stored published mortgage rate, no stored exchange rate against the US dollar, no stored inflation figure, or no stored cost-of-living figure, PriceMCP says so instead of inventing one. Each stored inflation figure shows what it measures, its source, and its date.'):('No countries matched “'+query+'”. PriceMCP does not invent a missing rate.');
     }
   };
   input.addEventListener('input',apply);

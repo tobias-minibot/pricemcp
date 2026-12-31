@@ -5,10 +5,10 @@ import { loadCostOfLivingSnapshot } from '../src/cost-of-living-snapshot.js';
 import { loadFxSnapshot } from '../src/fx-snapshot.js';
 import { loadInflationSnapshot } from '../src/inflation-snapshot.js';
 import { loadMortgageSnapshot } from '../src/mortgage-snapshot.js';
-import { storedCostQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
-import { clearCountryListFilterText, countryListClearFilterPath, countryListPage, countryListPath, countriesWithStoredCostOfLivingFigures, countriesWithStoredMortgageRates, countriesWithStoredUsdExchangeRates, parseCostOnlyFilter, parseFxOnlyFilter, parseMortgageOnlyFilter, selectedCountryListFilterText, sharedCountryListFilterMatchCountText, sharedCountryListFilterNoneMatchText, storedUsdExchangeQuotesForCountry } from '../src/country-list.js';
-import { knownCountries, missingPublishedMortgageRateText, missingStoredCostOfLivingFigureText, missingStoredExchangeRateText } from '../src/country-page.js';
-import { costOfLivingQuotes, exchangeQuotes, mortgageQuotes } from '../src/rates.js';
+import { storedCostQuotesForCountry, storedInflationQuotesForCountry, storedMortgageQuotesForCountry } from '../src/compare.js';
+import { clearCountryListFilterText, countryListClearFilterPath, countryListPage, countryListPath, countriesWithStoredCostOfLivingFigures, countriesWithStoredInflationFigures, countriesWithStoredMortgageRates, countriesWithStoredUsdExchangeRates, parseCostOnlyFilter, parseFxOnlyFilter, parseMortgageOnlyFilter, selectedCountryListFilterText, sharedCountryListFilterMatchCountText, sharedCountryListFilterNoneMatchText, storedUsdExchangeQuotesForCountry } from '../src/country-list.js';
+import { knownCountries, missingPublishedMortgageRateText, missingStoredCostOfLivingFigureText, missingStoredExchangeRateText, missingStoredInflationFigureText } from '../src/country-page.js';
+import { costOfLivingQuotes, exchangeQuotes, inflationQuotes, mortgageQuotes } from '../src/rates.js';
 
 const setup = () => {
   const db = openDatabase(':memory:');
@@ -223,7 +223,8 @@ describe('country list consumer view', () => {
     expect(southSudan.body).toContain('data-country="SS"');
     expect(southSudan.body).toContain(missingStoredCostOfLivingFigureText('South Sudan'));
     expect(southSudan.body).not.toContain('data-country="US"');
-    expect(southSudan.body).not.toContain('World Bank');
+    expect(southSudan.body).not.toContain('Measure used:');
+    expect(southSudan.body).not.toContain('Year used:');
 
     const filteredSouthSudan = await app.inject({ url: '/countries?q=South%20Sudan&cost=1' });
     expect(filteredSouthSudan.statusCode).toBe(200);
@@ -299,6 +300,92 @@ describe('country list consumer view', () => {
     }
     expect(filtered.body).not.toContain('data-country="SS"');
     expect(filtered.body).not.toContain(missingStoredCostOfLivingFigureText('South Sudan'));
+    expect(page.body).not.toContain('Bloomberg');
+    await app.close();
+  });
+
+  it('shows what each stored inflation figure measures, with its source and date, on the country list', async () => {
+    const app = buildApp(setup(), { readOnly: true });
+    const data = snapshots();
+    const withInflation = countriesWithStoredInflationFigures(data.inflation);
+    expect(withInflation.has('NP')).toBe(false);
+    expect(withInflation.has('ZW')).toBe(false);
+    expect(withInflation.has('US')).toBe(true);
+    expect(withInflation.has('JP')).toBe(true);
+    expect(storedInflationQuotesForCountry(data.inflation, 'NP')).toEqual([]);
+    expect(storedInflationQuotesForCountry(data.inflation, 'ZW')).toEqual([]);
+
+    const page = await app.inject({ url: '/countries' });
+    const countryCard = (html: string, code: string) => {
+      const start = html.indexOf(`data-country="${code}"`);
+      expect(start).toBeGreaterThan(-1);
+      const next = html.indexOf('data-country="', start + 1);
+      return html.slice(start, next === -1 ? undefined : next);
+    };
+    const formatShownDate = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('Next to each stored inflation figure, PriceMCP shows what it measures, its source, and its date.');
+    expect(page.body).toContain('Each stored inflation figure shows what it measures, its source, and its date.');
+    expect(page.body).toContain('If no stored inflation figure is available, PriceMCP says so instead of inventing one.');
+
+    for (const code of ['US', 'JP', 'DE'] as const) {
+      const quotes = storedInflationQuotesForCountry(data.inflation, code);
+      expect(quotes.length).toBeGreaterThan(0);
+      const card = countryCard(page.body, code);
+      expect(card).toContain(`A stored inflation figure is available for ${quotes[0]!.country_name}.`);
+      expect(card).toContain('Each figure shows what it measures, its source, and its date.');
+      expect(card).not.toContain(missingStoredInflationFigureText(quotes[0]!.country_name));
+      for (const quote of quotes) {
+        expect(card).toContain(`data-inflation-source="${quote.source}"`);
+        expect(card).toContain(`data-inflation-period="${quote.period}"`);
+        expect(card).toContain('What this measures');
+        expect(card).toContain(quote.measure);
+        expect(card).toContain(quote.source_name);
+        expect(card).toContain(formatShownDate(quote.observed_at));
+      }
+    }
+
+    const nepal = countryCard(page.body, 'NP');
+    expect(nepal).toContain(missingStoredInflationFigureText('Nepal'));
+    expect(nepal).toContain('No stored inflation figure is available for Nepal');
+    expect(nepal).not.toContain('What this measures');
+    expect(nepal).not.toContain('data-inflation-source=');
+
+    const zimbabwe = countryCard(page.body, 'ZW');
+    expect(zimbabwe).toContain(missingStoredInflationFigureText('Zimbabwe'));
+    expect(zimbabwe).not.toContain('What this measures');
+    expect(zimbabwe).not.toContain('data-inflation-source=');
+
+    const searchedNepal = await app.inject({ url: '/countries?q=Nepal' });
+    expect(searchedNepal.statusCode).toBe(200);
+    expect(searchedNepal.body).toContain('data-country="NP"');
+    expect(searchedNepal.body).toContain(missingStoredInflationFigureText('Nepal'));
+    expect(searchedNepal.body).not.toContain('data-country="US"');
+
+    const searchedJapan = await app.inject({ url: '/countries?q=Japan' });
+    const japanQuotes = storedInflationQuotesForCountry(data.inflation, 'JP');
+    const japanCard = countryCard(searchedJapan.body, 'JP');
+    expect(searchedJapan.statusCode).toBe(200);
+    for (const quote of japanQuotes) {
+      expect(japanCard).toContain('What this measures');
+      expect(japanCard).toContain(quote.measure);
+      expect(japanCard).toContain(quote.source_name);
+      expect(japanCard).toContain(formatShownDate(quote.observed_at));
+    }
+    expect(japanCard).not.toContain(missingStoredInflationFigureText('Japan'));
+
+    const withoutInflation = {
+      ...data,
+      inflation: { generated_at: data.inflation.generated_at, quotes: data.inflation.quotes.filter((quote) => !('country' in quote) || quote.country !== 'US') }
+    };
+    const stripped = countryListPage(withoutInflation);
+    const strippedUs = countryCard(stripped, 'US');
+    expect(strippedUs).toContain(missingStoredInflationFigureText('United States'));
+    expect(strippedUs).not.toContain('data-inflation-source=');
+    expect(inflationQuotes(data.inflation).every((quote) => quote.kind === 'inflation')).toBe(true);
+    expect(page.body).toContain('without ranking one above another');
+    expect(page.body).toContain('not personal financial advice');
     expect(page.body).not.toContain('Bloomberg');
     await app.close();
   });

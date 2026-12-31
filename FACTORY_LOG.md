@@ -187,3 +187,7 @@ If someone opens a shared country-list link that keeps a filter matching no coun
 ## p47 — Show how many countries match a shared country-list filter
 
 When someone opens a shared country-list link that keeps a filter for countries with a stored published mortgage rate, a stored exchange rate against the US dollar, or a stored cost-of-living figure, PriceMCP now shows how many countries match. Each shown figure still keeps its source, date, and what it measures. If none match, PriceMCP still says so instead of inventing a missing figure.
+
+## p48 — Show the inflation measure on the country list
+
+On the country list, anyone can now see what each stored inflation figure measures, together with its source and date. If a country has no stored inflation figure, PriceMCP still says plainly that none is available instead of inventing one.
