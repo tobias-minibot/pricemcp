@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "provider": "nimble-webcrawl",
+  "notes": "Curated exact PDP URLs for the scheduled Nimble/WebCrawl collector. Never commit credentials. accepted_sellers is a fail-closed seller-of-record allowlist. allow_implicit_first_party is honored only for retailer domains approved in code. markdown_patterns are required for WebCrawl fallback because that API returns Markdown rather than HTML.",
+  "targets": [
+    {
+      "merchant_id": "walmart",
+      "merchant_name": "Walmart",
+      "url": "https://www.walmart.com/ip/AirPods-Pro-3/17835006350",
+      "expected_product_id": "apple-airpods-pro-3",
+      "source_product_id": "MFHP4LL/A",
+      "accepted_sellers": ["Walmart.com"],
+      "html_patterns": {
+        "title": "\\\"productName\\\":\\\"([^\\\"]+)\\\"",
+        "price": "\\\"currentPrice\\\":\\{\\\"price\\\":([0-9.]+)",
+        "availability": "\\\"availabilityStatus\\\":\\{\\\"display\\\":\\\"([^\\\"]+)\\\",\\\"value\\\":\\\"IN_STOCK\\\"",
+        "seller": "\\\"sellerDisplayName\\\":\\\"([^\\\"]+)\\\"",
+        "sku": "\\\"motorOilType\\\":null,\\\"model\\\":\\\"([^\\\"]+)\\\""
+      },
+      "markdown_patterns": {
+        "title": "(Apple AirPods Pro 3[^\\n]*)",
+        "price": "\\$([0-9]+(?:\\.[0-9]{2})?)",
+        "availability": "(In stock|Out of stock|Available)",
+        "seller": "(Walmart\\.com)",
+        "sku": "(MFHP4LL/A)"
+      },
+      "selectors": {}
+    },
+    {
+      "merchant_id": "target",
+      "merchant_name": "Target",
+      "url": "https://www.target.com/p/ap2022-true-wireless-bluetooth-headphones/-/A-85978609",
+      "expected_product_id": "apple-airpods-pro-3",
+      "source_product_id": "85978609",
+      "accepted_sellers": ["Target"],
+      "allow_implicit_first_party": true,
+      "html_patterns": {
+        "title": "<title[^>]*>(Apple AirPods Pro 3[^<]+)",
+        "price": "data-test=\\\"product-price\\\">\\$([0-9.]+)",
+        "availability": "aria-label=\\\"pickup[^\\\"]* - ([^\\\"]*(?:Ready|available)[^\\\"]*)\\\"",
+        "sku": "\\\"tcin\\\":\\\"(85978609)\\\""
+      },
+      "markdown_patterns": {
+        "title": "(Apple AirPods Pro 3[^\\n]*)",
+        "price": "\\$([0-9]+(?:\\.[0-9]{2})?)",
+        "availability": "(Ready within [^\\n]+|In stock|available)",
+        "sku": "(?:TCIN[:\\s]+|A-)(85978609)"
+      }
+    },
+    {
+      "merchant_id": "bh-photo",
+      "merchant_name": "B&H Photo",
+      "url": "https://www.bhphotovideo.com/c/product/1920300-REG/apple_mfhp4ll_a_airpods_pro_with_wireless.html",
+      "expected_product_id": "apple-airpods-pro-3",
+      "source_product_id": "APAIRPODSP3",
+      "accepted_sellers": ["B&H Photo"],
+      "allow_implicit_first_party": true,
+      "markdown_patterns": {
+        "title": "(Apple AirPods Pro[^\\n]*3rd Generation[^\\n]*|Apple AirPods Pro 3[^\\n]*)",
+        "price": "\\$([0-9]+(?:\\.[0-9]{2})?)",
+        "availability": "(In Stock|In stock|Available)",
+        "sku": "(APAIRPODSP3)"
+      }
+    },
+    {
+      "merchant_id": "adorama",
+      "merchant_name": "Adorama",
+      "url": "https://www.adorama.com/apple-airpods-pro-3-magsafe-usb-c-charging-case-noise-canceling-earbuds/p/acmfhp4lla",
+      "expected_product_id": "apple-airpods-pro-3",
+      "source_product_id": "ACMFHP4LLA",
+      "accepted_sellers": ["Adorama"],
+      "markdown_patterns": {
+        "title": "(Apple AirPods Pro 3[^\\n]*)",
+        "price": "\\$([0-9]+(?:\\.[0-9]{2})?)",
+        "availability": "(In Stock|In stock|Available)",
+        "seller": "(Adorama)",
+        "sku": "(ACMFHP4LLA)"
+      }
+    },
+    {
+      "merchant_id": "bh-photo",
+      "merchant_name": "B&H Photo",
+      "url": "https://www.bhphotovideo.com/c/product/1956906-REG/apple_mdh74ll_a_13_macbook_air_m5.html",
+      "expected_product_id": "apple-macbook-air-m5-13-16-512",
+      "source_product_id": "APMDH74LLA",
+      "accepted_sellers": ["B&H Photo"],
+      "allow_implicit_first_party": true,
+      "markdown_patterns": {
+        "title": "(Apple 13\\\" MacBook Air[^\\n]*M5[^\\n]*|MacBook Air 13-inch M5[^\\n]*)",
+        "price": "\\$([0-9,]+(?:\\.[0-9]{2})?)",
+        "availability": "(In Stock|In stock|Available)",
+        "sku": "(APMDH74LLA)"
+      }
+    }
+  ]
+}

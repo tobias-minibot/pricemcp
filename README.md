@@ -107,8 +107,8 @@ price evidence.
 - **88 automated tests**, green CI, Qodo-reviewed pull requests, and a live
   read-only production boundary.
 - A twice-daily no-cost snapshot refresh for the direct Apple, Best Buy, and
-  curated Amazon collectors, with integrity, freshness, and secret-leak gates
-  before publication.
+  curated Amazon collectors, plus optional Nimble/WebCrawl retailer scraping,
+  with integrity, freshness, and secret-leak gates before publication.
 - A TrueForge agent that calls PriceMCP, runs an independent sandbox
   calculation, and pauses for human approval before an append-only decision.
 
@@ -458,7 +458,7 @@ The requested MacBook Air M4 13-inch 16GB/256GB remains as an **inactive referen
 | Apple U.S. | Curated product-selection bootstrap across four manufacturer pages | Working | Official, verified, authorized, trust 1.00 |
 | Best Buy U.S. | Official Products API when `BESTBUY_API_KEY` exists; embedded Apollo SSR prototype fallback | Working | Only exact canonical SKUs and first-party seller classification `1P`; verified/authorized, trust 0.94 |
 | Amazon U.S. | Curated exact PDP HTML | Working | Only explicit `Sold by Amazon.com`; verified/authorized, trust 0.95 |
-| Walmart, Target, B&H, Adorama | Bright Data MCP exact-PDP extraction with saved repair rules | Working for the AirPods Pro 3 validation set | Included in trusted comparison; structured versus retailer-PDP-inferred seller evidence remains explicit |
+| Walmart, Target, B&H, Adorama | Bright Data MCP exact-PDP extraction with saved repair rules; scheduled Nimble Extract with WebCrawl fallback | Working for the AirPods Pro 3 validation set | Included in trusted comparison; structured versus retailer-PDP-inferred seller evidence remains explicit |
 
 Direct requests to Walmart, Target, B&H, and Adorama were blocked or unstable. The hackathon's Bright Data MCP now supplies the rendered page evidence through an authorized access layer; PriceMCP still performs its own exact-SKU, seller, availability, and freshness checks. Amazon search pages remain too ambiguous, so that adapter uses a small curated ASIN set and rejects any buy box whose seller is not explicitly Amazon.com.
 
@@ -484,6 +484,39 @@ still rejected unless its seller is allowlisted and its title resolves to the
 exact expected canonical SKU. Retailer-owned PDP seller inference requires an
 explicit target opt-in and a code-reviewed first-party domain allowlist. Bright Data solves page access; it does not
 override PriceMCP's trust, freshness, or product-equivalence checks.
+
+### Scheduled Nimble, WebCrawl, and Exa retailer pipeline
+
+The twice-daily snapshot refresh also runs an optional multi-provider scraper
+collector. Production on Vercel stays a read-only SQLite snapshot; these APIs
+are called only from the GitHub Action and local collector commands, never from
+a public request.
+
+Nimble Extract is the primary page fetch (`NIMBLE_API_KEY`,
+`POST https://api.nimbleway.com/v2/extract`). If Nimble is absent or fails,
+WebCrawl is the fallback (`WEBCRAWL_API_KEY`,
+`POST https://webcrawl.app/v1/scrape`). Each provider is skipped when its
+environment variable is missing. PriceMCP still applies the same JSON-LD/HTML
+extraction, exact-SKU check, and approved-seller allowlist used by the Bright
+Data collector; unverified prices are rejected.
+
+```bash
+export NIMBLE_API_KEY=...
+export WEBCRAWL_API_KEY=...
+npm run collect:scrapers
+```
+
+Exa discovery is optional. `--discover` searches for candidate retailer PDPs
+when a catalog product has no curated URL, then scrapes each candidate and
+accepts an offer only after the same SKU and approved-seller verification:
+
+```bash
+export EXA_API_KEY=...
+npm run collect:scrapers -- --discover
+```
+
+Curated targets live in `config/scraper-retailers.json`. Credentials stay in
+the environment or GitHub Actions secrets and are never stored in target rules.
 
 The live validation set uses one genuinely identical SKU: **Apple AirPods Pro 3,
 MFHP4LL/A / UPC 195950543698**. A four-page collection on 2026-08-29 around

@@ -55,11 +55,11 @@ describe('snapshot refresh collector policy',()=>{
     source.close();
     const result=verifySnapshotRefresh(fixture);
     expect(result.missingRequired).toEqual([]);
-    expect(result.missingOptional).toEqual(['amazon-us']);
+    expect(result.missingOptional).toEqual(['amazon-us', 'scrapers-retailers-us']);
   });
 
   it('reports no missing collectors when Amazon also succeeds',()=>{
-    const result=verifySnapshotRefresh(databases(['apple-us','best-buy-us','amazon-us']));
+    const result=verifySnapshotRefresh(databases(['apple-us','best-buy-us','amazon-us','scrapers-retailers-us']));
     expect(result.missingRequired).toEqual([]);
     expect(result.missingOptional).toEqual([]);
   });

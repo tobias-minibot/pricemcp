@@ -9,6 +9,7 @@
     "start": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx src/server.ts",
     "collect": "tsx src/cli.ts collect",
     "collect:brightdata": "tsx src/cli.ts collect:brightdata",
+    "collect:scrapers": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --import tsx src/cli.ts collect:scrapers",
     "snapshot:vercel": "tsx scripts/build-vercel-snapshot.ts",
     "seed": "tsx src/cli.ts seed",
     "demo:seed": "PRICEMCP_DB=./data/pricemcp-demo.db tsx src/seed-demo.ts",

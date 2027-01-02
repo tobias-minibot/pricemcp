@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 const scalar = (db, sql, ...params) => Number(db.prepare(sql).get(...params).value);
 const requiredSources = ['apple-us', 'best-buy-us'];
-const optionalSources = ['amazon-us'];
+const optionalSources = ['amazon-us', 'scrapers-retailers-us'];
 const monitoredSources = [...requiredSources, ...optionalSources];
 export function verifySnapshotRefresh({
   sourcePath = process.env.PRICEMCP_DB || 'data/pricemcp.db',
